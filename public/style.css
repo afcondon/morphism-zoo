@@ -1,0 +1,738 @@
+/* =============================================================================
+   The Morphism Zoo - Styles
+   A whimsical, children's book aesthetic for recursion schemes
+   ============================================================================= */
+
+:root {
+  --zoo-cream: #FFF8E7;
+  --zoo-warm-white: #FFFDF7;
+  --zoo-charcoal: #2D3436;
+  --zoo-orange: #FF6B35;
+  --zoo-teal: #00B4A0;
+  --zoo-purple: #845EC2;
+  --zoo-yellow: #FFD93D;
+  --zoo-pink: #FF78AE;
+  --zoo-blue: #4D8BF5;
+  --zoo-light-gray: #F0EDE5;
+  --zoo-green: #2ECC71;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 18px; }
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive, sans-serif;
+  background: var(--zoo-cream);
+  color: var(--zoo-charcoal);
+  line-height: 1.6;
+}
+
+/* =============================================================================
+   Book Layout - Main container for the "book" experience
+   ============================================================================= */
+
+.zoo-book {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 1rem;
+  min-height: 100vh;
+}
+
+.book-header {
+  text-align: center;
+  padding: 2rem 1rem;
+  background: linear-gradient(135deg, var(--zoo-yellow) 0%, var(--zoo-orange) 100%);
+  border-radius: 1.5rem 1.5rem 0 0;
+  margin-bottom: 0;
+}
+
+.book-header h1 {
+  font-size: 2.5rem;
+  margin: 0 0 0.25rem 0;
+  color: var(--zoo-charcoal);
+  text-shadow: 2px 2px 0 white;
+}
+
+.book-header .subtitle {
+  font-size: 1.1rem;
+  margin: 0;
+  color: var(--zoo-charcoal);
+  opacity: 0.85;
+}
+
+/* =============================================================================
+   Morphism DAG Navigation
+   ============================================================================= */
+
+.morphism-dag {
+  padding: 1rem;
+  background: var(--zoo-light-gray);
+  border-left: 4px solid var(--zoo-charcoal);
+  border-right: 4px solid var(--zoo-charcoal);
+  text-align: center;
+}
+
+.dag-svg {
+  max-width: 500px;
+  width: 100%;
+  height: auto;
+}
+
+.dag-node {
+  transition: transform 0.15s ease;
+}
+
+.dag-node:hover circle {
+  filter: brightness(1.1);
+}
+
+.dag-node:hover {
+  transform: scale(1.08);
+}
+
+.dag-node.active circle {
+  filter: drop-shadow(0 0 8px rgba(0,0,0,0.3));
+}
+
+.dag-hint {
+  margin: 0.5rem 0 0 0;
+  font-size: 0.85rem;
+  color: var(--zoo-charcoal);
+  opacity: 0.7;
+}
+
+/* =============================================================================
+   Chapter Content
+   ============================================================================= */
+
+.chapter {
+  background: var(--zoo-warm-white);
+  border: 4px solid var(--zoo-charcoal);
+  border-top: none;
+  border-radius: 0 0 1.5rem 1.5rem;
+  padding: 2rem;
+}
+
+.chapter-title {
+  text-align: center;
+  font-size: 2rem;
+  margin: 0 0 0.5rem 0;
+  color: var(--zoo-purple);
+}
+
+.chapter-tagline {
+  text-align: center;
+  font-size: 1.1rem;
+  margin: 0 0 2rem 0;
+  font-style: italic;
+  opacity: 0.8;
+}
+
+/* =============================================================================
+   Comic Strip - All panels visible
+   ============================================================================= */
+
+.comic-strip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.comic-panel {
+  background: white;
+  border: 4px solid var(--zoo-charcoal);
+  border-radius: 1rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 4px 4px 0 var(--zoo-charcoal);
+  transition: transform 0.15s ease;
+}
+
+.comic-panel:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--zoo-charcoal);
+}
+
+/* =============================================================================
+   Container & Header
+   ============================================================================= */
+
+.zoo-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.zoo-header {
+  text-align: center;
+  padding: 3rem 1rem;
+  background: linear-gradient(135deg, var(--zoo-yellow) 0%, var(--zoo-orange) 100%);
+  border-radius: 2rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 8px 32px rgba(255, 107, 53, 0.3);
+}
+
+.zoo-header h1 {
+  font-size: 3.5rem;
+  margin: 0 0 0.5rem 0;
+  color: var(--zoo-charcoal);
+  text-shadow: 3px 3px 0 white;
+  letter-spacing: 0.05em;
+  animation: bounce 3s ease-in-out infinite;
+}
+
+.zoo-header .subtitle {
+  font-size: 1.4rem;
+  margin: 0;
+  color: var(--zoo-charcoal);
+  opacity: 0.9;
+}
+
+.zoo-intro {
+  max-width: 800px;
+  margin: 0 auto 3rem auto;
+  text-align: center;
+  font-size: 1.1rem;
+  padding: 1.5rem;
+  background: var(--zoo-warm-white);
+  border-radius: 1rem;
+  border: 3px dashed var(--zoo-teal);
+}
+
+/* =============================================================================
+   Zoo Grid
+   ============================================================================= */
+
+.zoo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+/* =============================================================================
+   Exhibit Cards
+   ============================================================================= */
+
+.zoo-exhibit {
+  background: var(--zoo-warm-white);
+  border-radius: 1.5rem;
+  padding: 1.5rem;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  border: 4px solid transparent;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+}
+
+.zoo-exhibit.clickable:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+}
+
+.exhibit-cata { border-color: var(--zoo-orange); }
+.exhibit-ana { border-color: var(--zoo-blue); }
+.exhibit-hylo { border-color: var(--zoo-purple); }
+.exhibit-para { border-color: var(--zoo-teal); }
+.exhibit-apo { border-color: var(--zoo-pink); }
+.exhibit-histo { border-color: var(--zoo-yellow); }
+.exhibit-futu { border-color: var(--zoo-orange); }
+.exhibit-zygo { border-color: var(--zoo-green); }
+
+.exhibit-header h2 {
+  font-size: 1.3rem;
+  margin: 0 0 0.25rem 0;
+}
+
+.exhibit-header .tagline {
+  font-size: 0.9rem;
+  margin: 0;
+  opacity: 0.7;
+  font-style: italic;
+}
+
+.zoo-exhibit .description {
+  font-size: 0.9rem;
+  margin: 1rem 0;
+  line-height: 1.5;
+}
+
+.click-hint {
+  text-align: center;
+  padding: 0.75rem;
+  background: linear-gradient(135deg, var(--zoo-yellow) 0%, var(--zoo-orange) 100%);
+  border-radius: 0.75rem;
+  font-weight: bold;
+  font-size: 0.95rem;
+}
+
+/* =============================================================================
+   Footer
+   ============================================================================= */
+
+.zoo-footer {
+  text-align: center;
+  padding: 3rem 1rem;
+  margin-top: 3rem;
+  opacity: 0.8;
+  font-size: 0.95rem;
+}
+
+/* =============================================================================
+   Storybook Overlay
+   ============================================================================= */
+
+.storybook-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.9);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.storybook {
+  background: var(--zoo-cream);
+  border-radius: 1.5rem;
+  max-width: 700px;
+  width: 100%;
+  max-height: 90vh;
+  position: relative;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  border: 6px solid var(--zoo-charcoal);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.storybook-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  border: 3px solid var(--zoo-charcoal);
+  background: var(--zoo-yellow);
+  color: var(--zoo-charcoal);
+  font-size: 1.8rem;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, background 0.2s ease;
+  z-index: 10;
+  line-height: 1;
+}
+
+.storybook-close:hover {
+  transform: scale(1.1) rotate(90deg);
+  background: var(--zoo-orange);
+}
+
+.storybook-header {
+  padding: 1.25rem 4rem 1rem 1.5rem;
+  background: linear-gradient(135deg, var(--zoo-yellow) 0%, var(--zoo-orange) 100%);
+  border-bottom: 4px solid var(--zoo-charcoal);
+}
+
+.storybook-header h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  color: var(--zoo-charcoal);
+  text-shadow: 1px 1px 0 white;
+}
+
+.storybook-page {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* =============================================================================
+   Story Page Content
+   ============================================================================= */
+
+.story-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.speech-bubble {
+  background: var(--zoo-yellow);
+  border: 3px solid var(--zoo-charcoal);
+  border-radius: 1.5rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  position: relative;
+  font-size: 0.95rem;
+  max-width: 100%;
+  text-align: center;
+  box-shadow: 3px 3px 0 var(--zoo-charcoal);
+}
+
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border: 10px solid transparent;
+  border-top-color: var(--zoo-charcoal);
+  border-bottom: 0;
+}
+
+.speech-bubble::before {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+  border-top-color: var(--zoo-yellow);
+  border-bottom: 0;
+}
+
+.story-diagram {
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  margin: 0.5rem 0;
+}
+
+.page-caption {
+  font-size: 1rem;
+  font-style: italic;
+  color: var(--zoo-charcoal);
+  opacity: 0.7;
+  margin: 0.5rem 0 0 0;
+  text-align: center;
+}
+
+/* =============================================================================
+   Code Section with Egg Reveal
+   ============================================================================= */
+
+.code-section {
+  background: var(--zoo-light-gray);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  margin-top: 1rem;
+}
+
+.code-section h3 {
+  margin: 0 0 1rem 0;
+  color: var(--zoo-purple);
+  font-size: 1.3rem;
+  text-align: center;
+}
+
+.code-example {
+  margin-bottom: 1.5rem;
+}
+
+.code-example h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+  color: var(--zoo-charcoal);
+}
+
+.code-block {
+  background: var(--zoo-charcoal);
+  color: #F8F8F2;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  overflow-x: auto;
+  font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  margin: 0;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.code-block.usage {
+  border-left: 4px solid var(--zoo-teal);
+}
+
+.code-block.signature {
+  border-left: 4px solid var(--zoo-purple);
+}
+
+/* Egg reveal container */
+.signature-container {
+  text-align: center;
+}
+
+.signature-egg {
+  display: flex;
+  justify-content: center;
+}
+
+.egg-button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  background: linear-gradient(135deg, #F5F0E6 0%, #E8E0D0 100%);
+  border: 4px solid var(--zoo-charcoal);
+  border-radius: 3rem;
+  font-family: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 4px 4px 0 var(--zoo-charcoal);
+}
+
+.egg-button:hover {
+  transform: translate(-2px, -2px) scale(1.02);
+  box-shadow: 6px 6px 0 var(--zoo-charcoal);
+}
+
+.egg-button:active {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 var(--zoo-charcoal);
+}
+
+.egg-icon {
+  font-size: 2rem;
+  animation: wiggle 2s ease-in-out infinite;
+}
+
+.egg-text {
+  color: var(--zoo-charcoal);
+  font-weight: bold;
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+
+/* Revealed signature */
+.signature-revealed {
+  animation: hatch 0.5s ease-out;
+}
+
+.signature-revealed h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+  color: var(--zoo-purple);
+}
+
+.signature-explained {
+  margin: 1rem 0 0 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  padding: 1rem;
+  background: white;
+  border-radius: 0.5rem;
+  border-left: 4px solid var(--zoo-purple);
+}
+
+@keyframes hatch {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* =============================================================================
+   Navigation
+   ============================================================================= */
+
+.storybook-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  background: var(--zoo-light-gray);
+  border-top: 4px solid var(--zoo-charcoal);
+}
+
+.nav-btn {
+  background: var(--zoo-purple);
+  color: white;
+  border: 3px solid var(--zoo-charcoal);
+  border-radius: 2rem;
+  padding: 0.6rem 1.5rem;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+  box-shadow: 3px 3px 0 var(--zoo-charcoal);
+}
+
+.nav-btn:hover:not(.disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--zoo-charcoal);
+  background: var(--zoo-pink);
+}
+
+.nav-btn:active:not(.disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 var(--zoo-charcoal);
+}
+
+.nav-btn.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page-dots {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--zoo-charcoal);
+  background: white;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.dot:hover {
+  transform: scale(1.2);
+}
+
+.dot.active {
+  background: var(--zoo-purple);
+  transform: scale(1.3);
+}
+
+/* =============================================================================
+   Responsive
+   ============================================================================= */
+
+@media (max-width: 768px) {
+  .book-header h1 { font-size: 1.8rem; }
+  .book-header .subtitle { font-size: 0.95rem; }
+
+  .chapter-tabs { gap: 0.3rem; padding: 0.75rem; }
+  .tab { padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+
+  .chapter { padding: 1rem; }
+  .chapter-title { font-size: 1.5rem; }
+  .chapter-tagline { font-size: 1rem; }
+
+  .comic-strip { grid-template-columns: 1fr; gap: 1rem; }
+  .comic-panel { padding: 0.75rem; }
+  .speech-bubble { font-size: 0.9rem; padding: 0.5rem 0.75rem; }
+
+  .code-section { padding: 1rem; }
+  .code-block { font-size: 0.7rem; padding: 0.75rem; }
+
+  .egg-button { padding: 0.75rem 1rem; }
+  .egg-icon { font-size: 1.5rem; }
+}
+
+/* =============================================================================
+   Animations
+   ============================================================================= */
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes pageFlip {
+  0% { opacity: 0; transform: translateX(30px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+.story-page, .code-page {
+  animation: pageFlip 0.3s ease-out;
+}
+
+/* =============================================================================
+   HATS-Rendered Panel Diagrams
+   ============================================================================= */
+
+.panel-diagram {
+  width: 100%;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.panel-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Zoo node styling */
+.zoo-nodes .zoo-node {
+  transition: transform 0.15s ease;
+}
+
+.zoo-nodes .zoo-node:hover {
+  transform: scale(1.05);
+}
+
+/* Glow effect for highlighted nodes */
+.zoo-glow circle {
+  filter: drop-shadow(0 0 8px currentColor) drop-shadow(0 0 12px currentColor);
+}
+
+.zoo-glow text {
+  filter: drop-shadow(0 0 2px white);
+}
+
+/* Link styling */
+.zoo-links line {
+  stroke-linecap: round;
+}
+
+/* Star decorations */
+.zoo-decorations path {
+  filter: drop-shadow(0 0 3px currentColor);
+}
+
+/* Sparkle animation */
+@keyframes sparkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.1); }
+}
+
+.sparkles path {
+  animation: sparkle 1.5s ease-in-out infinite;
+}
+
+.sparkles path:nth-child(2) {
+  animation-delay: 0.5s;
+}
+
+.sparkles path:nth-child(3) {
+  animation-delay: 1s;
+}

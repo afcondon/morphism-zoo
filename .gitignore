@@ -1,0 +1,10 @@
+# Build artifacts
+output/
+.spago/
+generated-docs/
+
+# Dependencies
+node_modules/
+
+# Lock file
+spago.lock

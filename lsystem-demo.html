@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>L-System Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #7dfa77;
+    }
+    .controls {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    label { font-size: 12px; color: #aaa; }
+    select, input {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background: #2a2a4e;
+      color: #eee;
+      font-size: 14px;
+    }
+    button {
+      padding: 10px 20px;
+      border-radius: 6px;
+      border: none;
+      background: #4d9a47;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover { background: #5dba57; }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 20px;
+    }
+    .lsystem-card {
+      background: #16213e;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .lsystem-card h3 {
+      padding: 15px;
+      background: #0f3460;
+      color: #7dfa77;
+      font-size: 16px;
+    }
+    .lsystem-card .info {
+      padding: 10px 15px;
+      font-size: 12px;
+      color: #888;
+    }
+    .lsystem-card svg {
+      width: 100%;
+      height: 300px;
+      background: #0a0a1a;
+    }
+    .lsystem-card svg path {
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+</head>
+<body>
+  <h1>L-System Hylomorphism Demo</h1>
+
+  <div class="controls">
+    <div class="control-group">
+      <label>Iterations</label>
+      <input type="range" id="iterations" min="1" max="8" value="4">
+      <span id="iter-val">4</span>
+    </div>
+    <button onclick="renderAll()">Render All</button>
+  </div>
+
+  <div class="gallery" id="gallery"></div>
+
+  <script type="module">
+    import { render } from './output/Zoo.LSystem.Schemes/index.js';
+    import { segmentsToColoredSVG } from './output/Zoo.LSystem.Render/index.js';
+    import * as Grammar from './output/Zoo.LSystem.Grammar/index.js';
+    import { defaultRenderConfig } from './output/Zoo.LSystem.Types/index.js';
+
+    const lsystems = [
+      { name: 'Koch Curve', system: Grammar.kochCurve, maxIter: 6 },
+      { name: 'Koch Snowflake', system: Grammar.kochSnowflake, maxIter: 5 },
+      { name: 'Dragon Curve', system: Grammar.dragonCurve, maxIter: 12 },
+      { name: 'Sierpinski Triangle', system: Grammar.sierpinskiTriangle, maxIter: 7 },
+      { name: 'Fractal Plant', system: Grammar.fractalPlant, maxIter: 6 },
+      { name: 'Simple Plant', system: Grammar.simplePlant, maxIter: 5 },
+      { name: 'Binary Tree', system: Grammar.binaryTree, maxIter: 8 },
+      { name: 'Hilbert Curve', system: Grammar.hilbertCurve, maxIter: 6 },
+      { name: 'Gosper Curve', system: Grammar.gosperCurve, maxIter: 4 },
+    ];
+
+    function renderLSystem(sys, iterations) {
+      const config = {
+        ...defaultRenderConfig,
+        stepLength: 8.0,
+        lengthScale: 0.5,
+        strokeWidth: 1.5,
+        widthScale: 0.85
+      };
+      const segments = render(iterations)(sys.system)(config);
+      const svg = segmentsToColoredSVG(config)(segments);
+      return { svg, segmentCount: segments.length };
+    }
+
+    window.renderAll = function() {
+      const iterations = parseInt(document.getElementById('iterations').value);
+      const gallery = document.getElementById('gallery');
+      gallery.innerHTML = '';
+
+      for (const sys of lsystems) {
+        const iter = Math.min(iterations, sys.maxIter);
+        const { svg, segmentCount } = renderLSystem(sys, iter);
+
+        const card = document.createElement('div');
+        card.className = 'lsystem-card';
+        card.innerHTML = `
+          <h3>${sys.name}</h3>
+          <div class="info">${iter} iterations, ${segmentCount} segments</div>
+          ${svg}
+        `;
+        gallery.appendChild(card);
+      }
+    };
+
+    // Update iteration display
+    document.getElementById('iterations').addEventListener('input', (e) => {
+      document.getElementById('iter-val').textContent = e.target.value;
+    });
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
