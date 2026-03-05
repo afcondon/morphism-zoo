@@ -177,6 +177,13 @@ body {
   border-bottom-color: #999;
 }
 
+.cover-link-sep {
+  font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  font-style: italic;
+  color: #aaa;
+  font-size: 0.8rem;
+}
+
 @keyframes fadeInMuseumLink {
   to { opacity: 0.6; }
 }
@@ -881,54 +888,106 @@ body {
   color: #999;
 }
 
-.back-to-story {
-  display: inline-block;
-  background: none;
-  border: none;
-  font-family: inherit;
-  font-size: 0.85rem;
-  color: #555;
-  cursor: pointer;
-  padding: 0;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.15s ease;
-}
+/* -- Fixed sidenav (right edge) ------------------------------------------- */
 
-.back-to-story::before {
-  content: '\2190\2002';
-}
-
-.back-to-story:hover {
-  border-bottom-color: #555;
-}
-
-/* Museum exhibit navigation */
-.museum-nav {
+.museum-sidenav {
+  position: fixed;
+  top: 2.5rem;
+  right: 2rem;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 3rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid #ddd;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+  z-index: 10;
 }
 
-.museum-nav-btn {
+.sidenav-entry {
+  display: flex;
+  line-height: 1.5;
+}
+
+.sidenav-prefix,
+.sidenav-suffix {
   background: none;
   border: none;
   font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
-  font-size: 0.85rem;
-  color: #555;
+  font-size: 0.72rem;
+  color: #ccc;
   cursor: pointer;
-  padding: 0.3rem 0;
-  letter-spacing: 0.04em;
+  padding: 0;
+  letter-spacing: 0.02em;
   border-bottom: 1px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidenav-prefix:hover {
+  color: #888;
+  border-bottom-color: #bbb;
+}
+
+.sidenav-suffix:hover {
+  color: var(--morph-color);
+  border-bottom-color: var(--morph-color);
+}
+
+.sidenav-entry.active .sidenav-prefix,
+.sidenav-entry.active .sidenav-suffix {
+  color: #999;
+}
+
+.sidenav-divider {
+  font-family: 'STIX Two Text', Georgia, serif;
+  color: #d0c8b8;
+  font-size: 0.8rem;
+  align-self: center;
+  padding: 0.25rem 0;
+  line-height: 1;
+}
+
+.sidenav-paper-link {
+  background: none;
+  border: none;
+  font-family: 'STIX Two Text', 'Computer Modern', Georgia, serif;
+  font-size: 0.72rem;
+  font-style: italic;
+  color: #ccc;
+  cursor: pointer;
+  padding: 0;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidenav-paper-link:hover {
+  color: #888;
+  border-bottom-color: #bbb;
+}
+
+/* Paper badge on Hylo museum page */
+.museum-paper-badge {
+  text-align: center;
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e8e4dc;
+}
+
+.paper-badge-btn {
+  display: inline-block;
+  background: none;
+  border: 1px solid #ccc;
+  font-family: 'STIX Two Text', 'Computer Modern', Georgia, serif;
+  font-size: 0.7rem;
+  font-variant: small-caps;
+  letter-spacing: 0.1em;
+  color: #999;
+  cursor: pointer;
+  padding: 0.25rem 0.8rem;
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 
-.museum-nav-btn:hover {
-  color: #111;
-  border-bottom-color: #555;
+.paper-badge-btn:hover {
+  color: #555;
+  border-color: #888;
 }
 
 /* "See the algebra" button on the story view */
@@ -1134,4 +1193,218 @@ body {
   .step-signature { font-size: 0.68rem; }
   .math-step { gap: 0.75rem; }
   .math-code { font-size: 0.7rem; padding: 0.75rem; }
+  .museum-sidenav { display: none; }
+}
+
+/* =============================================================================
+   Technical Paper View — ACM proceedings aesthetic
+   Computer Modern serif, two-column feel, numbered sections, figure captions
+   ============================================================================= */
+
+.paper-mode .book-viewport {
+  display: none;
+}
+
+.paper-chapter {
+  font-family: 'STIX Two Text', 'Computer Modern', 'Latin Modern Roman', Georgia, serif;
+  background: white;
+  color: #111;
+  line-height: 1.55;
+  padding: 2.5rem 2rem;
+  font-size: 0.95rem;
+}
+
+.paper-nav-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+}
+
+.paper-back-btn {
+  display: inline-block;
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: #666;
+  cursor: pointer;
+  padding: 0;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.15s ease;
+}
+
+.paper-back-btn:hover {
+  border-bottom-color: #666;
+}
+
+/* -- Paper layout ---------------------------------------------------------- */
+
+.paper {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+/* -- Header (ACM-style) ---------------------------------------------------- */
+
+.paper-header {
+  text-align: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px solid #111;
+}
+
+.paper-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 0 0 0.75rem 0;
+  line-height: 1.3;
+  color: #111;
+}
+
+.paper-authors {
+  font-size: 0.9rem;
+  font-style: italic;
+  color: #444;
+  margin-bottom: 0.25rem;
+}
+
+.paper-affiliation {
+  font-size: 0.8rem;
+  font-style: normal;
+  color: #666;
+}
+
+.paper-venue {
+  font-size: 0.8rem;
+  color: #666;
+  letter-spacing: 0.03em;
+  margin-top: 0.5rem;
+}
+
+/* -- Abstract -------------------------------------------------------------- */
+
+.paper-abstract {
+  margin-bottom: 2rem;
+  padding: 0 1.5rem;
+}
+
+.paper-abstract h2 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 0.5rem 0;
+  text-align: center;
+}
+
+.paper-abstract p {
+  font-size: 0.88rem;
+  text-align: justify;
+  margin: 0;
+}
+
+/* -- Sections -------------------------------------------------------------- */
+
+.paper-section {
+  margin-bottom: 1.75rem;
+}
+
+.paper-section h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0 0 0.75rem 0;
+  color: #111;
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 0.3rem;
+}
+
+.section-num {
+  margin-right: 0.5rem;
+  font-weight: 400;
+}
+
+.paper-section p {
+  margin: 0 0 0.75rem 0;
+  text-align: justify;
+  hyphens: auto;
+}
+
+.paper-section p:last-child {
+  margin-bottom: 0;
+}
+
+/* -- Code blocks ----------------------------------------------------------- */
+
+.paper-code {
+  background: #f8f8f8;
+  border: 1px solid #e0e0e0;
+  padding: 0.75rem 1rem;
+  font-family: 'Fira Code', 'CMU Typewriter Text', Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  margin: 0.75rem 0;
+  overflow-x: auto;
+}
+
+/* -- Figures and diagrams -------------------------------------------------- */
+
+.paper-figure {
+  margin: 1.25rem 0;
+  padding: 1rem;
+  background: #fafafa;
+  border: 1px solid #e8e8e8;
+}
+
+.paper-diagram {
+  background: transparent;
+  border: none;
+  padding: 0.5rem 0;
+  font-family: 'Fira Code', Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  line-height: 1.6;
+  margin: 0;
+  overflow-x: auto;
+}
+
+.figure-caption {
+  margin: 0.75rem 0 0 0;
+  font-size: 0.8rem;
+  color: #555;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+/* -- Acknowledgements ------------------------------------------------------ */
+
+.paper-acknowledgements p {
+  font-size: 0.9rem;
+}
+
+/* -- References ------------------------------------------------------------ */
+
+.paper-references h2 {
+  border-bottom: 2px solid #111;
+}
+
+.reference-list {
+  padding-left: 1.5rem;
+  margin: 0;
+}
+
+.reference {
+  font-size: 0.8rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.5;
+  color: #333;
+}
+
+/* -- Paper responsive ------------------------------------------------------ */
+
+@media (max-width: 768px) {
+  .paper-chapter { padding: 1.5rem 1rem; }
+  .paper-title { font-size: 1.3rem; }
+  .paper-abstract { padding: 0; }
+  .paper-diagram { font-size: 0.6rem; }
 }

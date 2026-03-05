@@ -20,6 +20,7 @@ import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Halogen.Subscription as HS
 import Zoo.MathBook as MB
+import Zoo.Paper as Paper
 import Zoo.Render as R
 import Zoo.Substitutions as Sub
 
@@ -49,7 +50,7 @@ pageOrder = [Cata, Ana, Hylo, Para, Apo, Zygo, Histo, Futu]
 totalPages :: Int
 totalPages = 1 + Array.length pageOrder + 1  -- cover + morphisms + museum invite
 
-data View = StoryView | MathView Morphism
+data View = StoryView | MathView Morphism | PaperView
 
 derive instance eqView :: Eq View
 
@@ -85,6 +86,7 @@ component = H.mkComponent
 viewToString :: View -> String
 viewToString StoryView = "story"
 viewToString (MathView m) = "math:" <> show m
+viewToString PaperView = "paper"
 
 stringToView :: String -> View
 stringToView s = case s of
@@ -96,6 +98,7 @@ stringToView s = case s of
   "math:histo" -> MathView Histo
   "math:futu" -> MathView Futu
   "math:zygo" -> MathView Zygo
+  "paper" -> PaperView
   _ -> StoryView
 
 handleAction :: forall output m. MonadEffect m => Action -> H.HalogenM State Action () output m Unit
@@ -124,6 +127,9 @@ handleAction = case _ of
 
 render :: forall m. State -> H.ComponentHTML Action () m
 render state = case state.view of
+  PaperView ->
+    HH.div [ HP.class_ (H.ClassName "zoo-book paper-mode") ]
+      [ renderPaperView ]
   MathView morph ->
     HH.div [ HP.class_ (H.ClassName "zoo-book math-mode") ]
       [ renderMathChapter morph ]
@@ -183,7 +189,14 @@ renderCover =
                 [ HP.class_ (H.ClassName "museum-link-text")
                 , HE.onClick \_ -> SwitchView (MathView Cata)
                 ]
-                [ HH.text "or visit the Anatomical Museum" ]
+                [ HH.text "visit the Anatomical Museum" ]
+            , HH.span [ HP.class_ (H.ClassName "cover-link-sep") ]
+                [ HH.text " or " ]
+            , HH.span
+                [ HP.class_ (H.ClassName "museum-link-text")
+                , HE.onClick \_ -> SwitchView PaperView
+                ]
+                [ HH.text "read the Hylograph Paper" ]
             ]
         ]
     ]
@@ -249,43 +262,77 @@ renderChapter morph =
 
 renderMathChapter :: forall m. Morphism -> H.ComponentHTML Action () m
 renderMathChapter morph =
-  let
-    idx = fromMaybe 0 $ Array.findIndex (_ == morph) pageOrder
-    prev = Array.index pageOrder (idx - 1)
-    next = Array.index pageOrder (idx + 1)
-  in
     HH.main [ HP.class_ (H.ClassName "chapter math-chapter") ]
       [ HH.div [ HP.class_ (H.ClassName "museum-header") ]
           [ HH.span [ HP.class_ (H.ClassName "museum-label") ]
               [ HH.text "The Anatomical Museum" ]
-          , HH.button
-              [ HP.class_ (H.ClassName "back-to-story")
-              , HE.onClick \_ -> SwitchView StoryView
-              ]
-              [ HH.text "Back to the Zoo" ]
           ]
+      , HH.nav [ HP.class_ (H.ClassName "museum-sidenav") ]
+          ( (pageOrder <#> \m ->
+              let
+                pageIdx = fromMaybe 0 $ Array.findIndex (_ == m) pageOrder
+                isCurrent = m == morph
+                color = morphismColor m
+              in
+                HH.div [ HP.class_ (H.ClassName ("sidenav-entry" <> if isCurrent then " active" else "")) ]
+                  [ HH.button
+                      [ HP.class_ (H.ClassName "sidenav-prefix")
+                      , HP.style ("--morph-color: " <> color)
+                      , HE.onClick \_ -> SwitchView (MathView m)
+                      ]
+                      [ HH.text (morphismPrefix m) ]
+                  , HH.button
+                      [ HP.class_ (H.ClassName "sidenav-suffix")
+                      , HP.style ("--morph-color: " <> color)
+                      , HE.onClick \_ -> GoToPage (pageIdx + 1)
+                      ]
+                      [ HH.text "morphism" ]
+                  ]
+            )
+          <> [ HH.div [ HP.class_ (H.ClassName "sidenav-divider") ]
+                 [ HH.text "❧" ]
+             , HH.div [ HP.class_ (H.ClassName "sidenav-entry") ]
+                 [ HH.button
+                     [ HP.class_ (H.ClassName "sidenav-paper-link")
+                     , HE.onClick \_ -> SwitchView PaperView
+                     ]
+                     [ HH.text "The Hylograph" ]
+                 ]
+             ]
+          )
       , MB.renderMathPage (morphismSubPage morph)
-      , HH.nav [ HP.class_ (H.ClassName "museum-nav") ]
-          [ case prev of
-              Just p -> HH.button
-                [ HP.class_ (H.ClassName "museum-nav-btn")
-                , HE.onClick \_ -> SwitchView (MathView p)
-                ]
-                [ HH.text ("\x2190 " <> show p) ]
-              Nothing -> HH.span_ []
-          , case next of
-              Just n -> HH.button
-                [ HP.class_ (H.ClassName "museum-nav-btn")
-                , HE.onClick \_ -> SwitchView (MathView n)
-                ]
-                [ HH.text (show n <> " \x2192") ]
-              Nothing -> HH.button
-                [ HP.class_ (H.ClassName "museum-nav-btn")
-                , HE.onClick \_ -> SwitchView StoryView
-                ]
-                [ HH.text "Back to the Zoo \x2192" ]
+      , if morph == Hylo
+        then HH.div [ HP.class_ (H.ClassName "museum-paper-badge") ]
+          [ HH.button
+              [ HP.class_ (H.ClassName "paper-badge-btn")
+              , HE.onClick \_ -> SwitchView PaperView
+              ]
+              [ HH.text "paper" ]
           ]
+        else HH.text ""
       ]
+
+-- =============================================================================
+-- Paper View
+-- =============================================================================
+
+renderPaperView :: forall m. H.ComponentHTML Action () m
+renderPaperView =
+  HH.main [ HP.class_ (H.ClassName "paper-chapter") ]
+    [ HH.div [ HP.class_ (H.ClassName "paper-nav-header") ]
+        [ HH.button
+            [ HP.class_ (H.ClassName "paper-back-btn")
+            , HE.onClick \_ -> SwitchView (MathView Futu)
+            ]
+            [ HH.text "Back to the Museum" ]
+        , HH.button
+            [ HP.class_ (H.ClassName "paper-back-btn")
+            , HE.onClick \_ -> SwitchView StoryView
+            ]
+            [ HH.text "Back to the Zoo" ]
+        ]
+    , Paper.renderPaper
+    ]
 
 morphismSubPage :: Morphism -> Sub.SubstitutionPage
 morphismSubPage = case _ of
@@ -301,6 +348,17 @@ morphismSubPage = case _ of
 -- =============================================================================
 -- Morphism metadata
 -- =============================================================================
+
+morphismPrefix :: Morphism -> String
+morphismPrefix = case _ of
+  Cata -> "Cata"
+  Ana -> "Ana"
+  Hylo -> "Hylo"
+  Para -> "Para"
+  Apo -> "Apo"
+  Histo -> "Histo"
+  Futu -> "Futu"
+  Zygo -> "Zygo"
 
 morphismTitle :: Morphism -> String
 morphismTitle = case _ of

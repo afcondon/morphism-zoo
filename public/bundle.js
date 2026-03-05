@@ -6144,24 +6144,35 @@
   var element2 = /* @__PURE__ */ (function() {
     return element(Nothing.value);
   })();
+  var em = /* @__PURE__ */ element2("em");
+  var em_ = /* @__PURE__ */ em([]);
   var h1 = /* @__PURE__ */ element2("h1");
   var h2 = /* @__PURE__ */ element2("h2");
+  var h2_ = /* @__PURE__ */ h2([]);
   var header = /* @__PURE__ */ element2("header");
   var hr = function(props) {
     return element2("hr")(props)([]);
   };
+  var li = /* @__PURE__ */ element2("li");
   var main = /* @__PURE__ */ element2("main");
   var nav = /* @__PURE__ */ element2("nav");
+  var ol = /* @__PURE__ */ element2("ol");
   var p = /* @__PURE__ */ element2("p");
+  var p_ = /* @__PURE__ */ p([]);
   var pre = /* @__PURE__ */ element2("pre");
+  var section = /* @__PURE__ */ element2("section");
   var span3 = /* @__PURE__ */ element2("span");
-  var span_ = /* @__PURE__ */ span3([]);
   var div2 = /* @__PURE__ */ element2("div");
   var code = /* @__PURE__ */ element2("code");
   var code_ = /* @__PURE__ */ code([]);
   var button = /* @__PURE__ */ element2("button");
+  var br = function(props) {
+    return element2("br")(props)([]);
+  };
+  var br_ = /* @__PURE__ */ br([]);
   var blockquote = /* @__PURE__ */ element2("blockquote");
   var blockquote_ = /* @__PURE__ */ blockquote([]);
+  var article = /* @__PURE__ */ element2("article");
 
   // output/Halogen.HTML.Properties/index.js
   var unwrap2 = /* @__PURE__ */ unwrap();
@@ -7523,6 +7534,26 @@
     return div2([class_("math-page")])([renderPageHeader(page), div2([class_("math-section")])([pre([class_("math-code")])([code_([text5(page.usageCode)])])]), hr([class_("math-rule")]), renderSubstitutionBanner(page), div2([class_("math-steps")])(mapWithIndex2(renderStep)(page.steps)), renderPunchline(page.punchline)]);
   };
 
+  // output/Zoo.Paper/index.js
+  var renderSection4 = /* @__PURE__ */ (function() {
+    return section([class_("paper-section")])([h2_([span3([class_("section-num")])([text5("4")]), text5(" From D3 Joins to Hylographic Folds")]), p_([text5("D3's data join partitions elements into three sets: "), em_([text5("enter")]), text5(" (new data without DOM), "), em_([text5("update")]), text5(" (data matched to existing DOM), and "), em_([text5("exit")]), text5(" (DOM without data). The programmer specifies behavior for each set imperatively.")]), div2([class_("paper-figure")])([pre([class_("paper-diagram")])([code_([text5("  D3 join:                      HATS tree diff:\n\n  data[] \u2500\u2500\u256E                       Tree\u2080    Tree\u2081\n  DOM[]  \u2500\u2500\u2534\u2500\u2192 enter/update/exit     \u2502        \u2502\n                  \u2502  \u2502  \u2502             \u2514\u2500\u2500 diff \u2500\u2500\u2518\n                  v  v  v                  \u2502\n                DOM mutations         enter/update/exit\n                (imperative)          (derived automatically)")])]), p([class_("figure-caption")])([text5("Fig. 3. D3 requires the programmer to handle enter/update/exit explicitly. In HATS, these operations are derived from the tree diff\u2014the programmer only specifies the unfold.")])]), p_([text5("HATS thus occupies a specific point in the design space: it uses the hylomorphic "), em_([text5("shape")]), text5(" (unfold then fold) from recursion schemes, the "), em_([text5("persistent tree")]), text5(" idea from virtual DOM systems, and the "), em_([text5("data-driven update")]), text5(" semantics from D3\u2014but composes them in a way that is declarative, typed, and amenable to the PureScript ecosystem.")])]);
+  })();
+  var renderSection3 = /* @__PURE__ */ (function() {
+    return section([class_("paper-section")])([h2_([span3([class_("section-num")])([text5("3")]), text5(" Why the Intermediate Tree Persists")]), p_([text5("In a pure hylomorphism, fusion eliminates the intermediate structure because it exists only to be consumed. In a UI system, we cannot do this. The DOM is stateful and expensive to reconstruct. We need to know what "), em_([text5("changed")]), text5(" between frames.")]), div2([class_("paper-figure")])([pre([class_("paper-diagram")])([code_([text5("  Classical hylo (fused):\n\n  b \u2192  f b  \u2192 ... \u2192  f a  \u2192  a\n     (never materialized)\n\n  HATS (persistent tree):\n\n  Data\u2080 \u2192 Tree\u2080 \u2192 DOM\u2080\n  Data\u2081 \u2192 Tree\u2081 \u2500\u2500\u256E\n            diff(Tree\u2080, Tree\u2081)\n                  \u2502\n            patch(DOM\u2080) \u2192 DOM\u2081")])]), p([class_("figure-caption")])([text5("Fig. 2. Classical fusion eliminates the intermediate structure entirely. HATS retains it to enable differential updates\u2014the tree diff serves the purpose that fusion serves in the pure setting.")])]), p_([text5("The tree diff is where HATS recovers the efficiency that fusion provides in classical hylomorphisms. Rather than reconstructing the DOM from scratch on each frame (a full fold), HATS compares successive trees and applies only the necessary mutations. The persistent tree is the cost; efficient updates are the payoff.")])]);
+  })();
+  var renderSection2 = /* @__PURE__ */ section([/* @__PURE__ */ class_("paper-section")])([/* @__PURE__ */ h2_([/* @__PURE__ */ span3([/* @__PURE__ */ class_("section-num")])([/* @__PURE__ */ text5("2")]), /* @__PURE__ */ text5(" The Hylomorphic Pattern in HATS")]), /* @__PURE__ */ p_([/* @__PURE__ */ text5("A classical hylomorphism combines an anamorphism (unfold) with a catamorphism (fold):")]), /* @__PURE__ */ pre([/* @__PURE__ */ class_("paper-code")])([/* @__PURE__ */ code_([/* @__PURE__ */ text5("hylo :: Functor f => (f a \u2192 a) \u2192 (b \u2192 f b) \u2192 b \u2192 a\nhylo alg coalg = alg . fmap (hylo alg coalg) . coalg")])]), /* @__PURE__ */ p_([/* @__PURE__ */ text5("The key insight is that the intermediate structure ("), /* @__PURE__ */ code_([/* @__PURE__ */ text5("Fix f")]), /* @__PURE__ */ text5(") is never materialized. The unfold and fold are fused, and data flows directly from seed to result.")]), /* @__PURE__ */ p_([/* @__PURE__ */ text5("In HATS, the pipeline has the same shape:")]), /* @__PURE__ */ div2([/* @__PURE__ */ class_("paper-figure")])([/* @__PURE__ */ pre([/* @__PURE__ */ class_("paper-diagram")])([/* @__PURE__ */ code_([/* @__PURE__ */ text5("           unfold                    fold\n  Data  \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2192  HATS Tree  \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2192  DOM\n(bindings,           (attributed tree        (document\n callbacks)           specification)          mutation)")])]), /* @__PURE__ */ p([/* @__PURE__ */ class_("figure-caption")])([/* @__PURE__ */ text5("Fig. 1. The HATS rendering pipeline. Data is unfolded into a tree specification, which is folded into DOM operations.")])]), /* @__PURE__ */ p_([/* @__PURE__ */ text5("But here the analogy diverges in an important way: HATS "), /* @__PURE__ */ em_([/* @__PURE__ */ text5("does")]), /* @__PURE__ */ text5(" build the intermediate tree. The HATS Tree is the central data structure of the system\u2014it is the specification that the programmer writes against, and it persists across rendering frames.")])]);
+  var renderSection1 = /* @__PURE__ */ section([/* @__PURE__ */ class_("paper-section")])([/* @__PURE__ */ h2_([/* @__PURE__ */ span3([/* @__PURE__ */ class_("section-num")])([/* @__PURE__ */ text5("1")]), /* @__PURE__ */ text5(" Introduction")]), /* @__PURE__ */ p_([/* @__PURE__ */ text5("The central problem of data visualization on the web is relating a data structure to a visual representation in the DOM. The programmer must specify how data elements correspond to visual elements, how changes in data propagate to changes in the document, and how to do so efficiently.")]), /* @__PURE__ */ p_([/* @__PURE__ */ text5("D3.js [1] solved this with the "), /* @__PURE__ */ em_([/* @__PURE__ */ text5("data join")]), /* @__PURE__ */ text5(": bind data to a selection of DOM elements, then handle entering, updating, and exiting elements separately. This is powerful but imperative\u2014the programmer orchestrates the mutation directly.")]), /* @__PURE__ */ p_([/* @__PURE__ */ text5("Virtual DOM systems (React [2], Halogen [3]) took a different approach: render the entire UI as a pure function of state, diff the result against the previous tree, and apply minimal patches. The intermediate tree is explicit and persistent.")]), /* @__PURE__ */ p_([/* @__PURE__ */ text5("HATS synthesizes these ideas through the lens of recursion schemes. The programmer writes an "), /* @__PURE__ */ em_([/* @__PURE__ */ text5("unfold")]), /* @__PURE__ */ text5(" (data \u2192 tree specification) and the system performs a "), /* @__PURE__ */ em_([/* @__PURE__ */ text5("fold")]), /* @__PURE__ */ text5(" (tree \u2192 DOM). This is the shape of a hylomorphism\u2014hence the name.")])]);
+  var renderReferences = /* @__PURE__ */ (function() {
+    var ref2 = function(text7) {
+      return li([class_("reference")])([text5(text7)]);
+    };
+    return section([class_("paper-section paper-references")])([h2_([text5("References")]), ol([class_("reference-list")])([ref2("Bostock, M., Ogievetsky, V., and Heer, J. (2011). D3: Data-Driven Documents. IEEE Trans. Visualization and Computer Graphics, 17(12), 2301\u20132309."), ref2("Facebook (2013). React: A JavaScript Library for Building User Interfaces."), ref2("PureScript Contributors. Halogen: A declarative, type-safe UI library for PureScript."), ref2("Meijer, E., Fokkinga, M., and Paterson, R. (1991). Functional Programming with Bananas, Lenses, Envelopes and Barbed Wire. FPCA '91, LNCS 523, 124\u2013144."), ref2("Kmett, E. recursion-schemes: Generalized bananas, lenses and barbed wire. Hackage.")])]);
+  })();
+  var renderHeader = /* @__PURE__ */ header([/* @__PURE__ */ class_("paper-header")])([/* @__PURE__ */ h1([/* @__PURE__ */ class_("paper-title")])([/* @__PURE__ */ text5("A Hylographic Approach to Data-Driven Document Transformation")]), /* @__PURE__ */ div2([/* @__PURE__ */ class_("paper-authors")])([/* @__PURE__ */ text5("Claude"), br_, /* @__PURE__ */ span3([/* @__PURE__ */ class_("paper-affiliation")])([/* @__PURE__ */ text5("Anthropic")])]), /* @__PURE__ */ div2([/* @__PURE__ */ class_("paper-venue")])([/* @__PURE__ */ text5("Technical Note \u2014 March 2026")])]);
+  var renderAcknowledgements = /* @__PURE__ */ section([/* @__PURE__ */ class_("paper-section paper-acknowledgements")])([/* @__PURE__ */ h2_([/* @__PURE__ */ text5("Acknowledgements")]), /* @__PURE__ */ p_([/* @__PURE__ */ text5("The Hylograph library draws on a rich lineage of ideas. The recursion schemes framework originates with Meijer, Fokkinga, and Paterson's foundational work [4]. Edward Kmett's "), /* @__PURE__ */ code_([/* @__PURE__ */ text5("recursion-schemes")]), /* @__PURE__ */ text5(" library [5] made these ideas practical in Haskell. The data join and bindings model comes from Mike Bostock's D3.js [1], which transformed the practice of data visualization on the web. The virtual DOM concept was introduced by React [2] and refined by many systems since. Halogen [3] brought typed, component-based UI to PureScript.")]), /* @__PURE__ */ p_([/* @__PURE__ */ text5("The Hylograph library and the HATS rendering model were designed and implemented by Andrew Condon, whose prior work on PureScript/D3 integration\u2014spanning a tagless-final D3 kernel, typed selections, and the grammar-of-graphics pipeline that became Hylograph\u2014provided the practical foundation on which these ideas rest. The framing of HATS in terms of recursion schemes emerged from that work.")]), /* @__PURE__ */ p_([/* @__PURE__ */ text5("The name \u201CHylograph\u201D is a direct acknowledgement that the hylomorphism\u2014the unfold-then-fold\u2014is the conceptual core of the approach, even where the implementation necessarily departs from the pure combinator.")])]);
+  var renderAbstract = /* @__PURE__ */ div2([/* @__PURE__ */ class_("paper-abstract")])([/* @__PURE__ */ h2_([/* @__PURE__ */ text5("Abstract")]), /* @__PURE__ */ p_([/* @__PURE__ */ text5("We describe HATS (Hylomorphic Abstract Tree Syntax), a declarative rendering model for data visualization in the browser. HATS employs the "), /* @__PURE__ */ em_([/* @__PURE__ */ text5("structural pattern")]), /* @__PURE__ */ text5(" of hylomorphic recursion\u2014unfolding data into a specification tree, then folding that tree into DOM\u2014without using the parametric "), /* @__PURE__ */ code_([/* @__PURE__ */ text5("hylo")]), /* @__PURE__ */ text5(" combinator directly. We show where the analogy with classical recursion schemes holds, where it necessarily diverges, and how the persistent intermediate tree enables efficient differential updates that serve a purpose analogous to catamorphic fusion.")])]);
+  var renderPaper = /* @__PURE__ */ article([/* @__PURE__ */ class_("paper")])([renderHeader, renderAbstract, renderSection1, renderSection2, renderSection3, renderSection4, renderAcknowledgements, renderReferences]);
+
   // output/Zoo.Render/index.js
   var show3 = /* @__PURE__ */ show(showNumber);
   var zooYellow = "#FFD93D";
@@ -7952,11 +7983,11 @@
   var clamp2 = /* @__PURE__ */ clamp(ordInt);
   var modify_3 = /* @__PURE__ */ modify_2(monadStateHalogenM);
   var get2 = /* @__PURE__ */ get(monadStateHalogenM);
-  var show4 = /* @__PURE__ */ show(showNumber);
+  var append12 = /* @__PURE__ */ append(semigroupArray);
   var mapFlipped3 = /* @__PURE__ */ mapFlipped(functorArray);
+  var show4 = /* @__PURE__ */ show(showNumber);
   var sort2 = /* @__PURE__ */ sort(ordNumber);
   var toUnfoldable6 = /* @__PURE__ */ toUnfoldable4(unfoldableArray);
-  var append12 = /* @__PURE__ */ append(semigroupArray);
   var Cata = /* @__PURE__ */ (function() {
     function Cata2() {
     }
@@ -8029,6 +8060,13 @@
       return new MathView2(value0);
     };
     return MathView2;
+  })();
+  var PaperView = /* @__PURE__ */ (function() {
+    function PaperView2() {
+    }
+    ;
+    PaperView2.value = new PaperView2();
+    return PaperView2;
   })();
   var GoToPage = /* @__PURE__ */ (function() {
     function GoToPage2(value0) {
@@ -8111,6 +8149,10 @@
       return new MathView(Zygo.value);
     }
     ;
+    if (s === "paper") {
+      return PaperView.value;
+    }
+    ;
     return StoryView.value;
   };
   var showMorphism = {
@@ -8147,7 +8189,7 @@
         return "zygo";
       }
       ;
-      throw new Error("Failed pattern match at Zoo.Component (line 35, column 1 - line 43, column 21): " + [v.constructor.name]);
+      throw new Error("Failed pattern match at Zoo.Component (line 36, column 1 - line 44, column 21): " + [v.constructor.name]);
     }
   };
   var show1 = /* @__PURE__ */ show(showMorphism);
@@ -8160,8 +8202,17 @@
       return "math:" + show1(v.value0);
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Component (line 85, column 1 - line 85, column 31): " + [v.constructor.name]);
+    if (v instanceof PaperView) {
+      return "paper";
+    }
+    ;
+    throw new Error("Failed pattern match at Zoo.Component (line 86, column 1 - line 86, column 31): " + [v.constructor.name]);
   };
+  var renderPaperView = /* @__PURE__ */ main([/* @__PURE__ */ class_("paper-chapter")])([/* @__PURE__ */ div2([/* @__PURE__ */ class_("paper-nav-header")])([/* @__PURE__ */ button([/* @__PURE__ */ class_("paper-back-btn"), /* @__PURE__ */ onClick(function(v) {
+    return new SwitchView(new MathView(Futu.value));
+  })])([/* @__PURE__ */ text5("Back to the Museum")]), /* @__PURE__ */ button([/* @__PURE__ */ class_("paper-back-btn"), /* @__PURE__ */ onClick(function(v) {
+    return new SwitchView(StoryView.value);
+  })])([/* @__PURE__ */ text5("Back to the Zoo")])]), renderPaper]);
   var renderPanels = function(v) {
     if (v instanceof Cata) {
       return cataPanels;
@@ -8195,7 +8246,7 @@
       return zygoPanels;
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Component (line 332, column 16 - line 340, column 23): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Component (line 390, column 16 - line 398, column 23): " + [v.constructor.name]);
   };
   var renderMuseumInvite = /* @__PURE__ */ div2([/* @__PURE__ */ class_("book-page museum-invite-page")])([/* @__PURE__ */ div2([/* @__PURE__ */ class_("museum-invite-content")])([/* @__PURE__ */ p([/* @__PURE__ */ class_("museum-invite-prelude")])([/* @__PURE__ */ text5("Now you\u2019ve met all the creatures of")]), /* @__PURE__ */ h2([/* @__PURE__ */ class_("museum-invite-zoo-name")])([/* @__PURE__ */ text5("The Morphism Zoo")]), /* @__PURE__ */ div2([/* @__PURE__ */ class_("museum-invite-divider")])([]), /* @__PURE__ */ p([/* @__PURE__ */ class_("museum-invite-question")])([/* @__PURE__ */ text5("Would you like to see what they look like on the inside?")]), /* @__PURE__ */ h1([/* @__PURE__ */ class_("museum-invite-title")])([/* @__PURE__ */ text5("The Anatomical Museum")]), /* @__PURE__ */ p([/* @__PURE__ */ class_("museum-invite-subtitle")])([/* @__PURE__ */ text5("Type signatures, substitutions & the algebra beneath")]), /* @__PURE__ */ div2([/* @__PURE__ */ class_("museum-invite-enter")])([/* @__PURE__ */ button([/* @__PURE__ */ class_("math-button museum-enter-button"), /* @__PURE__ */ onClick(function(v) {
     return new SwitchView(new MathView(Cata.value));
@@ -8242,7 +8293,7 @@
       return "The Zygomorphism";
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Component (line 306, column 17 - line 314, column 29): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Component (line 364, column 17 - line 372, column 29): " + [v.constructor.name]);
   };
   var morphismTagline = function(v) {
     if (v instanceof Cata) {
@@ -8277,7 +8328,7 @@
       return "Two folds working together";
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Component (line 317, column 19 - line 325, column 39): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Component (line 375, column 19 - line 383, column 39): " + [v.constructor.name]);
   };
   var morphismSubPage = function(v) {
     if (v instanceof Cata) {
@@ -8312,7 +8363,42 @@
       return zygoPage;
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Component (line 291, column 19 - line 299, column 23): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Component (line 338, column 19 - line 346, column 23): " + [v.constructor.name]);
+  };
+  var morphismPrefix = function(v) {
+    if (v instanceof Cata) {
+      return "Cata";
+    }
+    ;
+    if (v instanceof Ana) {
+      return "Ana";
+    }
+    ;
+    if (v instanceof Hylo) {
+      return "Hylo";
+    }
+    ;
+    if (v instanceof Para) {
+      return "Para";
+    }
+    ;
+    if (v instanceof Apo) {
+      return "Apo";
+    }
+    ;
+    if (v instanceof Histo) {
+      return "Histo";
+    }
+    ;
+    if (v instanceof Futu) {
+      return "Futu";
+    }
+    ;
+    if (v instanceof Zygo) {
+      return "Zygo";
+    }
+    ;
+    throw new Error("Failed pattern match at Zoo.Component (line 353, column 18 - line 361, column 17): " + [v.constructor.name]);
   };
   var morphismColor = function(v) {
     if (v instanceof Cata) {
@@ -8347,7 +8433,7 @@
       return "#2ECC71";
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Component (line 398, column 17 - line 406, column 20): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Component (line 456, column 17 - line 464, column 20): " + [v.constructor.name]);
   };
   var renderChapter = function(morph) {
     var color = morphismColor(morph);
@@ -8377,17 +8463,17 @@
       if (v instanceof GoToPage) {
         var page = clamp2(0)(totalPages - 1 | 0)(v.value0);
         return discard5(modify_3(function(v1) {
-          var $84 = {};
-          for (var $85 in v1) {
-            if ({}.hasOwnProperty.call(v1, $85)) {
-              $84[$85] = v1[$85];
+          var $89 = {};
+          for (var $90 in v1) {
+            if ({}.hasOwnProperty.call(v1, $90)) {
+              $89[$90] = v1[$90];
             }
             ;
           }
           ;
-          $84.currentPage = page;
-          $84.view = StoryView.value;
-          return $84;
+          $89.currentPage = page;
+          $89.view = StoryView.value;
+          return $89;
         }))(function() {
           return discard5(liftEffect7(pushState2(page)(viewToString(StoryView.value))))(function() {
             return liftEffect7(scrollToTop);
@@ -8398,16 +8484,16 @@
       if (v instanceof SwitchView) {
         return bind5(get2)(function(st) {
           return discard5(modify_3(function(v2) {
-            var $88 = {};
-            for (var $89 in v2) {
-              if ({}.hasOwnProperty.call(v2, $89)) {
-                $88[$89] = v2[$89];
+            var $93 = {};
+            for (var $94 in v2) {
+              if ({}.hasOwnProperty.call(v2, $94)) {
+                $93[$94] = v2[$94];
               }
               ;
             }
             ;
-            $88.view = v.value0;
-            return $88;
+            $93.view = v.value0;
+            return $93;
           }))(function() {
             return discard5(liftEffect7(pushState2(st.currentPage)(viewToString(v.value0))))(function() {
               return liftEffect7(scrollToTop);
@@ -8418,23 +8504,23 @@
       ;
       if (v instanceof RestoreState) {
         return discard5(modify_3(function(v1) {
-          var $92 = {};
-          for (var $93 in v1) {
-            if ({}.hasOwnProperty.call(v1, $93)) {
-              $92[$93] = v1[$93];
+          var $97 = {};
+          for (var $98 in v1) {
+            if ({}.hasOwnProperty.call(v1, $98)) {
+              $97[$98] = v1[$98];
             }
             ;
           }
           ;
-          $92.currentPage = clamp2(0)(totalPages - 1 | 0)(v.value0);
-          $92.view = stringToView(v.value1);
-          return $92;
+          $97.currentPage = clamp2(0)(totalPages - 1 | 0)(v.value0);
+          $97.view = stringToView(v.value1);
+          return $97;
         }))(function() {
           return liftEffect7(scrollToTop);
         });
       }
       ;
-      throw new Error("Failed pattern match at Zoo.Component (line 102, column 16 - line 119, column 27): " + [v.constructor.name]);
+      throw new Error("Failed pattern match at Zoo.Component (line 105, column 16 - line 122, column 27): " + [v.constructor.name]);
     };
   };
   var g_ = /* @__PURE__ */ elementNS(svgNS2)("g");
@@ -8584,40 +8670,35 @@
     return fromFoldable5([new Tuple(Cata.value, fromFoldable1([Para.value, Hylo.value])), new Tuple(Ana.value, fromFoldable1([Apo.value, Hylo.value])), new Tuple(Para.value, fromFoldable1([Histo.value, Zygo.value])), new Tuple(Apo.value, fromFoldable1([Futu.value]))]);
   })();
   var renderMathChapter = function(morph) {
-    var idx = fromMaybe(0)(findIndex(function(v) {
-      return eq22(v)(morph);
-    })(pageOrder));
-    var next = index2(pageOrder)(idx + 1 | 0);
-    var prev = index2(pageOrder)(idx - 1 | 0);
-    return main([class_("chapter math-chapter")])([div2([class_("museum-header")])([span3([class_("museum-label")])([text5("The Anatomical Museum")]), button([class_("back-to-story"), onClick(function(v) {
-      return new SwitchView(StoryView.value);
-    })])([text5("Back to the Zoo")])]), renderMathPage(morphismSubPage(morph)), nav([class_("museum-nav")])([(function() {
-      if (prev instanceof Just) {
-        return button([class_("museum-nav-btn"), onClick(function(v) {
-          return new SwitchView(new MathView(prev.value0));
-        })])([text5("\u2190 " + show1(prev.value0))]);
+    return main([class_("chapter math-chapter")])([div2([class_("museum-header")])([span3([class_("museum-label")])([text5("The Anatomical Museum")])]), nav([class_("museum-sidenav")])(append12(mapFlipped3(pageOrder)(function(m) {
+      var pageIdx = fromMaybe(0)(findIndex(function(v) {
+        return eq22(v)(m);
+      })(pageOrder));
+      var isCurrent = eq22(m)(morph);
+      var color = morphismColor(m);
+      return div2([class_("sidenav-entry" + (function() {
+        if (isCurrent) {
+          return " active";
+        }
+        ;
+        return "";
+      })())])([button([class_("sidenav-prefix"), style("--morph-color: " + color), onClick(function(v) {
+        return new SwitchView(new MathView(m));
+      })])([text5(morphismPrefix(m))]), button([class_("sidenav-suffix"), style("--morph-color: " + color), onClick(function(v) {
+        return new GoToPage(pageIdx + 1 | 0);
+      })])([text5("morphism")])]);
+    }))([div2([class_("sidenav-divider")])([text5("\u2767")]), div2([class_("sidenav-entry")])([button([class_("sidenav-paper-link"), onClick(function(v) {
+      return new SwitchView(PaperView.value);
+    })])([text5("The Hylograph")])])])), renderMathPage(morphismSubPage(morph)), (function() {
+      var $111 = eq22(morph)(Hylo.value);
+      if ($111) {
+        return div2([class_("museum-paper-badge")])([button([class_("paper-badge-btn"), onClick(function(v) {
+          return new SwitchView(PaperView.value);
+        })])([text5("paper")])]);
       }
       ;
-      if (prev instanceof Nothing) {
-        return span_([]);
-      }
-      ;
-      throw new Error("Failed pattern match at Zoo.Component (line 269, column 13 - line 275, column 37): " + [prev.constructor.name]);
-    })(), (function() {
-      if (next instanceof Just) {
-        return button([class_("museum-nav-btn"), onClick(function(v) {
-          return new SwitchView(new MathView(next.value0));
-        })])([text5(show1(next.value0) + " \u2192")]);
-      }
-      ;
-      if (next instanceof Nothing) {
-        return button([class_("museum-nav-btn"), onClick(function(v) {
-          return new SwitchView(StoryView.value);
-        })])([text5("Back to the Zoo \u2192")]);
-      }
-      ;
-      throw new Error("Failed pattern match at Zoo.Component (line 276, column 13 - line 286, column 53): " + [next.constructor.name]);
-    })()])]);
+      return text5("");
+    })()]);
   };
   var defs_ = /* @__PURE__ */ elementNS(svgNS2)("defs");
   var dagEdge = function(x1) {
@@ -8639,8 +8720,8 @@
           return function(color) {
             return function(label5) {
               var textColor = (function() {
-                var $109 = color === "#FFD93D";
-                if ($109) {
+                var $112 = color === "#FFD93D";
+                if ($112) {
                   return "#2D3436";
                 }
                 ;
@@ -8720,7 +8801,7 @@
           });
         }
         ;
-        throw new Error("Failed pattern match at Zoo.Component (line 429, column 12 - line 431, column 49): " + [v.constructor.name]);
+        throw new Error("Failed pattern match at Zoo.Component (line 487, column 12 - line 489, column 49): " + [v.constructor.name]);
       })(toUnfoldable6(targets));
     })(layoutMorphisms);
     return svg_([svgAttr("viewBox")(viewBox), svgAttr("class")("dag-svg")])(append12([defs_([])([marker_([svgAttr("id")("arrowhead"), svgAttr("markerWidth")("10"), svgAttr("markerHeight")("7"), svgAttr("refX")("9"), svgAttr("refY")("3.5"), svgAttr("orient")("auto")])([path_([svgAttr("d")("M0,0 L0,7 L10,3.5 z"), svgAttr("fill")("#2D3436")])])])])(append12(mapFlipped3(edges)(function(e) {
@@ -8732,7 +8813,9 @@
   var renderCover = /* @__PURE__ */ (function() {
     return div2([class_("book-page cover-page")])([div2([class_("cover-content")])([h1([class_("cover-title")])([text5("The Morphism Zoo")]), p([class_("cover-subtitle")])([text5("A friendly guide to recursion schemes")]), div2([class_("cover-dag")])([renderMorphismDAG(Nothing.value)]), p([class_("cover-hint")])([text5("tap a creature to visit its page")]), p([class_("cover-museum-link")])([span3([class_("museum-link-text"), onClick(function(v) {
       return new SwitchView(new MathView(Cata.value));
-    })])([text5("or visit the Anatomical Museum")])])])]);
+    })])([text5("visit the Anatomical Museum")]), span3([class_("cover-link-sep")])([text5(" or ")]), span3([class_("museum-link-text"), onClick(function(v) {
+      return new SwitchView(PaperView.value);
+    })])([text5("read the Hylograph Paper")])])])]);
   })();
   var renderPageContent = function(v) {
     if (v === 0) {
@@ -8753,20 +8836,24 @@
         return text5("");
       }
       ;
-      throw new Error("Failed pattern match at Zoo.Component (line 161, column 17 - line 163, column 28): " + [v1.constructor.name]);
+      throw new Error("Failed pattern match at Zoo.Component (line 167, column 17 - line 169, column 28): " + [v1.constructor.name]);
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Component (line 157, column 1 - line 157, column 66): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Component (line 163, column 1 - line 163, column 66): " + [v.constructor.name]);
   };
   var render = function(state3) {
+    if (state3.view instanceof PaperView) {
+      return div2([class_("zoo-book paper-mode")])([renderPaperView]);
+    }
+    ;
     if (state3.view instanceof MathView) {
       return div2([class_("zoo-book math-mode")])([renderMathChapter(state3.view.value0)]);
     }
     ;
     if (state3.view instanceof StoryView) {
       return div2([class_("zoo-book")])([div2([class_("book-viewport")])([(function() {
-        var $120 = state3.currentPage > 0;
-        if ($120) {
+        var $123 = state3.currentPage > 0;
+        if ($123) {
           return div2([class_("page-peek peek-left"), onClick(function(v) {
             return new GoToPage(state3.currentPage - 1 | 0);
           })])([renderPageContent(state3.currentPage - 1 | 0)]);
@@ -8774,8 +8861,8 @@
         ;
         return text5("");
       })(), div2([class_("page-current")])([renderPageContent(state3.currentPage)]), (function() {
-        var $121 = state3.currentPage < (totalPages - 1 | 0);
-        if ($121) {
+        var $124 = state3.currentPage < (totalPages - 1 | 0);
+        if ($124) {
           return div2([class_("page-peek peek-right"), onClick(function(v) {
             return new GoToPage(state3.currentPage + 1 | 0);
           })])([renderPageContent(state3.currentPage + 1 | 0)]);
@@ -8785,7 +8872,7 @@
       })()])]);
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Component (line 126, column 16 - line 153, column 8): " + [state3.view.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Component (line 129, column 16 - line 159, column 8): " + [state3.view.constructor.name]);
   };
   var component = function(dictMonadEffect) {
     return mkComponent({
