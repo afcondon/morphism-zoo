@@ -1,28 +1,27 @@
 -- | The Morphism Zoo - Main Component
 -- |
--- | A children's book of recursion schemes. Each morphism is a chapter,
--- | shown as a full comic strip. Tabs let you flip between chapters.
--- |
--- | Panel diagrams are rendered via HATS into container divs.
+-- | A children's book of recursion schemes. Pages slide left/right
+-- | with peek edges showing adjacent pages.
 module Zoo.Component where
 
 import Prelude
 
 import Data.Array as Array
+import Data.Graph.Layout (TreeLayout(..), dagLayout)
 import Data.Map as Map
 import Data.Maybe (Maybe(..), fromMaybe)
 import Data.Set as Set
 import Data.Tuple (Tuple(..))
-import Effect.Aff.Class (class MonadAff)
+import Effect (Effect)
 import Effect.Class (class MonadEffect, liftEffect)
 import Halogen as H
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
-import Zoo.Chapters (allChapters)
-import Zoo.DiagramTypes (Chapter)
-import Zoo.MorphismDAG as DAG
-import Zoo.PanelRenderer (renderChapterPanels)
+import Halogen.Subscription as HS
+import Zoo.MathBook as MB
+import Zoo.Render as R
+import Zoo.Substitutions as Sub
 
 -- =============================================================================
 -- Types
@@ -31,24 +30,51 @@ import Zoo.PanelRenderer (renderChapterPanels)
 data Morphism = Cata | Ana | Hylo | Para | Apo | Histo | Futu | Zygo
 
 derive instance eqMorphism :: Eq Morphism
+derive instance ordMorphism :: Ord Morphism
+
+instance showMorphism :: Show Morphism where
+  show Cata = "cata"
+  show Ana = "ana"
+  show Hylo = "hylo"
+  show Para = "para"
+  show Apo = "apo"
+  show Histo = "histo"
+  show Futu = "futu"
+  show Zygo = "zygo"
+
+-- | The ordered sequence of morphism pages (after the cover)
+pageOrder :: Array Morphism
+pageOrder = [Cata, Ana, Hylo, Para, Apo, Zygo, Histo, Futu]
+
+totalPages :: Int
+totalPages = 1 + Array.length pageOrder + 1  -- cover + morphisms + museum invite
+
+data View = StoryView | MathView Morphism
+
+derive instance eqView :: Eq View
 
 type State =
-  { currentMorphism :: Morphism
-  , signatureRevealed :: Boolean
+  { currentPage :: Int    -- 0 = cover, 1..8 = morphisms
+  , view :: View
   }
 
 data Action
-  = Initialize
-  | SelectMorphism Morphism
-  | RevealSignature
+  = GoToPage Int
+  | SwitchView View
+  | Initialize
+  | RestoreState Int String
 
 -- =============================================================================
 -- Component
 -- =============================================================================
 
-component :: forall query input output m. MonadAff m => H.Component query input output m
+foreign import scrollToTop :: Effect Unit
+foreign import pushState :: Int -> String -> Effect Unit
+foreign import onPopState :: (Int -> String -> Effect Unit) -> Effect Unit
+
+component :: forall query input output m. MonadEffect m => H.Component query input output m
 component = H.mkComponent
-  { initialState: \_ -> { currentMorphism: Cata, signatureRevealed: false }
+  { initialState: \_ -> { currentPage: 0, view: StoryView }
   , render
   , eval: H.mkEval $ H.defaultEval
       { handleAction = handleAction
@@ -56,61 +82,265 @@ component = H.mkComponent
       }
   }
 
+viewToString :: View -> String
+viewToString StoryView = "story"
+viewToString (MathView m) = "math:" <> show m
+
+stringToView :: String -> View
+stringToView s = case s of
+  "math:cata" -> MathView Cata
+  "math:ana" -> MathView Ana
+  "math:hylo" -> MathView Hylo
+  "math:para" -> MathView Para
+  "math:apo" -> MathView Apo
+  "math:histo" -> MathView Histo
+  "math:futu" -> MathView Futu
+  "math:zygo" -> MathView Zygo
+  _ -> StoryView
+
 handleAction :: forall output m. MonadEffect m => Action -> H.HalogenM State Action () output m Unit
 handleAction = case _ of
   Initialize -> do
-    state <- H.get
-    liftEffect $ renderChapterPanels (morphismName state.currentMorphism)
-
-  SelectMorphism m -> do
-    H.modify_ _ { currentMorphism = m, signatureRevealed = false }
-    liftEffect $ renderChapterPanels (morphismName m)
-
-  RevealSignature ->
-    H.modify_ _ { signatureRevealed = true }
-
--- | Convert Morphism ADT to chapter name string
-morphismName :: Morphism -> String
-morphismName = case _ of
-  Cata -> "Catamorphism"
-  Ana -> "Anamorphism"
-  Hylo -> "Hylomorphism"
-  Para -> "Paramorphism"
-  Apo -> "Apomorphism"
-  Histo -> "Histomorphism"
-  Futu -> "Futumorphism"
-  Zygo -> "Zygomorphism"
-
--- | Get the current chapter data
-currentChapter :: Morphism -> Chapter
-currentChapter m = case Array.find (\c -> c.morphism == morphismName m) allChapters of
-  Nothing -> { morphism: "Unknown", tagline: "", panels: [] }
-  Just c -> c
+    emitter <- H.liftEffect $ HS.create
+    H.liftEffect $ onPopState \page view -> HS.notify emitter.listener (RestoreState page view)
+    void $ H.subscribe emitter.emitter
+  GoToPage n -> do
+    let page = clamp 0 (totalPages - 1) n
+    H.modify_ _ { currentPage = page, view = StoryView }
+    liftEffect $ pushState page (viewToString StoryView)
+    liftEffect scrollToTop
+  SwitchView v -> do
+    st <- H.get
+    H.modify_ _ { view = v }
+    liftEffect $ pushState st.currentPage (viewToString v)
+    liftEffect scrollToTop
+  RestoreState page viewStr -> do
+    H.modify_ _ { currentPage = clamp 0 (totalPages - 1) page, view = stringToView viewStr }
+    liftEffect scrollToTop
 
 -- =============================================================================
 -- Render
 -- =============================================================================
 
 render :: forall m. State -> H.ComponentHTML Action () m
-render state =
-  let chapter = currentChapter state.currentMorphism
-  in
-  HH.div [ HP.class_ (H.ClassName "zoo-book") ]
-    [ renderHeader
-    , renderMorphismDAG state.currentMorphism
-    , renderChapter chapter state.signatureRevealed state.currentMorphism
-    ]
+render state = case state.view of
+  MathView morph ->
+    HH.div [ HP.class_ (H.ClassName "zoo-book math-mode") ]
+      [ renderMathChapter morph ]
+  StoryView ->
+    HH.div [ HP.class_ (H.ClassName "zoo-book") ]
+      [ HH.div [ HP.class_ (H.ClassName "book-viewport") ]
+          [ -- Left peek
+            if state.currentPage > 0
+            then HH.div
+                   [ HP.class_ (H.ClassName "page-peek peek-left")
+                   , HE.onClick \_ -> GoToPage (state.currentPage - 1)
+                   ]
+                   [ renderPageContent (state.currentPage - 1) ]
+            else HH.text ""
+          -- Current page
+          , HH.div [ HP.class_ (H.ClassName "page-current") ]
+              [ renderPageContent state.currentPage ]
+          -- Right peek
+          , if state.currentPage < totalPages - 1
+            then HH.div
+                   [ HP.class_ (H.ClassName "page-peek peek-right")
+                   , HE.onClick \_ -> GoToPage (state.currentPage + 1)
+                   ]
+                   [ renderPageContent (state.currentPage + 1) ]
+            else HH.text ""
+          ]
+      ]
 
-renderHeader :: forall w i. HH.HTML w i
-renderHeader =
-  HH.header [ HP.class_ (H.ClassName "book-header") ]
-    [ HH.h1_ [ HH.text "The Morphism Zoo" ]
-    , HH.p [ HP.class_ (H.ClassName "subtitle") ]
-        [ HH.text "A friendly guide to recursion schemes" ]
+-- | Render the content of a page by index
+-- | 0 = cover, 1..8 = morphisms, 9 = museum invite
+renderPageContent :: forall m. Int -> H.ComponentHTML Action () m
+renderPageContent 0 = renderCover
+renderPageContent n
+  | n == totalPages - 1 = renderMuseumInvite
+  | otherwise = case Array.index pageOrder (n - 1) of
+      Just morph -> renderChapter morph
+      Nothing -> HH.text ""
+
+-- =============================================================================
+-- Cover Page
+-- =============================================================================
+
+renderCover :: forall m. H.ComponentHTML Action () m
+renderCover =
+  HH.div [ HP.class_ (H.ClassName "book-page cover-page") ]
+    [ HH.div [ HP.class_ (H.ClassName "cover-content") ]
+        [ HH.h1 [ HP.class_ (H.ClassName "cover-title") ]
+            [ HH.text "The Morphism Zoo" ]
+        , HH.p [ HP.class_ (H.ClassName "cover-subtitle") ]
+            [ HH.text "A friendly guide to recursion schemes" ]
+        , HH.div [ HP.class_ (H.ClassName "cover-dag") ]
+            [ renderMorphismDAG Nothing ]
+        , HH.p [ HP.class_ (H.ClassName "cover-hint") ]
+            [ HH.text "tap a creature to visit its page" ]
+        , HH.p [ HP.class_ (H.ClassName "cover-museum-link") ]
+            [ HH.span
+                [ HP.class_ (H.ClassName "museum-link-text")
+                , HE.onClick \_ -> SwitchView (MathView Cata)
+                ]
+                [ HH.text "or visit the Anatomical Museum" ]
+            ]
+        ]
     ]
 
 -- =============================================================================
--- Morphism DAG Navigation
+-- Museum Invite Page (bridge between Zoo and Anatomical Museum)
+-- =============================================================================
+
+renderMuseumInvite :: forall m. H.ComponentHTML Action () m
+renderMuseumInvite =
+  HH.div [ HP.class_ (H.ClassName "book-page museum-invite-page") ]
+    [ HH.div [ HP.class_ (H.ClassName "museum-invite-content") ]
+        [ HH.p [ HP.class_ (H.ClassName "museum-invite-prelude") ]
+            [ HH.text "Now you\x2019ve met all the creatures of" ]
+        , HH.h2 [ HP.class_ (H.ClassName "museum-invite-zoo-name") ]
+            [ HH.text "The Morphism Zoo" ]
+        , HH.div [ HP.class_ (H.ClassName "museum-invite-divider") ] []
+        , HH.p [ HP.class_ (H.ClassName "museum-invite-question") ]
+            [ HH.text "Would you like to see what they look like on the inside?" ]
+        , HH.h1 [ HP.class_ (H.ClassName "museum-invite-title") ]
+            [ HH.text "The Anatomical Museum" ]
+        , HH.p [ HP.class_ (H.ClassName "museum-invite-subtitle") ]
+            [ HH.text "Type signatures, substitutions & the algebra beneath" ]
+        , HH.div [ HP.class_ (H.ClassName "museum-invite-enter") ]
+            [ HH.button
+                [ HP.class_ (H.ClassName "math-button museum-enter-button")
+                , HE.onClick \_ -> SwitchView (MathView Cata)
+                ]
+                [ HH.text "Enter the Museum" ]
+            ]
+        ]
+    ]
+
+-- =============================================================================
+-- Chapter Page (morphism story)
+-- =============================================================================
+
+renderChapter :: forall m. Morphism -> H.ComponentHTML Action () m
+renderChapter morph =
+  let color = morphismColor morph
+  in
+    HH.div [ HP.class_ (H.ClassName "book-page chapter-page") ]
+      [ HH.header [ HP.class_ (H.ClassName "chapter-header") ]
+          [ HH.h2 [ HP.class_ (H.ClassName "chapter-title"), HP.style ("color: " <> color) ]
+              [ HH.text (morphismTitle morph) ]
+          , HH.p [ HP.class_ (H.ClassName "chapter-tagline") ]
+              [ HH.text (morphismTagline morph) ]
+          ]
+      , HH.div [ HP.class_ (H.ClassName "comic-strip") ]
+          (renderPanels morph)
+      , HH.div [ HP.class_ (H.ClassName "algebra-link") ]
+          [ HH.button
+              [ HP.class_ (H.ClassName "math-button")
+              , HE.onClick \_ -> SwitchView (MathView morph)
+              ]
+              [ HH.text "See the anatomy" ]
+          ]
+      ]
+
+-- =============================================================================
+-- Math Book View
+-- =============================================================================
+
+renderMathChapter :: forall m. Morphism -> H.ComponentHTML Action () m
+renderMathChapter morph =
+  let
+    idx = fromMaybe 0 $ Array.findIndex (_ == morph) pageOrder
+    prev = Array.index pageOrder (idx - 1)
+    next = Array.index pageOrder (idx + 1)
+  in
+    HH.main [ HP.class_ (H.ClassName "chapter math-chapter") ]
+      [ HH.div [ HP.class_ (H.ClassName "museum-header") ]
+          [ HH.span [ HP.class_ (H.ClassName "museum-label") ]
+              [ HH.text "The Anatomical Museum" ]
+          , HH.button
+              [ HP.class_ (H.ClassName "back-to-story")
+              , HE.onClick \_ -> SwitchView StoryView
+              ]
+              [ HH.text "Back to the Zoo" ]
+          ]
+      , MB.renderMathPage (morphismSubPage morph)
+      , HH.nav [ HP.class_ (H.ClassName "museum-nav") ]
+          [ case prev of
+              Just p -> HH.button
+                [ HP.class_ (H.ClassName "museum-nav-btn")
+                , HE.onClick \_ -> SwitchView (MathView p)
+                ]
+                [ HH.text ("\x2190 " <> show p) ]
+              Nothing -> HH.span_ []
+          , case next of
+              Just n -> HH.button
+                [ HP.class_ (H.ClassName "museum-nav-btn")
+                , HE.onClick \_ -> SwitchView (MathView n)
+                ]
+                [ HH.text (show n <> " \x2192") ]
+              Nothing -> HH.button
+                [ HP.class_ (H.ClassName "museum-nav-btn")
+                , HE.onClick \_ -> SwitchView StoryView
+                ]
+                [ HH.text "Back to the Zoo \x2192" ]
+          ]
+      ]
+
+morphismSubPage :: Morphism -> Sub.SubstitutionPage
+morphismSubPage = case _ of
+  Cata -> Sub.cataPage
+  Ana -> Sub.anaPage
+  Hylo -> Sub.hyloPage
+  Para -> Sub.paraPage
+  Apo -> Sub.apoPage
+  Histo -> Sub.histoPage
+  Futu -> Sub.futuPage
+  Zygo -> Sub.zygoPage
+
+-- =============================================================================
+-- Morphism metadata
+-- =============================================================================
+
+morphismTitle :: Morphism -> String
+morphismTitle = case _ of
+  Cata -> "The Catamorphism"
+  Ana -> "The Anamorphism"
+  Hylo -> "The Hylomorphism"
+  Para -> "The Paramorphism"
+  Apo -> "The Apomorphism"
+  Histo -> "The Histomorphism"
+  Futu -> "The Futumorphism"
+  Zygo -> "The Zygomorphism"
+
+morphismTagline :: Morphism -> String
+morphismTagline = case _ of
+  Cata -> "Folds a structure from the bottom up"
+  Ana -> "Unfolds a structure from the top down"
+  Hylo -> "Unfolds then folds — but never builds the middle!"
+  Para -> "Folds with memory of the original"
+  Apo -> "Unfolds with the power of early exit"
+  Histo -> "Folds with full history at each step"
+  Futu -> "Unfolds multiple layers at once"
+  Zygo -> "Two folds working together"
+
+-- =============================================================================
+-- Comic Strip Panels
+-- =============================================================================
+
+renderPanels :: forall w i. Morphism -> Array (HH.HTML w i)
+renderPanels = case _ of
+  Cata -> R.cataPanels
+  Ana -> R.anaPanels
+  Hylo -> R.hyloPanels
+  Para -> R.paraPanels
+  Apo -> R.apoPanels
+  Histo -> R.histoPanels
+  Futu -> R.futuPanels
+  Zygo -> R.zygoPanels
+
+-- =============================================================================
+-- Morphism DAG (Sugiyama layout via hylograph-graph)
 -- =============================================================================
 
 svgNS :: String
@@ -143,223 +373,88 @@ marker_ = HH.elementNS (HH.Namespace svgNS) (HH.ElemName "marker")
 svgAttr :: forall r i. String -> String -> HH.IProp r i
 svgAttr = \name val -> HP.attr (HH.AttrName name) val
 
--- | The morphism DAG - positions computed by Sugiyama layout algorithm
-renderMorphismDAG :: forall m. Morphism -> H.ComponentHTML Action () m
-renderMorphismDAG current =
-  let
-    positioned = DAG.layoutMorphisms
-    posMap = Map.fromFoldable $ positioned <#> \p -> Tuple p.morphism p
+allMorphisms :: Array Morphism
+allMorphisms = [Cata, Ana, Hylo, Para, Apo, Histo, Futu, Zygo]
 
-    -- Compute viewBox from positions
+morphismEdges :: Map.Map Morphism (Set.Set Morphism)
+morphismEdges = Map.fromFoldable
+  [ Tuple Cata (Set.fromFoldable [Para, Hylo])
+  , Tuple Ana  (Set.fromFoldable [Apo, Hylo])
+  , Tuple Para (Set.fromFoldable [Histo, Zygo])
+  , Tuple Apo  (Set.fromFoldable [Futu])
+  ]
+
+layoutMorphisms :: Array { id :: Morphism, x :: Number, y :: Number, layer :: Int }
+layoutMorphisms = dagLayout
+  { nodeWidth: 100.0
+  , nodeHeight: 110.0
+  , orientation: Horizontal
+  , reversed: true
+  }
+  allMorphisms
+  morphismEdges
+
+morphismColor :: Morphism -> String
+morphismColor = case _ of
+  Cata -> "#FF6B35"
+  Ana -> "#4D8BF5"
+  Hylo -> "#845EC2"
+  Para -> "#00B4A0"
+  Apo -> "#FF78AE"
+  Histo -> "#FFD93D"
+  Futu -> "#FF6B35"
+  Zygo -> "#2ECC71"
+
+-- | Render the DAG. selected=Nothing on cover, Just m on chapter pages.
+renderMorphismDAG :: forall m. Maybe Morphism -> H.ComponentHTML Action () m
+renderMorphismDAG selected =
+  let
+    positioned = layoutMorphisms
+    posMap = Map.fromFoldable $ positioned <#> \p -> Tuple p.id p
+
     xs = positioned <#> _.x
     ys = positioned <#> _.y
-    padding = 50.0
-    minX = fromMaybe 0.0 (Array.head $ Array.sort xs) - padding
-    maxX = fromMaybe 0.0 (Array.last $ Array.sort xs) + padding
-    minY = fromMaybe 0.0 (Array.head $ Array.sort ys) - padding
-    maxY = fromMaybe 0.0 (Array.last $ Array.sort ys) + padding
-    width = maxX - minX
-    height = maxY - minY
-    viewBox = show minX <> " " <> show minY <> " " <> show width <> " " <> show height
+    pad = 65.0
+    minX = fromMaybe 0.0 (Array.head $ Array.sort xs) - pad
+    maxX = fromMaybe 0.0 (Array.last $ Array.sort xs) + pad
+    minY = fromMaybe 0.0 (Array.head $ Array.sort ys) - pad
+    maxY = fromMaybe 0.0 (Array.last $ Array.sort ys) + pad
+    vw = maxX - minX
+    vh = maxY - minY
+    viewBox = show minX <> " " <> show minY <> " " <> show vw <> " " <> show vh
 
-    -- Generate edges from morphismEdges
     edges = Array.concatMap (\p ->
-      let targets = fromMaybe Set.empty $ Map.lookup p.morphism DAG.morphismEdges
+      let targets = fromMaybe Set.empty $ Map.lookup p.id morphismEdges
       in Array.mapMaybe (\target ->
-           Map.lookup target posMap <#> \targetPos -> { from: p, to: targetPos }
+           case Map.lookup target posMap of
+             Nothing -> Nothing
+             Just tp -> Just { from: p, to: tp }
          ) (Set.toUnfoldable targets)
     ) positioned
-
-    -- Map DAG.Morphism to Component.Morphism
-    toComponentMorphism :: DAG.Morphism -> Morphism
-    toComponentMorphism = case _ of
-      DAG.Cata -> Cata
-      DAG.Ana -> Ana
-      DAG.Hylo -> Hylo
-      DAG.Para -> Para
-      DAG.Apo -> Apo
-      DAG.Histo -> Histo
-      DAG.Futu -> Futu
-      DAG.Zygo -> Zygo
   in
-  HH.nav [ HP.class_ (H.ClassName "morphism-dag") ]
-    [ svg_ [ svgAttr "viewBox" viewBox, svgAttr "class" "dag-svg" ]
-        ([ defs_ []
+    svg_ [ svgAttr "viewBox" viewBox, svgAttr "class" "dag-svg" ]
+      ( [ defs_ []
             [ marker_ [ svgAttr "id" "arrowhead", svgAttr "markerWidth" "10", svgAttr "markerHeight" "7", svgAttr "refX" "9", svgAttr "refY" "3.5", svgAttr "orient" "auto" ]
                 [ path_ [ svgAttr "d" "M0,0 L0,7 L10,3.5 z", svgAttr "fill" "#2D3436" ] ]
             ]
-        ] <>
-        -- Edges (drawn first, behind nodes)
-        (edges <#> \e -> dagEdge e.from.x e.from.y e.to.x e.to.y) <>
-        -- Nodes (clickable)
-        (positioned <#> \p ->
-          dagNode (toComponentMorphism p.morphism) current p.x p.y
-            (DAG.morphismColor p.morphism) (show p.morphism)))
-    , HH.p [ HP.class_ (H.ClassName "dag-hint") ]
-        [ HH.text "Click a morphism to explore. Arrows show \"extends\" relationships." ]
-    ]
+        ]
+      <> (edges <#> \e -> dagEdge e.from.x e.from.y e.to.x e.to.y)
+      <> (positioned <#> \p -> dagNode p.id selected p.x p.y (morphismColor p.id) (show p.id))
+      )
 
 dagEdge :: forall w i. Number -> Number -> Number -> Number -> HH.HTML w i
 dagEdge x1 y1 x2 y2 =
-  line_ [ svgAttr "x1" (show x1), svgAttr "y1" (show y1), svgAttr "x2" (show x2), svgAttr "y2" (show y2), svgAttr "stroke" "#2D3436", svgAttr "stroke-width" "2", svgAttr "marker-end" "url(#arrowhead)" ]
+  line_ [ svgAttr "x1" (show x1), svgAttr "y1" (show y1), svgAttr "x2" (show x2), svgAttr "y2" (show y2), svgAttr "stroke" "#2D3436", svgAttr "stroke-width" "2.5", svgAttr "stroke-linecap" "round", svgAttr "marker-end" "url(#arrowhead)" ]
 
-dagNode :: forall m. Morphism -> Morphism -> Number -> Number -> String -> String -> H.ComponentHTML Action () m
-dagNode morph current x y color label =
-  g_ [ svgAttr "class" ("dag-node" <> if morph == current then " active" else ""), svgAttr "cursor" "pointer", HE.onClick \_ -> SelectMorphism morph ]
-    [ circle_ [ svgAttr "cx" (show x), svgAttr "cy" (show y), svgAttr "r" (if morph == current then "28" else "24"), svgAttr "fill" color, svgAttr "stroke" "#2D3436", svgAttr "stroke-width" (if morph == current then "4" else "2") ]
-    , text_ [ svgAttr "x" (show x), svgAttr "y" (show (y + 4.0)), svgAttr "text-anchor" "middle", svgAttr "font-family" "'Comic Sans MS', cursive", svgAttr "font-size" "12", svgAttr "font-weight" "bold", svgAttr "fill" (if color == "#FFD93D" then "#2D3436" else "white"), svgAttr "stroke" "#2D3436", svgAttr "stroke-width" "0.5", svgAttr "paint-order" "stroke fill" ]
-        [ HH.text label ]
-    ]
-
--- =============================================================================
--- Chapter Content
--- =============================================================================
-
-renderChapter :: forall m. Chapter -> Boolean -> Morphism -> H.ComponentHTML Action () m
-renderChapter chapter revealed morph =
-  HH.main [ HP.class_ (H.ClassName "chapter") ]
-    [ HH.h2 [ HP.class_ (H.ClassName "chapter-title") ]
-        [ HH.text ("The " <> chapter.morphism) ]
-    , HH.p [ HP.class_ (H.ClassName "chapter-tagline") ]
-        [ HH.text chapter.tagline ]
-    , HH.div [ HP.class_ (H.ClassName "comic-strip") ]
-        (renderPanelContainers chapter)
-    , renderCodeSection morph revealed
-    ]
-
--- | Render container divs for each panel
--- | HATS will render the actual diagrams into these containers
-renderPanelContainers :: forall w i. Chapter -> Array (HH.HTML w i)
-renderPanelContainers chapter =
-  Array.mapWithIndex renderPanelContainer chapter.panels
-  where
-  renderPanelContainer i panel =
-    HH.div [ HP.class_ (H.ClassName "comic-panel") ]
-      [ HH.div [ HP.class_ (H.ClassName "speech-bubble") ]
-          [ HH.text panel.caption ]
-      , HH.div
-          [ HP.id ("panel-" <> show i)
-          , HP.class_ (H.ClassName "panel-diagram")
-          ]
-          []  -- HATS renders into this container
+dagNode :: forall m. Morphism -> Maybe Morphism -> Number -> Number -> String -> String -> H.ComponentHTML Action () m
+dagNode morph selected x y color label =
+  let
+    isSelected = selected == Just morph
+    textColor = if color == "#FFD93D" then "#2D3436" else "white"
+    pageIdx = fromMaybe 0 $ Array.findIndex (_ == morph) pageOrder
+  in
+    g_ [ svgAttr "class" ("dag-node" <> if isSelected then " active" else ""), svgAttr "cursor" "pointer", HE.onClick \_ -> GoToPage (pageIdx + 1) ]
+      [ circle_ [ svgAttr "cx" (show x), svgAttr "cy" (show y), svgAttr "r" (if isSelected then "34" else "28"), svgAttr "fill" color, svgAttr "stroke" "#2D3436", svgAttr "stroke-width" (if isSelected then "4" else "3") ]
+      , text_ [ svgAttr "x" (show x), svgAttr "y" (show (y + 5.0)), svgAttr "text-anchor" "middle", svgAttr "font-family" "'Comic Sans MS', cursive", svgAttr "font-size" "14", svgAttr "font-weight" "bold", svgAttr "fill" textColor, svgAttr "stroke" "#2D3436", svgAttr "stroke-width" "0.5", svgAttr "paint-order" "stroke fill" ]
+          [ HH.text label ]
       ]
-
--- =============================================================================
--- Code Section with Signature Reveal
--- =============================================================================
-
-renderCodeSection :: forall m. Morphism -> Boolean -> H.ComponentHTML Action () m
-renderCodeSection morph revealed =
-  HH.section [ HP.class_ (H.ClassName "code-section") ]
-    [ HH.h3_ [ HH.text "The Code" ]
-    , HH.div [ HP.class_ (H.ClassName "code-example") ]
-        [ HH.h4_ [ HH.text "Using it:" ]
-        , HH.pre [ HP.class_ (H.ClassName "code-block usage") ]
-            [ HH.code_ [ HH.text (usageCode morph) ] ]
-        ]
-    , HH.div [ HP.class_ (H.ClassName ("signature-container" <> if revealed then " revealed" else "")) ]
-        [ if revealed
-            then HH.div [ HP.class_ (H.ClassName "signature-revealed") ]
-                   [ HH.h4_ [ HH.text "The type signature:" ]
-                   , HH.pre [ HP.class_ (H.ClassName "code-block signature") ]
-                       [ HH.code_ [ HH.text (signatureCode morph) ] ]
-                   , HH.p [ HP.class_ (H.ClassName "signature-explained") ]
-                       [ HH.text (signatureExplanation morph) ]
-                   ]
-            else HH.div [ HP.class_ (H.ClassName "signature-egg") ]
-                   [ HH.button
-                       [ HP.class_ (H.ClassName "egg-button")
-                       , HE.onClick \_ -> RevealSignature
-                       ]
-                       [ HH.span [ HP.class_ (H.ClassName "egg-icon") ] [ HH.text "🥚" ]
-                       , HH.span [ HP.class_ (H.ClassName "egg-text") ]
-                           [ HH.text "Reveal the type signature" ]
-                       ]
-                   ]
-        ]
-    ]
-
-usageCode :: Morphism -> String
-usageCode = case _ of
-  Cata -> """-- Evaluate an expression tree
-eval :: Expr -> Int
-eval = cata $ case _ of
-  LitF n     -> n
-  AddF x y   -> x + y
-  MulF x y   -> x * y
-  SubF x y   -> x - y"""
-
-  Ana -> """-- Build a countdown list from n to 1
-countdown :: Int -> List Int
-countdown = ana $ \\n ->
-  if n <= 0
-    then NilF
-    else ConsF n (n - 1)"""
-
-  Hylo -> """-- Factorial: unfold to list, fold with multiply
--- But the list is never actually built!
-factorial :: Int -> Int
-factorial = hylo multiply countdown
-  where
-  multiply NilF = 1
-  multiply (ConsF n acc) = n * acc"""
-
-  Para -> """-- Get all suffixes: [1,2,3] -> [[1,2,3],[2,3],[3],[]]
-tails :: List a -> List (List a)
-tails = para $ case _ of
-  NilF -> [[]]
-  ConsF x (Tuple originalTail results) ->
-    (x : originalTail) : results"""
-
-  Apo -> """-- Insert into sorted list, reusing the tail
-insert :: Int -> List Int -> List Int
-insert n = apo $ \\xs -> case xs of
-  x:rest | n > x -> ConsF x (Right rest)  -- keep going
-  _              -> ConsF n (Left xs)     -- done! reuse xs"""
-
-  Histo -> """-- Fibonacci with full history
-fib :: Nat -> Int
-fib = histo $ case _ of
-  ZeroF -> 0
-  SuccF (Cofree _ ZeroF) -> 1
-  SuccF (Cofree a (SuccF (Cofree b _))) -> a + b"""
-
-  Futu -> """-- Generate pairs: 1,1,2,2,3,3...
-pairs :: Int -> List Int
-pairs = futu $ \\n ->
-  if n <= 0 then NilF
-  else ConsF n           -- first n
-         (Free (ConsF n  -- second n
-           (Pure (n+1))))  -- then recurse with n+1"""
-
-  Zygo -> """-- Check palindrome using length as helper
-isPalindrome :: Eq a => List a -> Bool
-isPalindrome = zygo len check
-  where
-  len NilF = 0
-  len (ConsF _ n) = n + 1
-  check NilF = True
-  check (ConsF x (Tuple len (rest, ok))) =
-    ok && (len <= 1 || x == last rest)"""
-
-signatureCode :: Morphism -> String
-signatureCode = case _ of
-  Cata -> "cata :: Functor f => (f a -> a) -> Fix f -> a"
-  Ana -> "ana :: Functor f => (a -> f a) -> a -> Fix f"
-  Hylo -> "hylo :: Functor f => (f b -> b) -> (a -> f a) -> a -> b"
-  Para -> "para :: Functor f => (f (Tuple (Fix f) a) -> a) -> Fix f -> a"
-  Apo -> "apo :: Functor f => (a -> f (Either (Fix f) a)) -> a -> Fix f"
-  Histo -> "histo :: Functor f => (f (Cofree f a) -> a) -> Fix f -> a"
-  Futu -> "futu :: Functor f => (a -> f (Free f a)) -> a -> Fix f"
-  Zygo -> "zygo :: Functor f => (f b -> b) -> (f (Tuple b a) -> a) -> Fix f -> a"
-
-signatureExplanation :: Morphism -> String
-signatureExplanation = case _ of
-  Cata -> "An algebra (f a -> a) collapses one layer. Cata applies it bottom-up until the whole tree becomes a single value."
-  Ana -> "A coalgebra (a -> f a) expands one layer. Ana applies it repeatedly, growing structure from a seed."
-  Hylo -> "A coalgebra unfolds, an algebra folds. Hylo does both — but the compiler fuses them, skipping the intermediate structure!"
-  Para -> "Like cata, but the algebra receives a Tuple: the recursive result AND the original subtree, giving you memory."
-  Apo -> "Like ana, but the coalgebra can return Either: Left to stop early and reuse existing structure, Right to keep going."
-  Histo -> "Like cata, but the algebra receives a Cofree: the result decorated with ALL previous results in a chain."
-  Futu -> "Like ana, but the coalgebra can return Free: multiple layers of structure before needing to recurse again."
-  Zygo -> "Two algebras: a helper (f b -> b) and a main (f (Tuple b a) -> a). The helper's result informs each step of the main fold."

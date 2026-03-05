@@ -2,7 +2,7 @@
 # Static PureScript app served via nginx
 #
 # Build:   docker build -t psd3-zoo .
-# Run:     docker run -p 8091:80 psd3-zoo
+# Run:     docker run -p 3014:80 psd3-zoo
 
 FROM nginx:alpine
 
