@@ -8,3 +8,4 @@ node_modules/
 
 # Lock file
 spago.lock
+.direnv/
