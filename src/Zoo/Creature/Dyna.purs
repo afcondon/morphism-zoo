@@ -39,7 +39,7 @@ import Zoo.Story (valuesHeld, declaredName, derivation, listed, stepFrames, valu
 import Zoo.Trace.Frame (Memory(..), Frame, activeMarks, foldFrames, marks)
 import Zoo.Trace.Path (Path(..), depth)
 import Zoo.Functor.Natural (Natural, NaturalF(..))
-import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
+import Zoo.Species (Colour(..), Creature, Portrait(..), SchemeModule(..), Side(..), Species(..))
 import Zoo.Trace.Observe (FoldStep, Observed, observeDyna)
 
 creature :: Creature
@@ -52,6 +52,7 @@ creature =
   , tagline: "Lays out the subproblems, then solves them from memory"
   , colour: Colour "#B565A7"
   , side: Axis
+  , portrait: PortraitToCome
   }
 
 coins :: Array Int

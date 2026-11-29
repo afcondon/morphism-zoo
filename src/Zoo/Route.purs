@@ -1,13 +1,24 @@
--- | Where the reader is: a page of the book, a room of the museum, or a
--- | playback open over either. Routes live in the URL's hash, so the
--- | browser's back button and a pasted link both work; opening a playback
--- | pushes a route, so Back closes it, and reloading it opens it again.
+-- | Where the reader is: the cover, the anatomy room, or one of the three
+-- | views of a creature (its story, its reel, its anatomy). Routes live in
+-- | the URL's hash, so the browser's back button and a pasted link both
+-- | work.
+-- |
+-- | The routes of the book before the three views (`#/zoo/<c>`,
+-- | `#/museum/<c>`, their `/play` routes and `#/museum`) still parse, to the
+-- | page that now holds what they showed; `printRoute` only ever writes the
+-- | new ones, so the app can tell an old link from a new one and replace it.
 module Zoo.Route
   ( Route(..)
+  , View(..)
   , Reel(..)
+  , ViewKind(..)
+  , allViewKinds
+  , kindOf
+  , viewOfKind
+  , viewKindName
   , parseRoute
   , printRoute
-  , beneath
+  , speciesSlug
   ) where
 
 import Prelude
@@ -17,22 +28,57 @@ import Data.Maybe (Maybe(..), fromMaybe)
 import Data.String (Pattern(..), split, stripPrefix, toLower)
 import Zoo.Species (Species, allSpecies)
 
--- | What a Museum playback plays: the creature's plate, or one of its
--- | law-transformation morphs, by name.
+-- | What Watch plays: the creature's plate, or one of its law-transformation
+-- | morphs, by name.
 data Reel
   = PlateReel
   | MorphReel String
 
 derive instance Eq Reel
 
+-- | The three views of a creature, all at the same level.
+data View
+  = Story
+  | Watch Reel
+  | Anatomy
+
+derive instance Eq View
+
+-- | A view without its reel: what the Story · Watch · Anatomy switch names.
+data ViewKind
+  = StoryKind
+  | WatchKind
+  | AnatomyKind
+
+derive instance Eq ViewKind
+
+allViewKinds :: Array ViewKind
+allViewKinds = [ StoryKind, WatchKind, AnatomyKind ]
+
+kindOf :: View -> ViewKind
+kindOf = case _ of
+  Story -> StoryKind
+  Watch _ -> WatchKind
+  Anatomy -> AnatomyKind
+
+-- | The view a switch (or another creature) opens: Watch opens at the
+-- | creature's own plate, since another creature's morphs are not this one's.
+viewOfKind :: ViewKind -> View
+viewOfKind = case _ of
+  StoryKind -> Story
+  WatchKind -> Watch PlateReel
+  AnatomyKind -> Anatomy
+
+viewKindName :: ViewKind -> String
+viewKindName = case _ of
+  StoryKind -> "Story"
+  WatchKind -> "Watch"
+  AnatomyKind -> "Anatomy"
+
 data Route
   = Cover
-  | ZooPage Species
-  | MuseumInvite
-  | MuseumPage Species
   | AnatomyRoom
-  | ZooPlayback Species
-  | MuseumPlayback Species Reel
+  | CreatureView Species View
 
 derive instance Eq Route
 
@@ -45,30 +91,29 @@ speciesFromSlug slug = Array.find (\species -> speciesSlug species == slug) allS
 printRoute :: Route -> String
 printRoute = case _ of
   Cover -> "#/"
-  ZooPage species -> "#/zoo/" <> speciesSlug species
-  MuseumInvite -> "#/museum"
-  MuseumPage species -> "#/museum/" <> speciesSlug species
   AnatomyRoom -> "#/museum/anatomy"
-  ZooPlayback species -> "#/zoo/" <> speciesSlug species <> "/play"
-  MuseumPlayback species PlateReel -> "#/museum/" <> speciesSlug species <> "/play"
-  MuseumPlayback species (MorphReel name) -> "#/museum/" <> speciesSlug species <> "/play/" <> name
+  CreatureView species view -> "#/" <> speciesSlug species <> "/" <> case view of
+    Story -> "story"
+    Watch PlateReel -> "watch"
+    Watch (MorphReel name) -> "watch/" <> name
+    Anatomy -> "anatomy"
 
 parseRoute :: String -> Route
 parseRoute hash = fromMaybe Cover do
   path <- stripPrefix (Pattern "#/") hash
   case split (Pattern "/") path of
-    [ "zoo", slug ] -> ZooPage <$> speciesFromSlug slug
-    [ "zoo", slug, "play" ] -> ZooPlayback <$> speciesFromSlug slug
-    [ "museum" ] -> Just MuseumInvite
     [ "museum", "anatomy" ] -> Just AnatomyRoom
-    [ "museum", slug ] -> MuseumPage <$> speciesFromSlug slug
-    [ "museum", slug, "play" ] -> (\species -> MuseumPlayback species PlateReel) <$> speciesFromSlug slug
-    [ "museum", slug, "play", name ] -> (\species -> MuseumPlayback species (MorphReel name)) <$> speciesFromSlug slug
+    [ slug, "story" ] -> view slug Story
+    [ slug, "watch" ] -> view slug (Watch PlateReel)
+    [ slug, "watch", name ] -> view slug (Watch (MorphReel name))
+    [ slug, "anatomy" ] -> view slug Anatomy
+    -- The old book's routes, kept working.
+    [ "zoo", slug ] -> view slug Story
+    [ "zoo", slug, "play" ] -> view slug (Watch PlateReel)
+    [ "museum" ] -> Just Cover
+    [ "museum", slug ] -> view slug Anatomy
+    [ "museum", slug, "play" ] -> view slug (Watch PlateReel)
+    [ "museum", slug, "play", name ] -> view slug (Watch (MorphReel name))
     _ -> Nothing
-
--- | The page a playback is open over (a page is beneath itself).
-beneath :: Route -> Route
-beneath = case _ of
-  ZooPlayback species -> ZooPage species
-  MuseumPlayback species _ -> MuseumPage species
-  other -> other
+  where
+  view slug which = (\species -> CreatureView species which) <$> speciesFromSlug slug

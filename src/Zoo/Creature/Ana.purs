@@ -29,7 +29,7 @@ import Zoo.Functor.List (List, ListF(..), cellLabel, toArray)
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
-import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
+import Zoo.Species (Colour(..), Creature, Portrait(..), SchemeModule(..), Side(..), Species(..))
 import Zoo.Story (declaredName, derivation, listed, stepFrames)
 import Zoo.Trace.Frame (Frame, Role(..), mark, marks, replay, unfoldChange)
 import Zoo.Trace.Observe (Observed, UnfoldStep, observeAna)
@@ -45,6 +45,7 @@ creature =
   , tagline: "Unfolds a structure from the top down"
   , colour: Colour "#4D8BF5"
   , side: UnfoldSide
+  , portrait: PortraitToCome
   }
 
 seed :: Int

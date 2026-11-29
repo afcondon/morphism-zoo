@@ -6,9 +6,12 @@
 // registered :3014, which `bosun serve` may be holding), drives headless
 // Chrome through puppeteer-core, and stops the server when done.
 //
-// For every creature, on its Zoo page and its Museum page, it steps every
-// scrubbed plate through every frame, forward then back, and checks each
-// frame; it checks the four panels, the Specimen and Sigil typesetting, and
+// For every creature it visits the three views (Story, Watch, Anatomy) and
+// checks the navigation on each (brief §11.2: which creature and which view
+// is visible, and the cover, every creature and every view is one click
+// away, without scrolling); on Watch it steps the plate through every
+// frame, forward then back, and checks each frame; it checks the four
+// panels, the Specimen and Sigil typesetting, the old routes' redirects, and
 // the animations brief §5.2 names (apo's reused tail is the same elements;
 // hylo's split tree is never whole; futu emits several cells in one step;
 // histo's memory fills). It fails on any console error, page error or
@@ -134,22 +137,21 @@ const unlabelledIn = (figure) => figure.evaluate((el) => {
     .filter((key) => !inDisc.has(key) && !beneath.has(key));
 });
 
-// Open a playback by its "watch" link, step every frame forward and back
-// with the keyboard, and close it with Esc; open it again and close it with
-// the browser's Back. At every frame: the control bar does not move, the
-// stage's viewBox does not change, the counter counts, the marks are drawn
-// and lettered and do not collide. `atFrame` runs creature-specific checks
-// with the modal at each frame, after its transitions have had time to end.
-const playAll = async (label, openerId, atFrame, { expectActive = true, shot = null } = {}) => {
+// Open Watch by a "watch" link, step every frame forward and back with the
+// keyboard, and go back with the browser. At every frame: the control bar
+// does not move, the stage's viewBox does not change, the counter counts,
+// the marks are drawn and lettered and do not collide. `atFrame` runs
+// creature-specific checks at each frame, after its transitions have had
+// time to end.
+const playAll = async (label, openerId, expectedRoute, atFrame, { expectActive = true, shot = null } = {}) => {
   const opener = await page.$(`#${openerId}`);
   if (!opener) { expect(false, `${label}: there is a link to watch it (#${openerId})`); return; }
   const base = page.url();
   await opener.click();
   await settle();
   const modal = await page.$(".playback");
-  if (!modal) { expect(false, `${label}: the playback opens`); return; }
-  expect(page.url().endsWith("/play") || page.url().includes("/play/"), `${label}: opening the playback pushes a route (${page.url().split("#")[1]})`);
-  expect(await page.evaluate(() => document.activeElement?.classList.contains("playback")), `${label}: focus moves into the playback`);
+  if (!modal) { expect(false, `${label}: Watch opens`); return; }
+  expect(page.url().endsWith(expectedRoute), `${label}: the link opens Watch at its reel (${page.url().split("#")[1]})`);
   const counter = async () => modal.$eval(".playback-index", (el) => el.textContent);
   const controls = async () => modal.$eval(".playback-controls", (el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); });
   const viewBox = async () => modal.$eval(".playback-stage svg", (el) => el.getAttribute("viewBox"));
@@ -173,6 +175,7 @@ const playAll = async (label, openerId, atFrame, { expectActive = true, shot = n
     if (step < total) await page.keyboard.press("ArrowRight");
   }
   expect(seen.every((s, i) => s.text === `step ${i} of ${total}`), `${label}: → steps 0..${total}`);
+  expect(page.url().endsWith(expectedRoute), `${label}: on Watch, → steps the reel and does not change creature`);
   expect(seen.every((s) => s.controls === seen[0].controls), `${label}: the control bar does not move between frames`);
   expect(seen.every((s) => s.viewBox === seen[0].viewBox), `${label}: the stage's viewBox is the same at every frame`);
   expect(seen.every((s) => s.nodes > 0), `${label}: every frame draws its marks`);
@@ -193,23 +196,16 @@ const playAll = async (label, openerId, atFrame, { expectActive = true, shot = n
   await page.keyboard.press("Home");
   await settle(80);
   expect(backAtStart && atEnd && (await counter()) === `step 0 of ${total}`, `${label}: ← steps back to the start; End and Home jump`);
-  // Tab stays inside the modal.
-  for (let i = 0; i < 8; i++) await page.keyboard.press("Tab");
-  expect(await page.evaluate(() => document.activeElement?.closest(".playback") !== null), `${label}: Tab keeps focus inside the playback`);
-  // Esc closes, and focus returns to the link.
-  await page.keyboard.press("Escape");
-  await settle();
-  const closedByEscape = (await page.$(".playback")) === null && page.url() === base;
-  const focusBack = await page.evaluate(() => document.activeElement?.id);
-  expect(closedByEscape && focusBack === openerId, `${label}: Esc closes it and focus returns to its link (${focusBack})`);
-  // Open again; the browser's Back closes it.
-  await (await page.$(`#${openerId}`)).click();
-  await settle();
+  // Space plays, and plays on its own.
+  await page.keyboard.press(" ");
+  await settle(1100);
+  const played = (await counter()) !== `step 0 of ${total}`;
+  await page.keyboard.press(" ");
+  expect(played, `${label}: space plays the reel`);
+  // The browser's Back returns to the page the link was on.
   await page.goBack();
   await settle();
-  const closedByBack = (await page.$(".playback")) === null && page.url() === base;
-  const focusBackAgain = await page.evaluate(() => document.activeElement?.id);
-  expect(closedByBack && focusBackAgain === openerId, `${label}: browser Back closes it and focus returns to its link (${focusBackAgain})`);
+  expect((await page.$(".playback")) === null && page.url() === base, `${label}: browser Back returns to the page it was opened from`);
 };
 
 // Creature-specific checks, run at every frame of the scrubbed plates.
@@ -325,14 +321,93 @@ const throughDiscs = await page.$$eval(".cover-edge", (els, centresIn) => {
 expect(throughDiscs.length === 0, `no cover edge passes through a creature it does not join${throughDiscs.length ? " (" + throughDiscs.join("; ") + ")" : ""}`);
 expect((await page.$(".reptile-house")) !== null, "the reptile house corner is there, labelled not yet open");
 await shoot("new-cover");
+{
+  const link = await page.$(".cover-anatomy-room");
+  const href = link ? await link.evaluate((el) => el.getAttribute("href")) : null;
+  const box = link ? await link.boundingBox() : null;
+  expect(href === "#/museum/anatomy" && box && box.width > 150 && box.height > 30,
+    `the cover's way into the anatomy room is a prominent link (href=${href}, ${box ? Math.round(box.width) + "×" + Math.round(box.height) : "none"})`);
+}
 await (await page.$('.cover-node[data-species="Hylo"]')).click();
 await settle();
-expect(page.url().endsWith("#/zoo/hylo"), `tapping hylo on the cover opens its page (${page.url()})`);
+expect(page.url().endsWith("#/hylo/story"), `tapping hylo on the cover opens its story (${page.url().split("#")[1]})`);
+
+// The navigation, checked on one view: everything named in brief §11.2 is
+// on screen without scrolling, and is a link that goes where it says.
+const viewSlugs = ["story", "watch", "anatomy"];
+const navigationOn = async (creature, view) => {
+  const label = `${creature} ${view}`;
+  const bar = await page.evaluate(() => {
+    const inView = (el) => {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && style.visibility !== "hidden";
+    };
+    const bar = document.querySelector(".top-bar");
+    const title = bar?.querySelector(".top-bar-title");
+    const dots = [...(bar?.querySelectorAll(".creature-dot") ?? [])];
+    const current = bar?.querySelector(".creature-dot--current");
+    const views = [...(bar?.querySelectorAll(".view-switch") ?? [])];
+    const currentView = bar?.querySelector(".view-switch--current");
+    return {
+      scrolled: scrollY,
+      title: inView(title) ? title.getAttribute("href") : null,
+      dots: dots.filter(inView).map((d) => ({ species: d.dataset.species, href: d.getAttribute("href"), name: d.getAttribute("aria-label") })),
+      current: current && inView(current.querySelector(".creature-dot-name")) ? { species: current.dataset.species, name: current.querySelector(".creature-dot-name").textContent, enlarged: current.querySelector(".creature-dot-disc").getBoundingClientRect().width > dots.find((d) => d !== current).querySelector(".creature-dot-disc").getBoundingClientRect().width } : null,
+      views: views.filter(inView).map((v) => ({ words: v.textContent, href: v.getAttribute("href") })),
+      currentView: currentView && inView(currentView) ? currentView.textContent : null,
+    };
+  });
+  const viewWord = view[0].toUpperCase() + view.slice(1);
+  expect(bar.scrolled === 0 && bar.title === "#/", `${label}: the title, linking to the cover, is on screen`);
+  expect(bar.current && bar.current.species === creature && bar.current.name === creature && bar.current.enlarged,
+    `${label}: the current creature's dot is enlarged and named (${JSON.stringify(bar.current)})`);
+  expect(bar.currentView === viewWord, `${label}: the current view, ${viewWord}, is marked in the switch (${bar.currentView})`);
+  const dotsRight = bar.dots.length === 11 && bar.dots.every((d, i) => d.species === allCreatures[i] && d.name === d.species && d.href === `#/${d.species}/${view}`);
+  expect(dotsRight, `${label}: all eleven creatures, in book order, each one click away in this view (${bar.dots.length} on screen)`);
+  const viewsRight = bar.views.length === 3 && bar.views.every((v, i) => v.words === ["Story", "Watch", "Anatomy"][i] && v.href === `#/${creature}/${viewSlugs[i]}`);
+  expect(viewsRight, `${label}: the three views of ${creature}, each one click away (${bar.views.map((v) => v.href).join(" ")})`);
+};
+
+// Clicking moves along one axis and keeps the other.
+const axesFrom = async (creature, view) => {
+  const other = allCreatures[(allCreatures.indexOf(creature) + 5) % allCreatures.length];
+  await (await page.$(`.creature-dot[data-species="${other}"]`)).click();
+  await settle(400);
+  const kept = page.url().endsWith(`#/${other}/${view}`);
+  await page.goBack();
+  await settle(400);
+  const otherView = viewSlugs[(viewSlugs.indexOf(view) + 1) % 3];
+  await (await page.$(`.view-switch--${otherView}`)).click();
+  await settle(400);
+  const keptCreature = page.url().endsWith(`#/${creature}/${otherView}`);
+  await page.goBack();
+  await settle(400);
+  expect(kept && keptCreature, `${creature} ${view}: a dot changes creature and keeps the view; the switch changes view and keeps the creature`);
+};
+
+console.log("Old routes redirect");
+for (const [old, now] of [
+  ["#/zoo/cata", "#/cata/story"],
+  ["#/museum/cata", "#/cata/anatomy"],
+  ["#/zoo/hylo/play", "#/hylo/watch"],
+  ["#/museum/hylo/play", "#/hylo/watch"],
+  ["#/museum/para/play/para-becomes-zygo", "#/para/watch/para-becomes-zygo"],
+  ["#/museum", "#/"],
+]) {
+  await visit(old);
+  expect(page.url().endsWith(now), `${old} redirects to ${now} (${page.url().split("#")[1]})`);
+}
+await visit("#/museum/anatomy");
+expect(page.url().endsWith("#/museum/anatomy") && (await page.$(".anatomy-room")) !== null, "#/museum/anatomy is still the anatomy room");
 
 console.log("The anatomy room");
 await visit("#/museum/anatomy");
 const machines = await page.$$eval(".anatomy-machine .sigil-signature .sig-full", (els) => els.length);
 expect(machines === 2, `the two machines, gcata and gana, set by Sigil (${machines})`);
+const machineSize = await page.$eval(".anatomy-machine .sig-full", (el) => parseFloat(getComputedStyle(el).fontSize));
+expect(machineSize >= 17, `the machines' signatures are set large (${machineSize}px)`);
 const equations = await page.$$eval(".anatomy-equation .specimen-doc .row", (els) => els.length);
 const defined = await page.$$eval(".anatomy-verdict--defined", (els) => els.length);
 const proved = await page.$$eval(".anatomy-verdict--proved", (els) => els.length);
@@ -340,27 +415,26 @@ expect(equations === 8 && defined === 3 && proved === 5,
   `eight equations set by Specimen, three matryoshka's definitions and five tested theorems (${equations}, ${defined}, ${proved})`);
 await shoot("new-anatomy-room");
 {
-  const back = await page.$(".museum-header .museum-back");
-  const href = back ? await back.evaluate((el) => el.getAttribute("href")) : null;
-  if (back) await back.click();
+  const dots = await page.$$eval(".top-bar .creature-dot", (els) => els.map((el) => el.getAttribute("href")));
+  expect(dots.length === 11 && dots.every((href, i) => href === `#/${allCreatures[i]}/anatomy`), "the anatomy room's bar opens each creature's anatomy");
+  await (await page.$(".top-bar-title")).click();
   await settle();
   const arrived = page.url().endsWith("#/") && (await page.$(".cover-title")) !== null;
   await page.goBack();
   await settle();
-  const returned = page.url().endsWith("#/museum/anatomy");
-  expect(href === "#/" && arrived && returned, `the anatomy room links back to the cover, and browser back returns (href=${href}, arrived=${arrived}, returned=${returned})`);
+  expect(arrived && page.url().endsWith("#/museum/anatomy"), "the anatomy room's title links to the cover, and browser back returns");
 }
 
 console.log("Strict and lazy");
 for (const creature of ["ana", "futu"]) {
-  await visit(`#/museum/${creature}`);
+  await visit(`#/${creature}/anatomy`);
   const sidebar = await page.$eval(".museum-sidebar", (el) => el.textContent).catch(() => "");
   expect(/Mu and Nu/.test(sidebar) && /\[0,1,2,3,4\]/.test(sidebar), `${creature}: the strict/lazy sidebar, with the infinite unfold observed as [0,1,2,3,4]`);
 }
 
 console.log("One law, animated");
 for (const [creature, name] of [["para", "para-becomes-zygo"], ["apo", "apo-becomes-gapo"]]) {
-  await visit(`#/museum/${creature}`);
+  await visit(`#/${creature}/anatomy`);
   expect((await page.$(".museum-transformation .plate-figure")) !== null, `${creature}: the transformation ${name} is on the page, still`);
   const morph = async (modal, step, total, memory) => {
     const keys = await modal.$$eval(".plate-node", (els) => els.map((el) => el.getAttribute("data-key")));
@@ -389,68 +463,101 @@ for (const [creature, name] of [["para", "para-becomes-zygo"], ["apo", "apo-beco
       }
     }
   };
-  await playAll(`${name} playback`, `watch-morph-${name}`, morph, { expectActive: false });
+  await playAll(`${name} reel`, `watch-morph-${name}`, `#/${creature}/watch/${name}`, morph, { expectActive: false });
+  await visit(`#/${creature}/watch`);
+  const reels = await page.$$eval(".watch-reels .watch-reel", (els) => els.map((el) => el.getAttribute("href")));
+  expect(JSON.stringify(reels) === JSON.stringify([`#/${creature}/watch`, `#/${creature}/watch/${name}`]),
+    `${creature}: Watch lists its plate and, under it, the law's reel (${reels.join(" ")})`);
 }
 
-// A playback's route, loaded directly, opens it; closing it leaves its page.
-console.log("Playback by URL");
-await visit("#/zoo/cata/play");
-expect((await page.$(".playback")) !== null, "loading #/zoo/cata/play opens the playback");
-await page.keyboard.press("Escape");
-await settle();
-expect((await page.$(".playback")) === null && page.url().endsWith("#/zoo/cata"), `Esc closes it and leaves the cata page (${page.url().split("#")[1]})`);
+console.log("The dots name their creatures");
+await visit("#/cata/story");
+{
+  const named = async (species) => page.$eval(`.creature-dot[data-species="${species}"] .creature-dot-name`, (el) => getComputedStyle(el).visibility);
+  const before = await named("histo");
+  await page.hover('.creature-dot[data-species="histo"]');
+  await settle(200);
+  const onHover = await named("histo");
+  await page.mouse.move(5, 600);
+  await page.focus('.creature-dot[data-species="futu"]');
+  await settle(200);
+  const onFocus = await named("futu");
+  expect(before === "hidden" && onHover === "visible" && onFocus === "visible", `a dot names its creature on hover and on focus (${before}, ${onHover}, ${onFocus})`);
+}
 
 for (const creature of creatures) {
-  console.log(`${creature}: Zoo page`);
-  await visit(`#/zoo/${creature}`);
-  const panels = await page.$$eval(".page-current .comic-strip .comic-panel", (els) =>
+  const index = allCreatures.indexOf(creature);
+  const previous = allCreatures[index - 1], next = allCreatures[index + 1];
+  const footWords = `${previous ? "‹ " + previous : "‹ the cover"} · ${next ? next + " ›" : "the cover ›"}`;
+
+  console.log(`${creature}: Story`);
+  await visit(`#/${creature}/story`);
+  await navigationOn(creature, "story");
+  const panels = await page.$$eval(".page-frame .comic-strip .comic-panel", (els) =>
     els.map((el) => ({ speech: el.querySelector(".speech-bubble")?.textContent ?? "", nodes: el.querySelectorAll(".plate-node").length })));
   expect(panels.length === 4 && panels.every((p) => p.nodes > 0 && p.speech.length > 0),
     `${creature}: four panels, each drawn and spoken (${panels.map((p) => p.nodes)})`);
   if (consuming.includes(creature)) {
-    const lastPanel = (await page.$$(".page-current .comic-strip .comic-panel")).at(-1);
+    const lastPanel = (await page.$$(".page-frame .comic-strip .comic-panel")).at(-1);
     const live = lastPanel ? await lastPanel.$$eval(".plate-node--valued:not(.plate-node--ghost)", (els) => els.length) : 0;
     expect(live === 1, `${creature}: the last panel shows the fold as one value (${live})`);
   }
   const panelBlanks = [];
-  for (const panel of await page.$$(".page-current .comic-strip .comic-panel")) panelBlanks.push(...(await unlabelledIn(panel)));
+  for (const panel of await page.$$(".page-frame .comic-strip .comic-panel")) panelBlanks.push(...(await unlabelledIn(panel)));
   expect(panelBlanks.length === 0,
     `${creature}: every mark in the four panels shows its label or value` + (panelBlanks.length ? ` (${panelBlanks.join(", ")} drawn empty)` : ""));
   const panelClashes = [];
-  for (const panel of await page.$$(".page-current .comic-strip .comic-panel")) panelClashes.push(...(await clashesIn(panel)));
+  for (const panel of await page.$$(".page-frame .comic-strip .comic-panel")) panelClashes.push(...(await clashesIn(panel)));
   expect(panelClashes.length === 0,
     `${creature}: no lettering collides in the four panels` + (panelClashes.length ? ` (${panelClashes.slice(0, 3).join("; ")})` : ""));
-  expect(await page.$(".page-current .algebra-panel .specimen-doc.picture-book .row") !== null,
+  expect(await page.$(".page-frame .algebra-panel .specimen-doc.picture-book .row") !== null,
     `${creature}: the (co)algebra, full width below the strip, set by Specimen in the picture-book skin`);
+  expect(await page.$(".chapter-header .creature-portrait--to-come") !== null, `${creature}: the portrait slot stands beside the title, waiting for its picture`);
+  expect((await page.$$(".page-frame .playback, .page-frame .playback-controls")).length === 0, `${creature}: nothing plays inline on Story`);
+  expect((await page.$eval(".page-foot", (el) => el.textContent).catch(() => "")) === footWords, `${creature}: the foot of Story reads "${footWords}"`);
   await settle(600);
-  await shoot(`new-${creature}-zoo`);
-  await playAll(`${creature} zoo playback`, `watch-zoo-${creature}`, atEveryFrame(creature), { shot: creature === "cata" ? "playback-picture-book.png" : null });
+  await shoot(`new-${creature}-story`);
+  await axesFrom(creature, "story");
+  if (next) {
+    await page.keyboard.press("ArrowRight");
+    await settle(400);
+    const moved = page.url().endsWith(`#/${next}/story`);
+    await page.goBack();
+    await settle(400);
+    expect(moved, `${creature}: → on Story moves to ${next}'s story`);
+  }
 
-  console.log(`${creature}: Museum page`);
-  await visit(`#/museum/${creature}`);
+  console.log(`${creature}: Watch`);
+  await visit(`#/${creature}/story`);
+  await playAll(`${creature} reel`, `watch-${creature}`, `#/${creature}/watch`, atEveryFrame(creature), { shot: `new-${creature}-watch.png` });
+  await visit(`#/${creature}/watch`);
+  await navigationOn(creature, "watch");
+  await axesFrom(creature, "watch");
+
+  console.log(`${creature}: Anatomy`);
+  await visit(`#/${creature}/anatomy`);
+  await navigationOn(creature, "anatomy");
   expect(await page.$(".math-general .sigil-signature .sig-full") !== null, `${creature}: the signature is set by Sigil`);
   const steps = await page.$$eval(".math-step .sigil-signature .sig-full", (els) => els.length);
   expect(steps >= 5, `${creature}: ${steps} derivation steps, each set by Sigil`);
   expect((await page.$$(".sigil-unparsed")).length === 0, `${creature}: Sigil parsed every signature`);
   const codeRows = await page.$$eval(".math-section .specimen-doc .row", (els) => els.length);
   expect(codeRows >= 2, `${creature}: the code is set by Specimen (${codeRows} rows)`);
-  // The way back to the Zoo: a link to this creature's page, which the
-  // browser's back button undoes.
-  const back = await page.$(".museum-header .museum-back");
-  const backHref = back ? await back.evaluate((el) => el.getAttribute("href")) : null;
-  if (back) {
-    await back.click();
-    await settle();
-    const arrived = page.url().endsWith(`#/zoo/${creature}`) && (await page.$(".page-current .chapter-title")) !== null;
-    await page.goBack();
-    await settle();
-    const returned = page.url().endsWith(`#/museum/${creature}`) && (await page.$(".math-chapter .math-title")) !== null;
-    expect(backHref === `#/zoo/${creature}` && arrived && returned,
-      `${creature}: the Museum page links back to its Zoo page, and browser back returns (href=${backHref}, arrived=${arrived}, returned=${returned})`);
-  } else expect(false, `${creature}: the Museum page has a way back to the Zoo`);
+  expect((await page.$(".museum-sidenav")) === null, `${creature}: no right-hand creature list (the dots replace it)`);
+  const watchHref = await page.$eval(`#watch-${creature}`, (el) => el.getAttribute("href")).catch(() => null);
+  expect(watchHref === `#/${creature}/watch`, `${creature}: Anatomy links to Watch at the plate (${watchHref})`);
+  expect((await page.$eval(".page-foot", (el) => el.textContent).catch(() => "")) === footWords, `${creature}: the foot of Anatomy reads "${footWords}"`);
   await settle(600);
-  await shoot(`new-${creature}-museum`);
-  await playAll(`${creature} museum playback`, `watch-museum-${creature}`, atEveryFrame(creature), { shot: creature === "cata" ? "playback-museum.png" : null });
+  await shoot(`new-${creature}-anatomy`);
+  await axesFrom(creature, "anatomy");
+  if (previous) {
+    await page.keyboard.press("ArrowLeft");
+    await settle(400);
+    const moved = page.url().endsWith(`#/${previous}/anatomy`);
+    await page.goBack();
+    await settle(400);
+    expect(moved, `${creature}: ← on Anatomy moves to ${previous}'s anatomy`);
+  }
 }
 
 expect(errors.length === 0, `no console errors${errors.length ? ": " + errors.join(" / ") : ""}`);

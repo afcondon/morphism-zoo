@@ -34,7 +34,7 @@ import Zoo.Exhibit (exhibitOf)
 import Zoo.Law (CoverEdge(..), coverEdges)
 import Zoo.Plate (tidy)
 import Zoo.Plate.Measure (coverLayerGap, haloRadius, margin, nodeRadius)
-import Zoo.Route (Route(..), printRoute)
+import Zoo.Route (Route(..), View(..), printRoute)
 import Zoo.Species (Colour(..), Side(..), Species, allSpecies)
 
 -- | A slot on the scaffold: a creature, or an invisible spacer.
@@ -78,14 +78,21 @@ sideTree side = grow <$> Array.find isRoot members
 
   size branch = Array.length (Array.fromFoldable branch)
 
--- | The axis: the refolds, one under another, two layers apart so each sits
--- | below the facing pairs it joins.
+-- | The axis: the refolds, one under another, `axisGap` layers apart, so
+-- | each sits below the facing pairs it joins, and the lowest (dyna) sits
+-- | below the zygo–gapo arc, clear of the curved edges that reach it.
 axisTree :: Maybe (Rose.Tree Laid)
 axisTree = Array.foldr hang Nothing (Array.filter (\species -> sideOf species == Just Axis) allSpecies)
   where
   hang species below =
-    Just (mkTree (laid (Creature species) (show species)) (List.fromFoldable (spacer <$> Array.fromFoldable below)))
-  spacer next = mkTree (laid Spacer ("spacer-" <> (head next).key)) (List.singleton next)
+    Just (mkTree (laid (Creature species) (show species)) (List.fromFoldable (spaced (axisGap - 1) <$> Array.fromFoldable below)))
+  spaced count next
+    | count <= 0 = next
+    | otherwise = mkTree (laid Spacer ("spacer-" <> show count <> "-" <> (head next).key)) (List.singleton (spaced (count - 1) next))
+
+-- | How many layers apart the refolds hang on the axis.
+axisGap :: Int
+axisGap = 3
 
 laid :: Slot -> String -> Laid
 laid slot key = { x: 0.0, y: 0.0, depth: 0, slot, key }
@@ -271,4 +278,4 @@ cover =
   viewBox = joinWith " " (show <$> [ left, top, right - left, bottom - top ])
 
 visit :: Species -> Effect Unit
-visit species = window >>= location >>= setHash (printRoute (ZooPage species))
+visit species = window >>= location >>= setHash (printRoute (CreatureView species Story))

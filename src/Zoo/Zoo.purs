@@ -1,13 +1,13 @@
--- | The Zoo register: a creature's picture-book page.
+-- | The Zoo register: a creature's Story view, its picture-book page.
 -- |
--- | Each comic panel is a frame of the creature's trace, drawn by HATS; each
--- | speech bubble's numbers come from that frame. Below the strip, full
--- | width, is the one block of code the Zoo shows (the algebra or coalgebra),
--- | set by Specimen in the picture-book skin, and then a scrubbed replay.
+-- | The creature's portrait stands beside its title. Each comic panel is a
+-- | frame of the creature's trace, drawn by HATS; each speech bubble's
+-- | numbers come from that frame. Below the strip, full width, is the one
+-- | block of code the Zoo shows (the algebra or coalgebra), set by Specimen
+-- | in the picture-book skin, and then the run's first frame, still, with a
+-- | link to Watch it. Nothing plays here.
 module Zoo.Zoo
   ( page
-  , peek
-  , watchLink
   ) where
 
 import Prelude
@@ -17,18 +17,18 @@ import Data.Maybe (Maybe(..))
 import Effect.Aff.Class (class MonadAff)
 import Halogen as H
 import Halogen.HTML as HH
-import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Zoo.Exhibit (Exhibit)
 import Zoo.PlateView as PlateView
 import Zoo.Register (Panel)
-import Zoo.Route (Route(..), printRoute)
+import Zoo.Navigation (footer, watchLink)
+import Zoo.Route (Reel(..), View(..))
 import Zoo.Slots (Slots, plateSlot)
-import Zoo.Species (Colour(..))
+import Zoo.Species (Colour(..), Portrait(..))
 import Zoo.Typeset (codeBlock)
 
-page :: forall action m. MonadAff m => action -> Exhibit -> H.ComponentHTML action Slots m
-page toAnatomy exhibit =
+page :: forall action m. MonadAff m => Exhibit -> H.ComponentHTML action Slots m
+page exhibit =
   HH.div [ HP.class_ (HH.ClassName "book-page chapter-page") ]
     [ header exhibit
     , HH.div [ HP.class_ (HH.ClassName "comic-strip") ]
@@ -40,12 +40,9 @@ page toAnatomy exhibit =
               [ HH.text exhibit.zoo.replay ]
           ]
             <> stillOfFirstFrame
-            <> [ watchLink (ZooPlayback exhibit.creature.species) ("watch-zoo-" <> exhibit.creature.scheme) "▶ Watch it, step by step" ]
+            <> [ watchLink exhibit.creature.species PlateReel "watch this →" ]
         )
-    , HH.div [ HP.class_ (HH.ClassName "algebra-link") ]
-        [ HH.button [ HP.class_ (HH.ClassName "math-button"), HE.onClick \_ -> toAnatomy ]
-            [ HH.text "See the anatomy" ]
-        ]
+    , footer exhibit.creature.species Story
     ]
   where
   container role = "zoo-" <> exhibit.creature.scheme <> "-" <> role
@@ -79,30 +76,39 @@ page toAnatomy exhibit =
         ]
       )
 
--- | A link that opens a playback: a plain hash link, so the playback is a
--- | route (Back closes it), and with an id, so focus can return to it.
-watchLink :: forall w i. Route -> String -> String -> HH.HTML w i
-watchLink route id words =
-  HH.a [ HP.id id, HP.class_ (HH.ClassName "watch-link"), HP.href (printRoute route) ] [ HH.text words ]
-
--- | The page as seen at the edge of the book: its words, not its plates.
-peek :: forall w i. Exhibit -> HH.HTML w i
-peek exhibit =
-  HH.div [ HP.class_ (HH.ClassName "book-page chapter-page") ]
-    [ header exhibit
-    , HH.div [ HP.class_ (HH.ClassName "comic-strip") ]
-        ( exhibit.zoo.panels <#> \{ speech } ->
-            HH.div [ HP.class_ (HH.ClassName "comic-panel") ]
-              [ HH.div [ HP.class_ (HH.ClassName "speech-bubble") ] [ HH.text speech ] ]
-        )
-    ]
-
 header :: forall w i. Exhibit -> HH.HTML w i
 header exhibit =
   HH.header [ HP.class_ (HH.ClassName "chapter-header") ]
-    [ HH.h2 [ HP.class_ (HH.ClassName "chapter-title"), HP.style ("color: " <> colourOf exhibit) ]
-        [ HH.text exhibit.creature.title ]
-    , HH.p [ HP.class_ (HH.ClassName "chapter-tagline") ] [ HH.text exhibit.creature.tagline ]
+    [ portrait exhibit
+    , HH.div [ HP.class_ (HH.ClassName "chapter-heading") ]
+        [ HH.h2 [ HP.class_ (HH.ClassName "chapter-title"), HP.style ("color: " <> colourOf exhibit) ]
+            [ HH.text exhibit.creature.title ]
+        , HH.p [ HP.class_ (HH.ClassName "chapter-tagline") ] [ HH.text exhibit.creature.tagline ]
+        ]
     ]
-  where
-  colourOf { creature: { colour: Colour colour } } = colour
+
+colourOf :: Exhibit -> String
+colourOf { creature: { colour: Colour colour } } = colour
+
+-- | The creature's portrait, or, until its picture arrives, a neutral
+-- | frame in its colour that says one is coming.
+portrait :: forall w i. Exhibit -> HH.HTML w i
+portrait exhibit = case exhibit.creature.portrait of
+  Portrait picture ->
+    HH.figure [ HP.class_ (HH.ClassName "creature-portrait"), HP.style ("--creature-colour: " <> colourOf exhibit) ]
+      [ HH.img [ HP.src picture.source, HP.alt picture.description, HP.class_ (HH.ClassName "creature-portrait-image") ]
+      , HH.figcaption [ HP.class_ (HH.ClassName "creature-portrait-caption") ]
+          [ HH.text picture.caption
+          , HH.span [ HP.class_ (HH.ClassName "creature-portrait-credit") ] [ HH.text picture.credit ]
+          ]
+      ]
+  PortraitToCome ->
+    HH.figure
+      [ HP.class_ (HH.ClassName "creature-portrait creature-portrait--to-come")
+      , HP.style ("--creature-colour: " <> colourOf exhibit)
+      , HP.attr (HH.AttrName "role") "img"
+      , HP.attr (HH.AttrName "aria-label") ("A portrait of " <> exhibit.creature.scheme <> ", to come")
+      ]
+      [ HH.span [ HP.class_ (HH.ClassName "creature-portrait-initial") ] [ HH.text exhibit.creature.scheme ]
+      , HH.figcaption [ HP.class_ (HH.ClassName "creature-portrait-caption") ] [ HH.text "portrait to come" ]
+      ]

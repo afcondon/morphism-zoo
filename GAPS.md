@@ -226,3 +226,29 @@ layout. It also centres x on `[-width/2, width/2]` for a width the caller
 must choose; the plate sizes it from the leaf count and derives its viewBox
 from the laid-out extents. Smallest API: an entry point
 `Tree a -> Tree { x, y, depth, datum :: a }`.
+
+### Sigil: a signature's constraints sit at the end of a full-width leader — worked within, CSS only
+
+**Found (§11.4).** `.sig-full` is a block as wide as its container, and its
+preamble (`.sig-preamble`) is a flex row: the quantifier, a dotted leader
+that takes all the free space (`.sig-leader { flex: 1 }`), then the
+constraints. In a wide column, as in the anatomy room, the constraints end
+up far right on a long leader, and the 12–13px fixed sizes in `sigil.css`
+make them small beside the body.
+
+**Done.** CSS over Sigil's own class names, in `public/style.css` ("The
+anatomy room's two machines"): the machines' `.sig-full` is
+`width: fit-content`, so the leader runs only as far as the body line, and
+the quantifier and constraints are set at 16px. Sigil's `.sig-fitted` class
+does the width part already, but `renderSignature` has no way to ask for
+it. Smallest API: a `fitted :: Boolean` (or `className`) option that
+`renderSignature` puts on `.sig-full`, and font sizes in `em` so a page's
+size carries through.
+
+## Halogen
+
+### `Halogen.HTML.Properties.ARIA` has no `current` — minor
+
+The top bar marks the current creature and view with `aria-current="page"`,
+set with `HP.attr (AttrName "aria-current")`. Not an ecosystem library;
+recorded so the plain attribute is not mistaken for a workaround.

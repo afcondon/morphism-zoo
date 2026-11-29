@@ -15,22 +15,17 @@ import Data.Array as Array
 import Data.Maybe (Maybe(..))
 import Halogen.HTML as HH
 import Halogen.HTML.Properties as HP
-import Zoo.Exhibit (Exhibit)
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Law (Definition(..), Law, Room(..), laws)
 import Zoo.LawText (lawSnippet)
-import Zoo.Museum (Navigation, backTo, prose, sidenav)
-import Zoo.Route (Route(Cover))
+import Zoo.Museum (prose)
 import Zoo.Typeset (codeBlock, signature)
 
-page :: forall action w. Navigation action -> Array Exhibit -> HH.HTML w action
-page navigation exhibits =
+page :: forall action w. HH.HTML w action
+page =
   HH.main [ HP.class_ (HH.ClassName "chapter math-chapter anatomy-room") ]
     [ HH.div [ HP.class_ (HH.ClassName "museum-header") ]
-        [ HH.span [ HP.class_ (HH.ClassName "museum-label") ] [ HH.text "The Anatomical Museum" ]
-        , backTo Cover "back to the Zoo: the cover"
-        ]
-    , sidenav navigation exhibits Nothing
+        [ HH.span [ HP.class_ (HH.ClassName "museum-label") ] [ HH.text "The Anatomical Museum" ] ]
     , HH.div [ HP.class_ (HH.ClassName "math-page") ]
         ( [ HH.header [ HP.class_ (HH.ClassName "math-header") ]
               [ HH.h2 [ HP.class_ (HH.ClassName "math-title") ] [ HH.text "The Anatomy Room" ]

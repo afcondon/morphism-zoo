@@ -45,7 +45,7 @@ import Zoo.Functor.List (List, ListF(..), cellLabel, fromArray, toArray)
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
-import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
+import Zoo.Species (Colour(..), Creature, Portrait(..), SchemeModule(..), Side(..), Species(..))
 import Zoo.Story (derivation, stepFrames)
 import Zoo.Trace.Frame (Frame, Mark, Phase(..), Role(..), edit, mark, marks, rekey, removeKeys, replaceSubtree, replay, stage, structureOf)
 import Zoo.Trace.Observe (Observed, UnfoldStep, observeApo)
@@ -61,6 +61,7 @@ creature =
   , tagline: "Unfolds, and can stop early with the rest already built"
   , colour: Colour "#FF78AE"
   , side: UnfoldSide
+  , portrait: PortraitToCome
   }
 
 sorted :: List Int

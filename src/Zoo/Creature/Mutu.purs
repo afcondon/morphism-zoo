@@ -34,7 +34,7 @@ import Zoo.Functor.Natural (Natural, NaturalF(..), fromInt, toInt)
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
-import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
+import Zoo.Species (Colour(..), Creature, Portrait(..), SchemeModule(..), Side(..), Species(..))
 import Zoo.Story (derivation, stepFrames)
 import Zoo.Trace.Frame (Frame, Phase(..), consume, editPath, regrow, replay, structureOf)
 import Zoo.Trace.Observe (MutuStep(..), Observed, observeMutu)
@@ -50,6 +50,7 @@ creature =
   , tagline: "Two folds holding hands"
   , colour: Colour "#1B998B"
   , side: FoldSide
+  , portrait: PortraitToCome
   }
 
 number :: Natural

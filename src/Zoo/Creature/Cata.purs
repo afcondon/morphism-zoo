@@ -31,7 +31,7 @@ import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, Panel, ZooRegister)
 import Zoo.Story (declaredName, derivation, listed, previous, valueOf)
-import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
+import Zoo.Species (Colour(..), Creature, Portrait(..), SchemeModule(..), Side(..), Species(..))
 import Zoo.Trace.Frame (Memory(..), Frame, Mark, Phase(..), childrenOf, firstFrameWhere, foldFrames, isLeaf, lastFrame, marks)
 import Zoo.Trace.Observe (FoldStep, Observed, observeCata)
 import Zoo.Trace.Path (Path, root)
@@ -46,6 +46,7 @@ creature =
   , tagline: "Folds a structure from the bottom up"
   , colour: Colour "#FF6B35"
   , side: FoldSide
+  , portrait: PortraitToCome
   }
 
 -- snippet:begin cata-example

@@ -1,6 +1,6 @@
 -- | A still plate hosted in Halogen: a container Halogen leaves alone, into
 -- | which HATS draws one frame (its marks grow in as they enter). Stepping
--- | through a trace happens in the playback modal (`Zoo.Playback`).
+-- | through a trace happens on the Watch view (`Zoo.Playback`).
 module Zoo.PlateView
   ( Input
   , Slot

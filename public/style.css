@@ -32,7 +32,7 @@ body {
 }
 
 /* =============================================================================
-   Book Layout — viewport with page peek edges
+   Book Layout — one page, centred
    ============================================================================= */
 
 .zoo-book {
@@ -41,61 +41,12 @@ body {
   min-height: 100vh;
 }
 
-.book-viewport {
-  display: flex;
-  align-items: stretch;
-  min-height: 100vh;
-}
+/* -- The page, centred under the top bar ----------------------------------- */
 
-/* -- Peek edges (clipped adjacent pages) ----------------------------------- */
-
-.page-peek {
-  flex-shrink: 0;
-  width: 50px;
-  overflow: hidden;
-  cursor: pointer;
-  position: relative;
-  border-radius: 1rem;
-  transition: width 0.15s ease;
-}
-
-.page-peek:hover {
-  width: 65px;
-}
-
-.peek-left {
-  margin-right: 0;
-}
-
-.peek-left > .book-page {
-  /* Show the RIGHT edge of the previous page */
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 800px;
-  min-height: 100%;
-}
-
-.peek-right {
-  margin-left: 0;
-}
-
-.peek-right > .book-page {
-  /* Show the LEFT edge of the next page */
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 800px;
-  min-height: 100%;
-}
-
-/* -- Current page ---------------------------------------------------------- */
-
-.page-current {
-  flex: 1;
-  min-width: 0;
+.page-frame {
   max-width: 1000px;
   margin: 0 auto;
+  padding: 1rem 1rem 2rem;
 }
 
 /* -- Book page (shared by cover + chapter) --------------------------------- */
@@ -156,13 +107,6 @@ body {
   letter-spacing: 0.03em;
 }
 
-.cover-museum-link {
-  margin-top: 1rem;
-  font-size: 0.8rem;
-  opacity: 0;
-  animation: fadeInMuseumLink 1s ease 2s forwards;
-}
-
 .museum-link-text {
   font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   font-style: italic;
@@ -178,55 +122,9 @@ body {
   border-bottom-color: #999;
 }
 
-.cover-link-sep {
-  font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
-  font-style: italic;
-  color: #aaa;
-  font-size: 0.8rem;
-}
-
-@keyframes fadeInMuseumLink {
-  to { opacity: 0.6; }
-}
-
 /* =============================================================================
-   Museum Invite Page (bridge between Zoo and Anatomical Museum)
+   The Museum's invitation, folded into the cover
    ============================================================================= */
-
-.museum-invite-page {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100%;
-  background: linear-gradient(180deg, var(--zoo-warm-white) 0%, #f5f0e6 100%);
-}
-
-.museum-invite-content {
-  text-align: center;
-  max-width: 500px;
-  padding: 3rem 2rem;
-}
-
-.museum-invite-prelude {
-  font-size: 1.1rem;
-  font-style: italic;
-  opacity: 0.7;
-  margin: 0 0 0.25rem 0;
-}
-
-.museum-invite-zoo-name {
-  font-size: 1.6rem;
-  margin: 0 0 2rem 0;
-  color: var(--zoo-charcoal);
-}
-
-.museum-invite-divider {
-  width: 60px;
-  height: 2px;
-  background: var(--zoo-charcoal);
-  margin: 0 auto 2rem;
-  opacity: 0.3;
-}
 
 .museum-invite-question {
   font-size: 1.15rem;
@@ -235,27 +133,12 @@ body {
   opacity: 0.75;
 }
 
-.museum-invite-title {
-  font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
-  font-size: 2.2rem;
-  font-weight: 400;
-  font-variant: small-caps;
-  letter-spacing: 0.06em;
-  margin: 0 0 0.5rem 0;
-  color: #111;
-}
-
 .museum-invite-subtitle {
   font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   font-size: 0.95rem;
   font-style: italic;
   color: #777;
   margin: 0 0 2.5rem 0;
-}
-
-.museum-enter-button {
-  font-size: 1rem;
-  padding: 0.6rem 2rem;
 }
 
 /* =============================================================================
@@ -829,8 +712,6 @@ body {
    ============================================================================= */
 
 @media (max-width: 768px) {
-  .page-peek { width: 30px; }
-  .page-peek:hover { width: 40px; }
   .cover-title { font-size: 2rem; }
   .chapter-title { font-size: 1.4rem; }
   .chapter-page { padding: 1rem; }
@@ -867,10 +748,6 @@ body {
    small-caps titles, Palatino serif, #fffff8 background, thin rules
    ============================================================================= */
 
-.math-mode .book-viewport {
-  display: none;
-}
-
 .math-chapter {
   font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   background: #fffff8 !important;
@@ -892,81 +769,6 @@ body {
   font-size: 0.85rem;
   letter-spacing: 0.08em;
   color: #999;
-}
-
-/* -- Fixed sidenav (right edge) ------------------------------------------- */
-
-.museum-sidenav {
-  position: fixed;
-  top: 2.5rem;
-  right: 2rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.15rem;
-  z-index: 10;
-}
-
-.sidenav-entry {
-  display: flex;
-  line-height: 1.5;
-}
-
-.sidenav-prefix,
-.sidenav-suffix {
-  background: none;
-  border: none;
-  font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
-  font-size: 0.72rem;
-  color: #ccc;
-  cursor: pointer;
-  padding: 0;
-  letter-spacing: 0.02em;
-  border-bottom: 1px solid transparent;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.sidenav-prefix:hover {
-  color: #888;
-  border-bottom-color: #bbb;
-}
-
-.sidenav-suffix:hover {
-  color: var(--morph-color);
-  border-bottom-color: var(--morph-color);
-}
-
-.sidenav-entry.active .sidenav-prefix,
-.sidenav-entry.active .sidenav-suffix {
-  color: #999;
-}
-
-.sidenav-divider {
-  font-family: 'STIX Two Text', Georgia, serif;
-  color: #d0c8b8;
-  font-size: 0.8rem;
-  align-self: center;
-  padding: 0.25rem 0;
-  line-height: 1;
-}
-
-.sidenav-paper-link {
-  background: none;
-  border: none;
-  font-family: 'STIX Two Text', 'Computer Modern', Georgia, serif;
-  font-size: 0.72rem;
-  font-style: italic;
-  color: #ccc;
-  cursor: pointer;
-  padding: 0;
-  letter-spacing: 0.02em;
-  border-bottom: 1px solid transparent;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.sidenav-paper-link:hover {
-  color: #888;
-  border-bottom-color: #bbb;
 }
 
 /* Paper badge on Hylo museum page */
@@ -1199,7 +1001,6 @@ body {
   .step-signature { font-size: 0.68rem; }
   .math-step { gap: 0.75rem; }
   .math-code { font-size: 0.7rem; padding: 0.75rem; }
-  .museum-sidenav { display: none; }
 }
 
 /* =============================================================================
@@ -1605,80 +1406,6 @@ body {
 .math-chapter .watch-link:hover, .math-chapter .watch-link:focus { transform: none; box-shadow: none; border-bottom-color: #111; }
 .museum-plate, .museum-transformation { display: flex; flex-direction: column; align-items: center; }
 
-.playback-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(45, 52, 54, 0.45);
-}
-.playback {
-  width: 92vw;
-  height: 90vh;
-  display: flex;
-  flex-direction: column;
-  outline: none;
-  overflow: hidden;
-}
-.playback-controls {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.75rem 1rem;
-}
-.playback-button, .playback-close { cursor: pointer; font: inherit; min-width: 2.4rem; padding: 0.25rem 0.6rem; }
-.playback-button:disabled { opacity: 0.35; cursor: default; }
-.playback-index { margin-left: 0.5rem; min-width: 7.5em; }
-.playback-title { flex: 1; text-align: center; opacity: 0.75; }
-.playback-close { margin-left: auto; font-size: 1.3rem; line-height: 1; }
-.playback-line {
-  flex: 0 0 auto;
-  min-height: 1.6em;
-  margin: 0;
-  padding: 0 1.25rem 0.5rem;
-  text-align: center;
-}
-.playback-stage { flex: 1 1 auto; min-height: 0; display: flex; padding: 0.5rem 1rem 1rem; }
-.playback-stage svg.plate { width: 100%; height: 100%; max-width: none; }
-
-/* The picture book's look. */
-.playback--picture-book {
-  background: var(--zoo-warm-white);
-  border: 4px solid var(--zoo-charcoal);
-  border-radius: 1.25rem;
-  box-shadow: 6px 6px 0 var(--zoo-charcoal);
-  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive;
-}
-.playback--picture-book .playback-controls { border-bottom: 3px dashed #d8d4cc; }
-.playback--picture-book .playback-button, .playback--picture-book .playback-close {
-  background: var(--zoo-warm-white);
-  border: 3px solid var(--zoo-charcoal);
-  border-radius: 0.6rem;
-  box-shadow: 2px 2px 0 var(--zoo-charcoal);
-}
-.playback--picture-book .playback-play { background: var(--zoo-yellow); }
-.playback--picture-book .playback-line { padding-top: 0.5rem; font-size: 1.05rem; }
-
-/* The Museum's look: quiet. */
-.playback--museum {
-  background: #fffff8;
-  border: 1px solid #bbb;
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
-  font-family: 'STIX Two Text', Georgia, serif;
-  color: #222;
-}
-.playback--museum .playback-controls { border-bottom: 1px solid #ddd; }
-.playback--museum .playback-button, .playback--museum .playback-close {
-  background: transparent;
-  border: 1px solid #aaa;
-  border-radius: 0.2rem;
-}
-.playback--museum .playback-title { font-variant: small-caps; letter-spacing: 0.06em; }
-.playback--museum .playback-line { padding-top: 0.5rem; font-style: italic; color: #555; }
-
 @media (prefers-reduced-motion: reduce) {
   .plate-node, .watch-link { transition: none; }
 }
@@ -1688,3 +1415,231 @@ body {
 .plate--folding .plate-node--folded { fill: var(--zoo-pink); }
 .plate--downward .plate-node--folded.plate-node--root { fill: var(--zoo-purple); }
 .plate-label--folded { fill: white; }
+
+/* =============================================================================
+   The top bar (Zoo.Navigation): the title, the eleven creatures as dots,
+   the Story · Watch · Anatomy switch. One structure in every view, at one
+   height, so nothing moves between views; only its lettering changes.
+   ============================================================================= */
+
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  height: 3.6rem;
+  padding: 0 1.25rem;
+  border-bottom: 1px solid #d8d4cc;
+  background: var(--zoo-cream);
+}
+.top-bar a { color: inherit; text-decoration: none; }
+.top-bar-title { justify-self: start; font-weight: 700; white-space: nowrap; }
+.top-bar-title:hover, .top-bar-title:focus { text-decoration: underline; }
+
+.top-bar-creatures { display: flex; align-items: flex-start; gap: 0; margin: 0; padding: 0; list-style: none; }
+.top-bar-creature { width: 2.4rem; display: flex; justify-content: center; }
+.creature-dot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 2.6rem;
+  padding-top: 0.45rem;
+  outline: none;
+}
+.creature-dot-disc {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--creature-colour);
+  border: 1.5px solid var(--zoo-charcoal);
+  transition: transform 0.12s ease;
+}
+.creature-dot--current .creature-dot-disc { transform: scale(1.6); }
+.creature-dot:hover .creature-dot-disc, .creature-dot:focus-visible .creature-dot-disc { transform: scale(1.35); }
+.creature-dot:focus-visible .creature-dot-disc { box-shadow: 0 0 0 3px rgba(77, 139, 245, 0.45); }
+.creature-dot-name {
+  position: absolute;
+  top: 1.55rem;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.75rem;
+  line-height: 1;
+  visibility: hidden;
+}
+.creature-dot--current .creature-dot-name { visibility: visible; font-weight: 700; }
+.creature-dot:hover .creature-dot-name, .creature-dot:focus-visible .creature-dot-name { visibility: visible; }
+
+.top-bar-views { justify-self: end; display: flex; gap: 0.2rem; margin: 0; padding: 0; list-style: none; white-space: nowrap; }
+.top-bar-views li + li::before { content: "·"; padding-right: 0.2rem; opacity: 0.5; }
+.view-switch { padding: 0.1rem 0.25rem; border-bottom: 2px solid transparent; opacity: 0.65; }
+.view-switch:hover, .view-switch:focus { opacity: 1; }
+.view-switch--current { opacity: 1; font-weight: 700; border-bottom-color: currentColor; }
+.top-bar-room { font-style: italic; opacity: 0.75; }
+
+/* Story: the Zoo's hand. */
+.top-bar--hand { font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive; font-size: 0.95rem; }
+/* Watch and Anatomy (and the anatomy room): the Museum's small caps. */
+.top-bar--museum {
+  font-family: 'STIX Two Text', Georgia, serif;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  font-size: 0.95rem;
+  background: #fffff8;
+  color: #333;
+}
+.top-bar--museum .top-bar-title { font-weight: 400; }
+.top-bar--museum .creature-dot-name { font-variant: normal; letter-spacing: 0; font-style: italic; }
+.top-bar--museum .view-switch--current { font-weight: 400; }
+
+@media (max-width: 900px) {
+  .top-bar { grid-template-columns: auto 1fr auto; padding: 0 0.6rem; gap: 0.5rem; }
+  .top-bar-creature { width: 1.55rem; }
+  .top-bar-title { font-size: 0.8rem; }
+}
+
+/* Previous / next at the foot of Story and Anatomy. */
+.page-foot {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 2rem 0 0.5rem;
+  font-size: 1.05rem;
+}
+.page-foot a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+.page-foot a:hover, .page-foot a:focus { border-bottom-color: currentColor; }
+.page-foot-separator { opacity: 0.5; }
+.math-chapter .page-foot { font-family: 'STIX Two Text', Georgia, serif; font-variant: small-caps; letter-spacing: 0.05em; }
+
+/* =============================================================================
+   The creature's portrait, beside its title on the Story view. Until the
+   plates arrive, a neutral frame in the creature's colour.
+   ============================================================================= */
+
+.chapter-header { display: flex; align-items: center; justify-content: center; gap: 1.5rem; text-align: left; }
+.creature-portrait { margin: 0; flex: 0 0 auto; width: 7rem; text-align: center; }
+.creature-portrait-image {
+  display: block;
+  width: 7rem;
+  height: 7rem;
+  object-fit: contain;
+  border: 3px solid var(--zoo-charcoal);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--creature-colour) 22%, white);
+  mix-blend-mode: multiply;
+}
+.creature-portrait--to-come::before {
+  content: "";
+  display: block;
+  width: 7rem;
+  height: 7rem;
+  border: 3px dashed color-mix(in srgb, var(--creature-colour) 70%, var(--zoo-charcoal));
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--creature-colour) 14%, white);
+}
+.creature-portrait--to-come { position: relative; }
+.creature-portrait-initial {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 7rem;
+  height: 7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--creature-colour) 75%, var(--zoo-charcoal));
+}
+.creature-portrait-caption { margin-top: 0.3rem; font-size: 0.75rem; font-style: italic; opacity: 0.7; line-height: 1.3; }
+.creature-portrait-credit { display: block; font-style: normal; opacity: 0.8; }
+
+/* =============================================================================
+   Watch: the room between the two wings. Picture-book plates on a quiet
+   ground; controls in the Museum's type.
+   ============================================================================= */
+
+.view--watch { background: #f6f4ee; }
+.watch-page { max-width: 1100px; margin: 0 auto; padding: 1rem 1.25rem 2rem; font-family: 'STIX Two Text', Georgia, serif; color: #222; }
+.playback { display: flex; flex-direction: column; background: var(--zoo-warm-white); border: 1px solid #d8d4cc; border-radius: 0.5rem; }
+.playback-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid #e2ded5;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+}
+.playback-button {
+  cursor: pointer;
+  font: inherit;
+  min-width: 2.4rem;
+  padding: 0.2rem 0.6rem;
+  background: transparent;
+  border: 1px solid #aaa;
+  border-radius: 0.2rem;
+  color: inherit;
+}
+.playback-button:disabled { opacity: 0.35; cursor: default; }
+.playback-play { background: var(--zoo-yellow); border-color: #8a7a2a; }
+.playback-index { margin-left: 0.5rem; min-width: 7.5em; }
+.playback-title { flex: 1; text-align: right; opacity: 0.75; }
+.playback-line { min-height: 1.6em; margin: 0; padding: 0.6rem 1.25rem 0; text-align: center; font-style: italic; color: #555; }
+.playback-stage { height: min(60vh, 560px); display: flex; padding: 0.5rem 1rem 1rem; }
+.playback-stage svg.plate { width: 100%; height: 100%; max-width: none; }
+
+.watch-reels { margin-top: 1.25rem; }
+.watch-reels-title { margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 400; font-variant: small-caps; letter-spacing: 0.08em; color: #888; }
+.watch-reels ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.25rem; }
+.watch-reel { color: #333; text-decoration: none; border-bottom: 1px solid transparent; }
+.watch-reel:hover, .watch-reel:focus { border-bottom-color: #333; }
+.watch-reel--current { font-weight: 700; }
+.watch-reel--current::before { content: "▸ "; }
+.watch-reel-caption { font-weight: 400; font-style: italic; color: #666; }
+.watch-unknown { font-style: italic; color: #777; }
+
+/* "watch this →" on Story and Anatomy. */
+.flip-book .watch-link { display: block; width: fit-content; }
+
+/* =============================================================================
+   The cover: the way into the Museum, folded in from its old page.
+   ============================================================================= */
+
+.cover-museum { margin-top: 2.5rem; padding-top: 2rem; border-top: 2px dashed #d8d4cc; }
+.cover-museum .museum-invite-question { margin-bottom: 1rem; }
+.cover-museum-title {
+  font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  font-size: 1.9rem;
+  font-weight: 400;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  margin: 0 0 0.3rem;
+  color: #111;
+}
+.cover-museum .museum-invite-subtitle { margin-bottom: 1.25rem; }
+.cover-anatomy-room {
+  display: inline-block;
+  padding: 0.5rem 1.4rem;
+  font-family: 'STIX Two Text', Georgia, serif;
+  font-size: 1.15rem;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  color: #111;
+  text-decoration: none;
+  background: #fffff8;
+  border: 1px solid #333;
+}
+.cover-anatomy-room:hover, .cover-anatomy-room:focus { background: #111; color: #fffff8; }
+.cover-museum-note { margin: 0.75rem 0 0; font-family: 'STIX Two Text', Georgia, serif; font-size: 0.9rem; font-style: italic; color: #666; }
+.cover-museum-note .museum-link-text { color: #444; border-bottom-color: #bbb; text-decoration: none; }
+
+/* The anatomy room's two machines, set large enough to read, the
+   constraints close by rather than at the end of a long leader. */
+.anatomy-machine .sig-full { font-size: 18px; width: fit-content; }
+.anatomy-machine .sig-quant, .anatomy-machine .sig-ctx-item { font-size: 16px; }
+.anatomy-machine .sig-leader { min-width: 2rem; }

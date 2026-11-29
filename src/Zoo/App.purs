@@ -1,4 +1,9 @@
 -- | The book and the museum, and moving between them.
+-- |
+-- | The cover and the anatomy room are pages of their own; every creature
+-- | has three views (Story, Watch, Anatomy), each under the same top bar
+-- | (`Zoo.Navigation`). An old link (`#/zoo/<c>`, `#/museum/<c>`, the
+-- | `/play` routes) is replaced in place by the route it now means.
 module Zoo.App
   ( component
   ) where
@@ -8,213 +13,202 @@ import Prelude
 import Data.Array as Array
 import Data.Foldable (for_)
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
-import Data.Time.Duration (Milliseconds(..))
-import Effect (Effect)
-import Effect.Aff (delay)
-import Foreign (unsafeToForeign)
-import Web.DOM.NonElementParentNode (getElementById)
-import Web.HTML.HTMLDocument as HTMLDocument
-import Web.HTML.HTMLElement as HTMLElement
-import Web.HTML.History (DocumentTitle(..), URL(..), back, replaceState)
-import Zoo.Playback (Look(..))
-import Zoo.Playback as Playback
-import Zoo.Transformation (transformationsFor)
 import Effect.Aff.Class (class MonadAff)
+import Foreign (unsafeToForeign)
 import Halogen as H
 import Halogen.HTML as HH
-import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Halogen.Query.Event (eventListener)
+import Web.Event.Event (preventDefault, target)
 import Web.HTML (window)
 import Web.HTML.Event.HashChangeEvent.EventTypes (hashchange)
+import Web.HTML.HTMLDocument (setTitle)
+import Web.HTML.HTMLInputElement as HTMLInputElement
+import Web.HTML.HTMLTextAreaElement as HTMLTextAreaElement
+import Web.HTML.History (DocumentTitle(..), URL(..), replaceState)
 import Web.HTML.Location (hash, setHash)
 import Web.HTML.Window (document, history, location, scroll, toEventTarget)
+import Web.UIEvent.KeyboardEvent (KeyboardEvent)
+import Web.UIEvent.KeyboardEvent as KeyboardEvent
+import Web.UIEvent.KeyboardEvent.EventTypes (keydown)
 import Zoo.Anatomy as Anatomy
 import Zoo.Cover as Cover
-import Zoo.Exhibit (exhibitOf, exhibits)
+import Zoo.Exhibit (Exhibit, exhibitOf, exhibits)
 import Zoo.HatsView as HatsView
 import Zoo.Museum as Museum
-import Zoo.Route (Reel(..), Route(..), beneath, parseRoute, printRoute)
+import Zoo.Navigation (Place(..), neighbours, topBar)
+import Zoo.Playback as Playback
+import Zoo.Route (Reel(..), Route(..), View(..), parseRoute, printRoute)
 import Zoo.Slots (Slots, drawingSlot, playbackSlot)
+import Zoo.Species (Species(..))
+import Zoo.Transformation (transformationsFor)
 import Zoo.Zoo as Zoo
 
-type State =
-  { route :: Route
-  -- | Was the open playback opened from its own page in this visit (so
-  -- | closing it is the browser's Back), or loaded directly (so closing it
-  -- | replaces the URL with its page's)?
-  , openedHere :: Boolean
-  }
+type State = { route :: Route }
 
 data Action
   = Initialize
-  | Navigated Route
   | LocationChanged
-  | PlaybackClosed
+  | KeyPressed KeyboardEvent
 
 component :: forall query input output m. MonadAff m => H.Component query input output m
 component = H.mkComponent
-  { initialState: \_ -> { route: Cover, openedHere: false }
+  { initialState: \_ -> { route: Cover }
   , render
   , eval: H.mkEval $ H.defaultEval { handleAction = handleAction, initialize = Just Initialize }
   }
 
--- | The book's pages, in order.
-bookPages :: Array Route
-bookPages = [ Cover ] <> (ZooPage <<< _.creature.species <$> exhibits) <> [ MuseumInvite ]
-
 handleAction :: forall output m. MonadAff m => Action -> H.HalogenM State Action Slots output m Unit
 handleAction = case _ of
   Initialize -> do
-    target <- H.liftEffect (toEventTarget <$> window)
-    void $ H.subscribe $ eventListener hashchange target (const (Just LocationChanged))
+    windowTarget <- H.liftEffect (toEventTarget <$> window)
+    void $ H.subscribe $ eventListener hashchange windowTarget (const (Just LocationChanged))
+    void $ H.subscribe $ eventListener keydown windowTarget (map KeyPressed <<< KeyboardEvent.fromEvent)
     handleAction LocationChanged
   LocationChanged -> do
     before <- H.gets _.route
     address <- H.liftEffect (window >>= location >>= hash)
-    let route = parseRoute address
-    H.modify_ _ { route = route, openedHere = isPlayback route && beneath route == before }
-    -- Opening or closing a playback leaves the page where it was.
-    when (beneath route /= beneath before) (H.liftEffect (window >>= scroll 0 0))
-    -- Closing a playback hands focus back to the link that opened it.
-    when (isPlayback before && not (isPlayback route)) do
-      H.liftAff (delay (Milliseconds 60.0))
-      H.liftEffect (focusById (openerOf before))
-  Navigated route ->
-    H.liftEffect (window >>= location >>= setHash (printRoute route))
-  PlaybackClosed -> do
-    { route, openedHere } <- H.get
-    if openedHere then H.liftEffect (window >>= history >>= back)
-    else do
-      H.liftEffect (window >>= history >>= replaceState (unsafeToForeign unit) (DocumentTitle "") (URL (printRoute (beneath route))))
-      handleAction LocationChanged
+    let
+      route = parseRoute address
+      canonical = printRoute route
+    -- An old or malformed link is replaced by the route it now means,
+    -- without adding a step to the browser's history.
+    when (canonical /= address) do
+      H.liftEffect (window >>= history >>= replaceState (unsafeToForeign unit) (DocumentTitle "") (URL canonical))
+    H.modify_ _ { route = route }
+    H.liftEffect (window >>= document >>= setTitle (titleOf route))
+    when (route /= before) (H.liftEffect (window >>= scroll 0 0))
+  -- ← and → move between creatures on Story and Anatomy. On Watch they
+  -- step the reel instead (`Zoo.Playback` listens for them there).
+  KeyPressed event -> do
+    route <- H.gets _.route
+    for_ (creatureStep route (KeyboardEvent.key event)) \destination ->
+      unless (modified event || typing event) do
+        H.liftEffect (preventDefault (KeyboardEvent.toEvent event))
+        H.liftEffect (window >>= location >>= setHash (printRoute destination))
+  where
+  modified event = KeyboardEvent.metaKey event || KeyboardEvent.ctrlKey event || KeyboardEvent.altKey event || KeyboardEvent.shiftKey event
+
+  typing event =
+    let
+      into = target (KeyboardEvent.toEvent event)
+    in
+      maybe false (const true) (into >>= HTMLInputElement.fromEventTarget)
+        || maybe false (const true) (into >>= HTMLTextAreaElement.fromEventTarget)
+
+-- | Where ← or → goes from a page, if anywhere.
+creatureStep :: Route -> String -> Maybe Route
+creatureStep route key = case route of
+  CreatureView species view | view == Story || view == Anatomy -> do
+    let { previous, next } = neighbours species
+    neighbour <- case key of
+      "ArrowLeft" -> previous
+      "ArrowRight" -> next
+      _ -> Nothing
+    pure (CreatureView neighbour.creature.species view)
+  _ -> Nothing
+
+titleOf :: Route -> String
+titleOf = case _ of
+  Cover -> "The Morphism Zoo"
+  AnatomyRoom -> "The Anatomy Room · The Morphism Zoo"
+  CreatureView species view ->
+    maybe "" _.creature.scheme (exhibitOf species) <> " · " <> viewName view <> " · The Morphism Zoo"
+  where
+  viewName = case _ of
+    Story -> "Story"
+    Watch _ -> "Watch"
+    Anatomy -> "Anatomy"
 
 render :: forall m. MonadAff m => State -> H.ComponentHTML Action Slots m
-render state = HH.div_ [ page (beneath state.route), playbackOf state.route ]
+render { route } = case route of
+  Cover ->
+    HH.div [ HP.class_ (HH.ClassName "zoo-book") ]
+      [ HH.div [ HP.class_ (HH.ClassName "page-frame") ] [ cover ] ]
+  AnatomyRoom ->
+    HH.div [ HP.class_ (HH.ClassName "zoo-book math-mode") ]
+      [ topBar InAnatomyRoom, Anatomy.page ]
+  CreatureView species view -> case exhibitOf species of
+    Nothing -> HH.text ""
+    Just exhibit -> case view of
+      Story ->
+        HH.div [ HP.class_ (HH.ClassName "zoo-book view--story") ]
+          [ topBar (AtCreature species view)
+          , HH.div [ HP.class_ (HH.ClassName "page-frame") ] [ Zoo.page exhibit ]
+          ]
+      Anatomy ->
+        HH.div [ HP.class_ (HH.ClassName "zoo-book math-mode view--anatomy") ]
+          [ topBar (AtCreature species view), Museum.page exhibits exhibit ]
+      Watch reel ->
+        HH.div [ HP.class_ (HH.ClassName "zoo-book view--watch") ]
+          [ topBar (AtCreature species view), watch exhibit reel ]
 
--- | A playback, open over its page.
-playbackOf :: forall m. MonadAff m => Route -> H.ComponentHTML Action Slots m
-playbackOf route = case route of
-  ZooPlayback species -> fromMaybe (HH.text "") do
-    exhibit <- exhibitOf species
-    pure $ open
-      { container: "playback-zoo-" <> exhibit.creature.scheme
-      , title: exhibit.creature.title
-      , colour: exhibit.creature.colour
-      , style: exhibit.style
-      , frames: exhibit.trace
-      , lines: spoken exhibit
-      , look: PictureBook
-      }
-  MuseumPlayback species PlateReel -> fromMaybe (HH.text "") do
-    exhibit <- exhibitOf species
-    pure $ open
-      { container: "playback-museum-" <> exhibit.creature.scheme
+-- | The Watch view: the reel, stepped through, and under it the creature's
+-- | other reels (its plate, and the Museum's law transformations).
+watch :: forall m. MonadAff m => Exhibit -> Reel -> H.ComponentHTML Action Slots m
+watch exhibit reel =
+  HH.main [ HP.class_ (HH.ClassName "watch-page") ]
+    [ fromMaybe unknownReel playing
+    , HH.nav [ HP.class_ (HH.ClassName "watch-reels") ]
+        [ HH.h3 [ HP.class_ (HH.ClassName "watch-reels-title") ] [ HH.text "Reels" ]
+        , HH.ul_ (reelLink <$> reels)
+        ]
+    ]
+  where
+  species = exhibit.creature.species
+  morphs = transformationsFor species
+
+  reels =
+    [ { reel: PlateReel, words: "The run of " <> exhibit.creature.scheme, caption: exhibit.museum.plateCaption } ]
+      <> (morphs <#> \one -> { reel: MorphReel one.name, words: one.title, caption: one.caption })
+
+  reelLink entry =
+    HH.li_
+      [ HH.a
+          ( [ HP.class_ (HH.ClassName ("watch-reel" <> if entry.reel == reel then " watch-reel--current" else ""))
+            , HP.href (printRoute (CreatureView species (Watch entry.reel)))
+            ]
+              <> (if entry.reel == reel then [ HP.attr (HH.AttrName "aria-current") "true" ] else [])
+          )
+          [ HH.text entry.words ]
+      , HH.text " "
+      , HH.span [ HP.class_ (HH.ClassName "watch-reel-caption") ] [ HH.text entry.caption ]
+      ]
+
+  playing = case reel of
+    PlateReel -> Just $ open
+      { container: "stage-" <> exhibit.creature.scheme
       , title: exhibit.creature.museumTitle
       , colour: exhibit.creature.colour
       , style: exhibit.style
       , frames: exhibit.trace
-      , lines: spoken exhibit
-      , look: Playback.Museum
+      , lines: spoken
       }
-  MuseumPlayback species (MorphReel name) -> fromMaybe (HH.text "") do
-    one <- Array.find (\candidate -> candidate.name == name) (transformationsFor species)
-    pure $ open
-      { container: "playback-morph-" <> name
-      , title: one.title
-      , colour: one.colour
-      , style: one.style
-      , frames: one.frames
-      , lines: Just <$> one.lines
-      , look: Playback.Museum
-      }
-  _ -> HH.text ""
-  where
-  open input = HH.slot playbackSlot (printRoute route) Playback.component input (const PlaybackClosed)
+    MorphReel name -> do
+      one <- Array.find (\candidate -> candidate.name == name) morphs
+      pure $ open
+        { container: "stage-morph-" <> name
+        , title: one.title
+        , colour: one.colour
+        , style: one.style
+        , frames: one.frames
+        , lines: Just <$> one.lines
+        }
+
+  open input = HH.slot_ playbackSlot (printRoute (CreatureView species (Watch reel))) Playback.component input
+
+  unknownReel = HH.p [ HP.class_ (HH.ClassName "watch-unknown") ] [ HH.text "There is no reel by that name. Choose one below." ]
 
   -- What the Zoo says about a frame, where a panel shows it.
-  spoken exhibit = exhibit.trace <#> \frame ->
+  spoken = exhibit.trace <#> \frame ->
     _.speech <$> Array.find (\panel -> panel.frame.step == frame.step) exhibit.zoo.panels
-
-isPlayback :: Route -> Boolean
-isPlayback route = beneath route /= route
-
--- | The id of the link that opens a playback.
-openerOf :: Route -> String
-openerOf = case _ of
-  ZooPlayback species -> maybe "" (\exhibit -> "watch-zoo-" <> exhibit.creature.scheme) (exhibitOf species)
-  MuseumPlayback species PlateReel -> maybe "" (\exhibit -> "watch-museum-" <> exhibit.creature.scheme) (exhibitOf species)
-  MuseumPlayback _ (MorphReel name) -> "watch-morph-" <> name
-  _ -> ""
-
-focusById :: String -> Effect Unit
-focusById id = do
-  found <- window >>= document >>= (getElementById id <<< HTMLDocument.toNonElementParentNode)
-  for_ (found >>= HTMLElement.fromElement) HTMLElement.focus
-
-page :: forall m. MonadAff m => Route -> H.ComponentHTML Action Slots m
-page route = case route of
-  AnatomyRoom ->
-    HH.div [ HP.class_ (HH.ClassName "zoo-book math-mode") ]
-      [ Anatomy.page { toMuseum: Navigated <<< MuseumPage, toZoo: Navigated <<< ZooPage, toAnatomy: Navigated AnatomyRoom } exhibits ]
-  MuseumPage species -> case exhibitOf species of
-    Just exhibit ->
-      HH.div [ HP.class_ (HH.ClassName "zoo-book math-mode") ]
-        [ Museum.page { toMuseum: Navigated <<< MuseumPage, toZoo: Navigated <<< ZooPage, toAnatomy: Navigated AnatomyRoom } exhibits exhibit ]
-    Nothing -> book Cover
-  other -> book other
-
-book :: forall m. MonadAff m => Route -> H.ComponentHTML Action Slots m
-book route =
-  HH.div [ HP.class_ (HH.ClassName "zoo-book") ]
-    [ HH.div [ HP.class_ (HH.ClassName "book-viewport") ]
-        ( peekAt "peek-left" (position - 1)
-            <> [ HH.div [ HP.class_ (HH.ClassName "page-current") ] [ current route ] ]
-            <> peekAt "peek-right" (position + 1)
-        )
-    ]
-  where
-  position = case Array.elemIndex route bookPages of
-    Just index -> index
-    Nothing -> 0
-
-  peekAt side index = case Array.index bookPages index of
-    Just neighbour ->
-      [ HH.div
-          [ HP.class_ (HH.ClassName ("page-peek " <> side))
-          , HE.onClick \_ -> Navigated neighbour
-          ]
-          [ peekOf neighbour ]
-      ]
-    Nothing -> []
-
-current :: forall m. MonadAff m => Route -> H.ComponentHTML Action Slots m
-current = case _ of
-  ZooPage species -> case exhibitOf species of
-    Just exhibit -> Zoo.page (Navigated (MuseumPage species)) exhibit
-    Nothing -> cover
-  MuseumInvite -> museumInvite
-  _ -> cover
-
-peekOf :: forall w. Route -> HH.HTML w Action
-peekOf = case _ of
-  ZooPage species -> case exhibitOf species of
-    Just exhibit -> Zoo.peek exhibit
-    Nothing -> coverPeek
-  MuseumInvite -> museumInvite
-  _ -> coverPeek
 
 -- | The cover: the mirror of folds and unfolds, drawn by HATS from the law
 -- | registry (`Zoo.Cover`).
+-- | The Museum's invitation, which used to be a page of its own at the end
+-- | of the book, is folded in here, with the way into the anatomy room.
 cover :: forall m. MonadAff m => H.ComponentHTML Action Slots m
-cover = coverWith (HH.slot_ drawingSlot "cover" HatsView.component { container: "cover-drawing", drawing: Cover.cover })
-
--- | The cover at the edge of the book: its words, not its drawing.
-coverPeek :: forall w. HH.HTML w Action
-coverPeek = coverWith (HH.text "")
-
-coverWith :: forall w. HH.HTML w Action -> HH.HTML w Action
-coverWith drawing =
+cover =
   HH.div [ HP.class_ (HH.ClassName "book-page cover-page") ]
     [ HH.div [ HP.class_ (HH.ClassName "cover-content") ]
         [ HH.h1 [ HP.class_ (HH.ClassName "cover-title") ] [ HH.text "The Morphism Zoo" ]
@@ -224,7 +218,7 @@ coverWith drawing =
             , HH.span [ HP.class_ (HH.ClassName "cover-side cover-side--axis") ] [ HH.text "refolds" ]
             , HH.span [ HP.class_ (HH.ClassName "cover-side cover-side--unfold") ] [ HH.text "unfolds" ]
             ]
-        , HH.div [ HP.class_ (HH.ClassName "cover-dag") ] [ drawing ]
+        , HH.div [ HP.class_ (HH.ClassName "cover-dag") ] [ HH.slot_ drawingSlot "cover" HatsView.component { container: "cover-drawing", drawing: Cover.cover } ]
         , HH.p [ HP.class_ (HH.ClassName "cover-legend") ]
             [ HH.text "An arrow runs from a creature to one that can do everything it can, and more. A dashed arc joins a fold to its dual: each has a tested law that rebuilds its input unchanged, and the two laws are mirror images of each other, "
             , HH.code_ [ HH.text "embed" ]
@@ -238,41 +232,19 @@ coverWith drawing =
             , HH.p_
                 [ HH.text "Not yet open. matryoshka also ships chrono and codyna, prepro and postpro, and the elgot variants. They will live here when the eleven above have earned their keep." ]
             ]
-        , HH.p [ HP.class_ (HH.ClassName "cover-museum-link") ]
-            [ HH.span
-                [ HP.class_ (HH.ClassName "museum-link-text")
-                , HE.onClick \_ -> Navigated MuseumInvite
+        , HH.section [ HP.class_ (HH.ClassName "cover-museum") ]
+            [ HH.p [ HP.class_ (HH.ClassName "museum-invite-question") ]
+                [ HH.text "Would you like to see what they look like on the inside?" ]
+            , HH.h2 [ HP.class_ (HH.ClassName "cover-museum-title") ] [ HH.text "The Anatomical Museum" ]
+            , HH.p [ HP.class_ (HH.ClassName "museum-invite-subtitle") ]
+                [ HH.text "Type signatures, substitutions & the algebra beneath" ]
+            , HH.a [ HP.class_ (HH.ClassName "cover-anatomy-room"), HP.href (printRoute AnatomyRoom) ]
+                [ HH.text "Enter the anatomy room →" ]
+            , HH.p [ HP.class_ (HH.ClassName "cover-museum-note") ]
+                [ HH.text "where every generalised fold is one machine with a distributive law. Or start with "
+                , HH.a [ HP.class_ (HH.ClassName "museum-link-text"), HP.href (printRoute (CreatureView Cata Anatomy)) ] [ HH.text "the anatomy of cata" ]
+                , HH.text "."
                 ]
-                [ HH.text "visit the Anatomical Museum" ]
-            , HH.span [ HP.class_ (HH.ClassName "cover-link-sep") ] [ HH.text " or " ]
-            , HH.span
-                [ HP.class_ (HH.ClassName "museum-link-text")
-                , HE.onClick \_ -> Navigated AnatomyRoom
-                ]
-                [ HH.text "its anatomy room" ]
             ]
-        ]
-    ]
-
-museumInvite :: forall w. HH.HTML w Action
-museumInvite =
-  HH.div [ HP.class_ (HH.ClassName "book-page museum-invite-page") ]
-    [ HH.div [ HP.class_ (HH.ClassName "museum-invite-content") ]
-        [ HH.p [ HP.class_ (HH.ClassName "museum-invite-prelude") ] [ HH.text "Now you’ve met the creatures of" ]
-        , HH.h2 [ HP.class_ (HH.ClassName "museum-invite-zoo-name") ] [ HH.text "The Morphism Zoo" ]
-        , HH.div [ HP.class_ (HH.ClassName "museum-invite-divider") ] []
-        , HH.p [ HP.class_ (HH.ClassName "museum-invite-question") ]
-            [ HH.text "Would you like to see what they look like on the inside?" ]
-        , HH.h1 [ HP.class_ (HH.ClassName "museum-invite-title") ] [ HH.text "The Anatomical Museum" ]
-        , HH.p [ HP.class_ (HH.ClassName "museum-invite-subtitle") ]
-            [ HH.text "Type signatures, substitutions & the algebra beneath" ]
-        , HH.div [ HP.class_ (HH.ClassName "museum-invite-enter") ]
-            ( Array.take 1 exhibits <#> \exhibit ->
-                HH.button
-                  [ HP.class_ (HH.ClassName "math-button museum-enter-button")
-                  , HE.onClick \_ -> Navigated (MuseumPage exhibit.creature.species)
-                  ]
-                  [ HH.text "Enter the Museum" ]
-            )
         ]
     ]
