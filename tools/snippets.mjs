@@ -59,7 +59,14 @@ const declarations = (lines) => {
     if (signature) {
       let type = signature[2];
       while (i + 1 < lines.length && /^\s+\S/.test(lines[i + 1])) type += " " + lines[++i].trim();
-      found.push({ name: signature[1], signature: type.replace(/\s+/g, " ").trim(), documentation: documentation.join(" ").trim() });
+      const name = signature[1];
+      let body = "";
+      for (let j = i + 1; j < lines.length; j++) {
+        const definition = lines[j].match(new RegExp("^" + name + "\\s*=\\s*(.*)$"));
+        if (definition) { body = definition[1].trim(); break; }
+        if (/^[a-z]/.test(lines[j]) && !lines[j].startsWith(name)) break;
+      }
+      found.push({ name, signature: type.replace(/\s+/g, " ").trim(), documentation: documentation.join(" ").trim(), body });
     }
     if (!/^\s/.test(line)) documentation = [];
   }
@@ -97,7 +104,7 @@ const names = [...snippets.keys()].sort();
 const field = (name) => {
   const { file, code, declarations: found } = snippets.get(name);
   const declared = found.map((d) =>
-    `{ name: ${literal(d.name)}, signature: ${literal(d.signature)}, documentation: ${literal(d.documentation)} }`);
+    `{ name: ${literal(d.name)}, signature: ${literal(d.signature)}, documentation: ${literal(d.documentation)}, body: ${literal(d.body)} }`);
   return [
     `  , ${camel(name)}:`,
     `      { name: ${literal(name)}`,
@@ -120,7 +127,7 @@ module Zoo.Generated.Snippets
   , snippets
   ) where
 
-type Declaration = { name :: String, signature :: String, documentation :: String }
+type Declaration = { name :: String, signature :: String, documentation :: String, body :: String }
 
 type Snippet =
   { name :: String

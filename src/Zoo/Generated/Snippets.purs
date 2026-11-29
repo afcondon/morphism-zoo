@@ -7,7 +7,7 @@ module Zoo.Generated.Snippets
   , snippets
   ) where
 
-type Declaration = { name :: String, signature :: String, documentation :: String }
+type Declaration = { name :: String, signature :: String, documentation :: String, body :: String }
 
 type Snippet =
   { name :: String
@@ -17,10 +17,33 @@ type Snippet =
   }
 
 snippets ::
-  { cataAlgebra :: Snippet
+  { anaCoalgebra :: Snippet
+  , anaDerivation :: Snippet
+  , anaRun :: Snippet
+  , apoCoalgebra :: Snippet
+  , apoDerivation :: Snippet
+  , apoRun :: Snippet
+  , cataAlgebra :: Snippet
   , cataDerivation :: Snippet
   , cataExample :: Snippet
   , cataRun :: Snippet
+  , dynaAlgebra :: Snippet
+  , dynaCoalgebra :: Snippet
+  , dynaDerivation :: Snippet
+  , dynaRun :: Snippet
+  , futuCoalgebra :: Snippet
+  , futuDerivation :: Snippet
+  , futuRun :: Snippet
+  , gapoCoalgebras :: Snippet
+  , gapoDerivation :: Snippet
+  , gapoRun :: Snippet
+  , histoAlgebra :: Snippet
+  , histoDerivation :: Snippet
+  , histoRun :: Snippet
+  , hyloAlgebra :: Snippet
+  , hyloCoalgebra :: Snippet
+  , hyloDerivation :: Snippet
+  , hyloRun :: Snippet
   , lawAnaIsApo :: Snippet
   , lawAnaIsFutu :: Snippet
   , lawAnaIsGana :: Snippet
@@ -46,185 +69,453 @@ snippets ::
   , lawZygoIsGcata :: Snippet
   , lawZygoIsMutu :: Snippet
   , lawZygoReflects :: Snippet
+  , mutuAlgebras :: Snippet
+  , mutuDerivation :: Snippet
+  , mutuRun :: Snippet
+  , paraAlgebra :: Snippet
+  , paraDerivation :: Snippet
+  , paraRun :: Snippet
+  , zygoAlgebra :: Snippet
+  , zygoDerivation :: Snippet
+  , zygoExample :: Snippet
+  , zygoRun :: Snippet
   }
 snippets =
-  { cataAlgebra:
+  { anaCoalgebra:
+      { name: "ana-coalgebra"
+      , source: "src/Zoo/Creature/Ana.purs"
+      , code: "-- | One layer from one seed: a cell, and the seed of the rest.\ncountdown :: Coalgebra (ListF Int) Int\ncountdown remaining\n  | remaining <= 0 = Nil\n  | otherwise = Cons remaining (remaining - 1)"
+      , declarations: [ { name: "countdown", signature: "Coalgebra (ListF Int) Int", documentation: "One layer from one seed: a cell, and the seed of the rest.", body: "" } ]
+      }
+  , anaDerivation:
+      { name: "ana-derivation"
+      , source: "src/Zoo/Creature/Ana.purs"
+      , code: "-- | matryoshka's signature: any corecursive structure `t` with base functor\n-- | `f`, and a coalgebra that grows one layer of `f` from a seed `a`.\nstepTheScheme :: forall t f a. Corecursive t f => Coalgebra f a -> a -> t\nstepTheScheme = ana\n\n-- | Expand the synonym: a `Coalgebra f a` is a function `a -> f a`.\nstepExpandTheCoalgebra :: forall t f a. Corecursive t f => (a -> f a) -> a -> t\nstepExpandTheCoalgebra = stepTheScheme\n\n-- | Choose the structure: `t` is `Mu (ListF Int)`, a finite list of numbers.\nstepChooseTheList :: forall f a. Corecursive (Mu (ListF Int)) f => (a -> f a) -> a -> Mu (ListF Int)\nstepChooseTheList = stepExpandTheCoalgebra\n\n-- | The fundep `t -> f` fixes `f` to `ListF Int`; the constraint is discharged.\nstepTheFunctorFollows :: forall a. (a -> ListF Int a) -> a -> Mu (ListF Int)\nstepTheFunctorFollows = stepChooseTheList\n\n-- | Choose the seed: a number to count down from, so `a` is `Int`.\nstepChooseTheSeed :: (Int -> ListF Int Int) -> Int -> Mu (ListF Int)\nstepChooseTheSeed = stepTheFunctorFollows\n\n-- | Give it the coalgebra: from a number, a list.\nstepApplyTheCoalgebra :: Int -> Mu (ListF Int)\nstepApplyTheCoalgebra = stepChooseTheSeed countdown"
+      , declarations: [ { name: "stepTheScheme", signature: "forall t f a. Corecursive t f => Coalgebra f a -> a -> t", documentation: "matryoshka's signature: any corecursive structure `t` with base functor `f`, and a coalgebra that grows one layer of `f` from a seed `a`.", body: "ana" }
+          , { name: "stepExpandTheCoalgebra", signature: "forall t f a. Corecursive t f => (a -> f a) -> a -> t", documentation: "Expand the synonym: a `Coalgebra f a` is a function `a -> f a`.", body: "stepTheScheme" }
+          , { name: "stepChooseTheList", signature: "forall f a. Corecursive (Mu (ListF Int)) f => (a -> f a) -> a -> Mu (ListF Int)", documentation: "Choose the structure: `t` is `Mu (ListF Int)`, a finite list of numbers.", body: "stepExpandTheCoalgebra" }
+          , { name: "stepTheFunctorFollows", signature: "forall a. (a -> ListF Int a) -> a -> Mu (ListF Int)", documentation: "The fundep `t -> f` fixes `f` to `ListF Int`; the constraint is discharged.", body: "stepChooseTheList" }
+          , { name: "stepChooseTheSeed", signature: "(Int -> ListF Int Int) -> Int -> Mu (ListF Int)", documentation: "Choose the seed: a number to count down from, so `a` is `Int`.", body: "stepTheFunctorFollows" }
+          , { name: "stepApplyTheCoalgebra", signature: "Int -> Mu (ListF Int)", documentation: "Give it the coalgebra: from a number, a list.", body: "stepChooseTheSeed countdown" } ]
+      }
+  , anaRun:
+      { name: "ana-run"
+      , source: "src/Zoo/Creature/Ana.purs"
+      , code: "counted :: Array Int\ncounted = toArray (ana countdown seed :: List Int)"
+      , declarations: [ { name: "counted", signature: "Array Int", documentation: "", body: "toArray (ana countdown seed :: List Int)" } ]
+      }
+  , apoCoalgebra:
+      { name: "apo-coalgebra"
+      , source: "src/Zoo/Creature/Apo.purs"
+      , code: "-- | The seed is what is left of the sorted list. `Right` carries on\n-- | unfolding; `Left` hands over a list that is already finished.\ninsert :: Int -> GCoalgebra (Either (List Int)) (ListF Int) (List Int)\ninsert element remaining = case project remaining of\n  Nil -> Cons element (Left (embed Nil))\n  Cons first rest\n    | element <= first -> Cons element (Left remaining)\n    | otherwise -> Cons first (Right rest)"
+      , declarations: [ { name: "insert", signature: "Int -> GCoalgebra (Either (List Int)) (ListF Int) (List Int)", documentation: "The seed is what is left of the sorted list. `Right` carries on unfolding; `Left` hands over a list that is already finished.", body: "" } ]
+      }
+  , apoDerivation:
+      { name: "apo-derivation"
+      , source: "src/Zoo/Creature/Apo.purs"
+      , code: "-- | matryoshka's signature: a coalgebra whose holes are `Either t a`: a\n-- | finished `t` to hand over, or a seed `a` to go on with.\nstepTheScheme :: forall t f a. Corecursive t f => GCoalgebra (Either t) f a -> a -> t\nstepTheScheme = apo\n\n-- | Expand the synonym: `GCoalgebra n f a` is `a -> f (n a)`.\nstepExpandTheCoalgebra :: forall t f a. Corecursive t f => (a -> f (Either t a)) -> a -> t\nstepExpandTheCoalgebra = stepTheScheme\n\n-- | Choose the structure: `t` is `Mu (ListF Int)`, and it appears in the\n-- | coalgebra too, as the finished rest.\nstepChooseTheList :: forall f a. Corecursive (Mu (ListF Int)) f => (a -> f (Either (Mu (ListF Int)) a)) -> a -> Mu (ListF Int)\nstepChooseTheList = stepExpandTheCoalgebra\n\n-- | The fundep `t -> f` fixes `f` to `ListF Int`; the constraint is discharged.\nstepTheFunctorFollows :: forall a. (a -> ListF Int (Either (Mu (ListF Int)) a)) -> a -> Mu (ListF Int)\nstepTheFunctorFollows = stepChooseTheList\n\n-- | Choose the seed: what is left of the sorted list, so `a` is the list type too.\nstepChooseTheSeed :: (Mu (ListF Int) -> ListF Int (Either (Mu (ListF Int)) (Mu (ListF Int)))) -> Mu (ListF Int) -> Mu (ListF Int)\nstepChooseTheSeed = stepTheFunctorFollows\n\n-- | Give it the coalgebra for 5: from a sorted list, a sorted list with 5 in it.\nstepApplyTheCoalgebra :: Mu (ListF Int) -> Mu (ListF Int)\nstepApplyTheCoalgebra = stepChooseTheSeed (insert newcomer)"
+      , declarations: [ { name: "stepTheScheme", signature: "forall t f a. Corecursive t f => GCoalgebra (Either t) f a -> a -> t", documentation: "matryoshka's signature: a coalgebra whose holes are `Either t a`: a finished `t` to hand over, or a seed `a` to go on with.", body: "apo" }
+          , { name: "stepExpandTheCoalgebra", signature: "forall t f a. Corecursive t f => (a -> f (Either t a)) -> a -> t", documentation: "Expand the synonym: `GCoalgebra n f a` is `a -> f (n a)`.", body: "stepTheScheme" }
+          , { name: "stepChooseTheList", signature: "forall f a. Corecursive (Mu (ListF Int)) f => (a -> f (Either (Mu (ListF Int)) a)) -> a -> Mu (ListF Int)", documentation: "Choose the structure: `t` is `Mu (ListF Int)`, and it appears in the coalgebra too, as the finished rest.", body: "stepExpandTheCoalgebra" }
+          , { name: "stepTheFunctorFollows", signature: "forall a. (a -> ListF Int (Either (Mu (ListF Int)) a)) -> a -> Mu (ListF Int)", documentation: "The fundep `t -> f` fixes `f` to `ListF Int`; the constraint is discharged.", body: "stepChooseTheList" }
+          , { name: "stepChooseTheSeed", signature: "(Mu (ListF Int) -> ListF Int (Either (Mu (ListF Int)) (Mu (ListF Int)))) -> Mu (ListF Int) -> Mu (ListF Int)", documentation: "Choose the seed: what is left of the sorted list, so `a` is the list type too.", body: "stepTheFunctorFollows" }
+          , { name: "stepApplyTheCoalgebra", signature: "Mu (ListF Int) -> Mu (ListF Int)", documentation: "Give it the coalgebra for 5: from a sorted list, a sorted list with 5 in it.", body: "stepChooseTheSeed (insert newcomer)" } ]
+      }
+  , apoRun:
+      { name: "apo-run"
+      , source: "src/Zoo/Creature/Apo.purs"
+      , code: "inserted :: Array Int\ninserted = toArray (apo (insert newcomer) sorted)"
+      , declarations: [ { name: "inserted", signature: "Array Int", documentation: "", body: "toArray (apo (insert newcomer) sorted)" } ]
+      }
+  , cataAlgebra:
       { name: "cata-algebra"
       , source: "src/Zoo/Creature/Cata.purs"
       , code: "-- | One layer at a time: the children arrive already evaluated.\nevaluate :: Algebra ExpressionF Int\nevaluate = case _ of\n  Literal number -> number\n  Add left right -> left + right\n  Multiply left right -> left * right\n  Subtract left right -> left - right"
-      , declarations: [ { name: "evaluate", signature: "Algebra ExpressionF Int", documentation: "One layer at a time: the children arrive already evaluated." } ]
+      , declarations: [ { name: "evaluate", signature: "Algebra ExpressionF Int", documentation: "One layer at a time: the children arrive already evaluated.", body: "case _ of" } ]
       }
   , cataDerivation:
       { name: "cata-derivation"
       , source: "src/Zoo/Creature/Cata.purs"
       , code: "-- | matryoshka's signature. Any recursive structure `t` whose base functor\n-- | is `f`, and an algebra that folds one layer of `f` into an `a`.\nstepTheScheme :: forall t f a. Recursive t f => Algebra f a -> t -> a\nstepTheScheme = cata\n\n-- | Expand the synonym: an `Algebra f a` is just a function `f a -> a`.\nstepExpandTheAlgebra :: forall t f a. Recursive t f => (f a -> a) -> t -> a\nstepExpandTheAlgebra = stepTheScheme\n\n-- | Choose the structure: `t` is `Mu ExpressionF`, the least fixed point of\n-- | one layer of expression, i.e. a finite expression tree.\nstepChooseTheTree :: forall f a. Recursive (Mu ExpressionF) f => (f a -> a) -> Mu ExpressionF -> a\nstepChooseTheTree = stepExpandTheAlgebra\n\n-- | The class's functional dependency, `t -> f`, says the structure decides\n-- | its functor: the instance `Recursive (Mu f) f` fixes `f` to `ExpressionF`,\n-- | and the constraint is discharged.\nstepTheFunctorFollows :: forall a. (ExpressionF a -> a) -> Mu ExpressionF -> a\nstepTheFunctorFollows = stepChooseTheTree\n\n-- | Choose the carrier: we fold to numbers, so `a` is `Int`.\nstepChooseTheCarrier :: (ExpressionF Int -> Int) -> Mu ExpressionF -> Int\nstepChooseTheCarrier = stepTheFunctorFollows\n\n-- | Give it the algebra. What is left is a function from trees to numbers.\nstepApplyTheAlgebra :: Mu ExpressionF -> Int\nstepApplyTheAlgebra = stepChooseTheCarrier evaluate"
-      , declarations: [ { name: "stepTheScheme", signature: "forall t f a. Recursive t f => Algebra f a -> t -> a", documentation: "matryoshka's signature. Any recursive structure `t` whose base functor is `f`, and an algebra that folds one layer of `f` into an `a`." }
-          , { name: "stepExpandTheAlgebra", signature: "forall t f a. Recursive t f => (f a -> a) -> t -> a", documentation: "Expand the synonym: an `Algebra f a` is just a function `f a -> a`." }
-          , { name: "stepChooseTheTree", signature: "forall f a. Recursive (Mu ExpressionF) f => (f a -> a) -> Mu ExpressionF -> a", documentation: "Choose the structure: `t` is `Mu ExpressionF`, the least fixed point of one layer of expression, i.e. a finite expression tree." }
-          , { name: "stepTheFunctorFollows", signature: "forall a. (ExpressionF a -> a) -> Mu ExpressionF -> a", documentation: "The class's functional dependency, `t -> f`, says the structure decides its functor: the instance `Recursive (Mu f) f` fixes `f` to `ExpressionF`, and the constraint is discharged." }
-          , { name: "stepChooseTheCarrier", signature: "(ExpressionF Int -> Int) -> Mu ExpressionF -> Int", documentation: "Choose the carrier: we fold to numbers, so `a` is `Int`." }
-          , { name: "stepApplyTheAlgebra", signature: "Mu ExpressionF -> Int", documentation: "Give it the algebra. What is left is a function from trees to numbers." } ]
+      , declarations: [ { name: "stepTheScheme", signature: "forall t f a. Recursive t f => Algebra f a -> t -> a", documentation: "matryoshka's signature. Any recursive structure `t` whose base functor is `f`, and an algebra that folds one layer of `f` into an `a`.", body: "cata" }
+          , { name: "stepExpandTheAlgebra", signature: "forall t f a. Recursive t f => (f a -> a) -> t -> a", documentation: "Expand the synonym: an `Algebra f a` is just a function `f a -> a`.", body: "stepTheScheme" }
+          , { name: "stepChooseTheTree", signature: "forall f a. Recursive (Mu ExpressionF) f => (f a -> a) -> Mu ExpressionF -> a", documentation: "Choose the structure: `t` is `Mu ExpressionF`, the least fixed point of one layer of expression, i.e. a finite expression tree.", body: "stepExpandTheAlgebra" }
+          , { name: "stepTheFunctorFollows", signature: "forall a. (ExpressionF a -> a) -> Mu ExpressionF -> a", documentation: "The class's functional dependency, `t -> f`, says the structure decides its functor: the instance `Recursive (Mu f) f` fixes `f` to `ExpressionF`, and the constraint is discharged.", body: "stepChooseTheTree" }
+          , { name: "stepChooseTheCarrier", signature: "(ExpressionF Int -> Int) -> Mu ExpressionF -> Int", documentation: "Choose the carrier: we fold to numbers, so `a` is `Int`.", body: "stepTheFunctorFollows" }
+          , { name: "stepApplyTheAlgebra", signature: "Mu ExpressionF -> Int", documentation: "Give it the algebra. What is left is a function from trees to numbers.", body: "stepChooseTheCarrier evaluate" } ]
       }
   , cataExample:
       { name: "cata-example"
       , source: "src/Zoo/Creature/Cata.purs"
-      , code: "-- | The expression (2 × 3) + (10 − 2), built one layer at a time.\nexpression :: Expression\nexpression = add (multiply (literal 2) (literal 3)) (subtract (literal 10) (literal 2))"
-      , declarations: [ { name: "expression", signature: "Expression", documentation: "The expression (2 × 3) + (10 − 2), built one layer at a time." } ]
+      , code: "-- | The expression (2 × 3) + (10 − 2), built one layer at a time.\nexpression :: Expression\nexpression =\n  add\n    (multiply (literal 2) (literal 3))\n    (subtract (literal 10) (literal 2))"
+      , declarations: [ { name: "expression", signature: "Expression", documentation: "The expression (2 × 3) + (10 − 2), built one layer at a time.", body: "" } ]
       }
   , cataRun:
       { name: "cata-run"
       , source: "src/Zoo/Creature/Cata.purs"
       , code: "evaluated :: Int\nevaluated = cata evaluate expression"
-      , declarations: [ { name: "evaluated", signature: "Int", documentation: "" } ]
+      , declarations: [ { name: "evaluated", signature: "Int", documentation: "", body: "cata evaluate expression" } ]
+      }
+  , dynaAlgebra:
+      { name: "dyna-algebra"
+      , source: "src/Zoo/Creature/Dyna.purs"
+      , code: "-- | Ways to make this amount from the first k + 1 coins: the ways without\n-- | coin k, plus the ways to make what is left after using coin k once,\n-- | read back from memory.\ncountWays :: GAlgebra (Cofree NaturalF) NaturalF Ways\ncountWays = case _ of\n  Zero -> { amount: 0, ways: map (const 1) coins }\n  Successor memory ->\n    let\n      amount = (head memory).amount + 1\n      withCoin index coin = case recall (coin - 1) memory of\n        Just earlier -> fromMaybe 0 (Array.index earlier.ways index)\n        Nothing -> 0\n      ways = Array.foldl\n        (\\counted { index, coin } -> Array.snoc counted (fromMaybe 0 (Array.last counted) + withCoin index coin))\n        []\n        (Array.mapWithIndex (\\index coin -> { index, coin }) coins)\n    in\n      { amount, ways }\n\n-- | The solution `steps` amounts further down the memory, if there is one.\nrecall :: Int -> Cofree NaturalF Ways -> Maybe Ways\nrecall steps memory\n  | steps <= 0 = Just (head memory)\n  | otherwise = case tail memory of\n      Zero -> Nothing\n      Successor older -> recall (steps - 1) older"
+      , declarations: [ { name: "countWays", signature: "GAlgebra (Cofree NaturalF) NaturalF Ways", documentation: "Ways to make this amount from the first k + 1 coins: the ways without coin k, plus the ways to make what is left after using coin k once, read back from memory.", body: "case _ of" }
+          , { name: "recall", signature: "Int -> Cofree NaturalF Ways -> Maybe Ways", documentation: "The solution `steps` amounts further down the memory, if there is one.", body: "" } ]
+      }
+  , dynaCoalgebra:
+      { name: "dyna-coalgebra"
+      , source: "src/Zoo/Creature/Dyna.purs"
+      , code: "-- | Lay out the amounts from the target down to zero.\namounts :: Coalgebra NaturalF Int\namounts amount\n  | amount <= 0 = Zero\n  | otherwise = Successor (amount - 1)"
+      , declarations: [ { name: "amounts", signature: "Coalgebra NaturalF Int", documentation: "Lay out the amounts from the target down to zero.", body: "" } ]
+      }
+  , dynaDerivation:
+      { name: "dyna-derivation"
+      , source: "src/Zoo/Creature/Dyna.purs"
+      , code: "-- | matryoshka's signature. Like hylo's, it has no `t`: the subproblems are\n-- | laid out and solved one layer at a time.\nstepTheScheme :: forall f a b. Functor f => GAlgebra (Cofree f) f b -> Coalgebra f a -> a -> b\nstepTheScheme = dyna\n\n-- | Expand both synonyms: the algebra's children come with a `Cofree` memory.\nstepExpandTheSynonyms :: forall f a b. Functor f => (f (Cofree f b) -> b) -> (a -> f a) -> a -> b\nstepExpandTheSynonyms = stepTheScheme\n\n-- | Choose the functor: `NaturalF`, one amount after another. Its instance\n-- | discharges the constraint.\nstepChooseTheFunctor :: forall a b. (NaturalF (Cofree NaturalF b) -> b) -> (a -> NaturalF a) -> a -> b\nstepChooseTheFunctor = stepExpandTheSynonyms\n\n-- | The seed is the amount to make: `a` is `Int`.\nstepChooseTheSeed :: forall b. (NaturalF (Cofree NaturalF b) -> b) -> (Int -> NaturalF Int) -> Int -> b\nstepChooseTheSeed = stepChooseTheFunctor\n\n-- | Each subproblem's answer is a `Ways`.\nstepChooseTheCarrier :: (NaturalF (Cofree NaturalF Ways) -> Ways) -> (Int -> NaturalF Int) -> Int -> Ways\nstepChooseTheCarrier = stepChooseTheSeed\n\n-- | Supply the algebra, `countWays`.\nstepSupplyTheAlgebra :: (Int -> NaturalF Int) -> Int -> Ways\nstepSupplyTheAlgebra = stepChooseTheCarrier countWays\n\n-- | Supply the coalgebra, `amounts`.\nstepSupplyTheCoalgebra :: Int -> Ways\nstepSupplyTheCoalgebra = stepSupplyTheAlgebra amounts"
+      , declarations: [ { name: "stepTheScheme", signature: "forall f a b. Functor f => GAlgebra (Cofree f) f b -> Coalgebra f a -> a -> b", documentation: "matryoshka's signature. Like hylo's, it has no `t`: the subproblems are laid out and solved one layer at a time.", body: "dyna" }
+          , { name: "stepExpandTheSynonyms", signature: "forall f a b. Functor f => (f (Cofree f b) -> b) -> (a -> f a) -> a -> b", documentation: "Expand both synonyms: the algebra's children come with a `Cofree` memory.", body: "stepTheScheme" }
+          , { name: "stepChooseTheFunctor", signature: "forall a b. (NaturalF (Cofree NaturalF b) -> b) -> (a -> NaturalF a) -> a -> b", documentation: "Choose the functor: `NaturalF`, one amount after another. Its instance discharges the constraint.", body: "stepExpandTheSynonyms" }
+          , { name: "stepChooseTheSeed", signature: "forall b. (NaturalF (Cofree NaturalF b) -> b) -> (Int -> NaturalF Int) -> Int -> b", documentation: "The seed is the amount to make: `a` is `Int`.", body: "stepChooseTheFunctor" }
+          , { name: "stepChooseTheCarrier", signature: "(NaturalF (Cofree NaturalF Ways) -> Ways) -> (Int -> NaturalF Int) -> Int -> Ways", documentation: "Each subproblem's answer is a `Ways`.", body: "stepChooseTheSeed" }
+          , { name: "stepSupplyTheAlgebra", signature: "(Int -> NaturalF Int) -> Int -> Ways", documentation: "Supply the algebra, `countWays`.", body: "stepChooseTheCarrier countWays" }
+          , { name: "stepSupplyTheCoalgebra", signature: "Int -> Ways", documentation: "Supply the coalgebra, `amounts`.", body: "stepSupplyTheAlgebra amounts" } ]
+      }
+  , dynaRun:
+      { name: "dyna-run"
+      , source: "src/Zoo/Creature/Dyna.purs"
+      , code: "answer :: Int\nanswer = fromMaybe 0 (Array.last (dyna countWays amounts target).ways)"
+      , declarations: [ { name: "answer", signature: "Int", documentation: "", body: "fromMaybe 0 (Array.last (dyna countWays amounts target).ways)" } ]
+      }
+  , futuCoalgebra:
+      { name: "futu-coalgebra"
+      , source: "src/Zoo/Creature/Futu.purs"
+      , code: "-- | The first letter of a run is the layer; the rest of the run is emitted\n-- | now, as `Free` layers, and only then is the next seed (`pure rest`)\n-- | named. Empty runs are skipped, so every seed makes progress and the\n-- | result is finite.\ndecode :: GCoalgebra (Free (ListF Char)) (ListF Char) (Array Run)\ndecode remaining = case Array.uncons (Array.dropWhile (\\run -> run.count <= 0) remaining) of\n  Nothing -> Nil\n  Just { head: run, tail: rest } -> Cons run.letter (repeated (run.count - 1) run.letter (pure rest))\n  where\n  repeated count letter after =\n    Array.foldr (\\_ inner -> wrap (Cons letter inner)) after (Array.replicate count unit)"
+      , declarations: [ { name: "decode", signature: "GCoalgebra (Free (ListF Char)) (ListF Char) (Array Run)", documentation: "The first letter of a run is the layer; the rest of the run is emitted now, as `Free` layers, and only then is the next seed (`pure rest`) named. Empty runs are skipped, so every seed makes progress and the result is finite.", body: "" } ]
+      }
+  , futuDerivation:
+      { name: "futu-derivation"
+      , source: "src/Zoo/Creature/Futu.purs"
+      , code: "-- | matryoshka's signature: a coalgebra whose holes are `Free f a`: any\n-- | number of finished layers of `f`, with seeds at their tips.\nstepTheScheme :: forall t f a. Corecursive t f => GCoalgebra (Free f) f a -> a -> t\nstepTheScheme = futu\n\n-- | Expand the synonym: `GCoalgebra n f a` is `a -> f (n a)`.\nstepExpandTheCoalgebra :: forall t f a. Corecursive t f => (a -> f (Free f a)) -> a -> t\nstepExpandTheCoalgebra = stepTheScheme\n\n-- | Choose the structure: `t` is `Mu (ListF Char)`, a finite string of letters.\nstepChooseTheList :: forall f a. Corecursive (Mu (ListF Char)) f => (a -> f (Free f a)) -> a -> Mu (ListF Char)\nstepChooseTheList = stepExpandTheCoalgebra\n\n-- | The fundep `t -> f` fixes `f` to `ListF Char`; the constraint is discharged.\nstepTheFunctorFollows :: forall a. (a -> ListF Char (Free (ListF Char) a)) -> a -> Mu (ListF Char)\nstepTheFunctorFollows = stepChooseTheList\n\n-- | Choose the seed: the runs still to decode, so `a` is `Array Run`.\nstepChooseTheSeed :: (Array Run -> ListF Char (Free (ListF Char) (Array Run))) -> Array Run -> Mu (ListF Char)\nstepChooseTheSeed = stepTheFunctorFollows\n\n-- | Give it the coalgebra: from runs, a string.\nstepApplyTheCoalgebra :: Array Run -> Mu (ListF Char)\nstepApplyTheCoalgebra = stepChooseTheSeed decode"
+      , declarations: [ { name: "stepTheScheme", signature: "forall t f a. Corecursive t f => GCoalgebra (Free f) f a -> a -> t", documentation: "matryoshka's signature: a coalgebra whose holes are `Free f a`: any number of finished layers of `f`, with seeds at their tips.", body: "futu" }
+          , { name: "stepExpandTheCoalgebra", signature: "forall t f a. Corecursive t f => (a -> f (Free f a)) -> a -> t", documentation: "Expand the synonym: `GCoalgebra n f a` is `a -> f (n a)`.", body: "stepTheScheme" }
+          , { name: "stepChooseTheList", signature: "forall f a. Corecursive (Mu (ListF Char)) f => (a -> f (Free f a)) -> a -> Mu (ListF Char)", documentation: "Choose the structure: `t` is `Mu (ListF Char)`, a finite string of letters.", body: "stepExpandTheCoalgebra" }
+          , { name: "stepTheFunctorFollows", signature: "forall a. (a -> ListF Char (Free (ListF Char) a)) -> a -> Mu (ListF Char)", documentation: "The fundep `t -> f` fixes `f` to `ListF Char`; the constraint is discharged.", body: "stepChooseTheList" }
+          , { name: "stepChooseTheSeed", signature: "(Array Run -> ListF Char (Free (ListF Char) (Array Run))) -> Array Run -> Mu (ListF Char)", documentation: "Choose the seed: the runs still to decode, so `a` is `Array Run`.", body: "stepTheFunctorFollows" }
+          , { name: "stepApplyTheCoalgebra", signature: "Array Run -> Mu (ListF Char)", documentation: "Give it the coalgebra: from runs, a string.", body: "stepChooseTheSeed decode" } ]
+      }
+  , futuRun:
+      { name: "futu-run"
+      , source: "src/Zoo/Creature/Futu.purs"
+      , code: "decoded :: String\ndecoded = fromCharArray (toArray (futu decode runs))"
+      , declarations: [ { name: "decoded", signature: "String", documentation: "", body: "fromCharArray (toArray (futu decode runs))" } ]
+      }
+  , gapoCoalgebras:
+      { name: "gapo-coalgebras"
+      , source: "src/Zoo/Creature/Gapo.purs"
+      , code: "-- | The helper: walk down to the ground.\ndescend :: Coalgebra (ListF Int) Int\ndescend height\n  | height <= 0 = Nil\n  | otherwise = Cons height (height - 1)\n\n-- | The main coalgebra: climb until the top, then hand the seed over (`Left`).\nclimb :: Int -> GCoalgebra (Either Int) (ListF Int) Int\nclimb top height\n  | height < top = Cons height (Right (height + 1))\n  | otherwise = Cons height (Left (height - 1))"
+      , declarations: [ { name: "descend", signature: "Coalgebra (ListF Int) Int", documentation: "The helper: walk down to the ground.", body: "" }
+          , { name: "climb", signature: "Int -> GCoalgebra (Either Int) (ListF Int) Int", documentation: "The main coalgebra: climb until the top, then hand the seed over (`Left`).", body: "" } ]
+      }
+  , gapoDerivation:
+      { name: "gapo-derivation"
+      , source: "src/Zoo/Creature/Gapo.purs"
+      , code: "-- | matryoshka's signature: a helper `Coalgebra f b`, and a main coalgebra\n-- | whose holes are `Either b a`: a seed for the helper, or one to go on with.\nstepTheScheme :: forall t f a b. Corecursive t f => Coalgebra f b -> GCoalgebra (Either b) f a -> a -> t\nstepTheScheme = gapo\n\n-- | Expand both synonyms.\nstepExpandTheCoalgebras :: forall t f a b. Corecursive t f => (b -> f b) -> (a -> f (Either b a)) -> a -> t\nstepExpandTheCoalgebras = stepTheScheme\n\n-- | Choose the structure: `t` is `Mu (ListF Int)`.\nstepChooseTheList :: forall f a b. Corecursive (Mu (ListF Int)) f => (b -> f b) -> (a -> f (Either b a)) -> a -> Mu (ListF Int)\nstepChooseTheList = stepExpandTheCoalgebras\n\n-- | The fundep `t -> f` fixes `f` to `ListF Int`; the constraint is discharged.\nstepTheFunctorFollows :: forall a b. (b -> ListF Int b) -> (a -> ListF Int (Either b a)) -> a -> Mu (ListF Int)\nstepTheFunctorFollows = stepChooseTheList\n\n-- | Both seeds are heights: `a` and `b` are `Int`.\nstepChooseTheSeeds :: (Int -> ListF Int Int) -> (Int -> ListF Int (Either Int Int)) -> Int -> Mu (ListF Int)\nstepChooseTheSeeds = stepTheFunctorFollows\n\n-- | Supply the helper, `descend`.\nstepSupplyTheHelper :: (Int -> ListF Int (Either Int Int)) -> Int -> Mu (ListF Int)\nstepSupplyTheHelper = stepChooseTheSeeds descend\n\n-- | Supply the main coalgebra, climbing to 3.\nstepSupplyTheCoalgebra :: Int -> Mu (ListF Int)\nstepSupplyTheCoalgebra = stepSupplyTheHelper (climb peak)"
+      , declarations: [ { name: "stepTheScheme", signature: "forall t f a b. Corecursive t f => Coalgebra f b -> GCoalgebra (Either b) f a -> a -> t", documentation: "matryoshka's signature: a helper `Coalgebra f b`, and a main coalgebra whose holes are `Either b a`: a seed for the helper, or one to go on with.", body: "gapo" }
+          , { name: "stepExpandTheCoalgebras", signature: "forall t f a b. Corecursive t f => (b -> f b) -> (a -> f (Either b a)) -> a -> t", documentation: "Expand both synonyms.", body: "stepTheScheme" }
+          , { name: "stepChooseTheList", signature: "forall f a b. Corecursive (Mu (ListF Int)) f => (b -> f b) -> (a -> f (Either b a)) -> a -> Mu (ListF Int)", documentation: "Choose the structure: `t` is `Mu (ListF Int)`.", body: "stepExpandTheCoalgebras" }
+          , { name: "stepTheFunctorFollows", signature: "forall a b. (b -> ListF Int b) -> (a -> ListF Int (Either b a)) -> a -> Mu (ListF Int)", documentation: "The fundep `t -> f` fixes `f` to `ListF Int`; the constraint is discharged.", body: "stepChooseTheList" }
+          , { name: "stepChooseTheSeeds", signature: "(Int -> ListF Int Int) -> (Int -> ListF Int (Either Int Int)) -> Int -> Mu (ListF Int)", documentation: "Both seeds are heights: `a` and `b` are `Int`.", body: "stepTheFunctorFollows" }
+          , { name: "stepSupplyTheHelper", signature: "(Int -> ListF Int (Either Int Int)) -> Int -> Mu (ListF Int)", documentation: "Supply the helper, `descend`.", body: "stepChooseTheSeeds descend" }
+          , { name: "stepSupplyTheCoalgebra", signature: "Int -> Mu (ListF Int)", documentation: "Supply the main coalgebra, climbing to 3.", body: "stepSupplyTheHelper (climb peak)" } ]
+      }
+  , gapoRun:
+      { name: "gapo-run"
+      , source: "src/Zoo/Creature/Gapo.purs"
+      , code: "mountain :: Array Int\nmountain = toArray (gapo descend (climb peak) start)"
+      , declarations: [ { name: "mountain", signature: "Array Int", documentation: "", body: "toArray (gapo descend (climb peak) start)" } ]
+      }
+  , histoAlgebra:
+      { name: "histo-algebra"
+      , source: "src/Zoo/Creature/Histo.purs"
+      , code: "-- | The memory's `head` is the result one step down; its own tail holds\n-- | the one below that.\nfibonacci :: GAlgebra (Cofree NaturalF) NaturalF Int\nfibonacci = case _ of\n  Zero -> 0\n  Successor memory -> case tail memory of\n    Zero -> 1\n    Successor older -> head memory + head older"
+      , declarations: [ { name: "fibonacci", signature: "GAlgebra (Cofree NaturalF) NaturalF Int", documentation: "The memory's `head` is the result one step down; its own tail holds the one below that.", body: "case _ of" } ]
+      }
+  , histoDerivation:
+      { name: "histo-derivation"
+      , source: "src/Zoo/Creature/Histo.purs"
+      , code: "-- | matryoshka's signature: a `GAlgebra (Cofree f) f a`, whose children come\n-- | with the whole memory of results beneath them.\nstepTheScheme :: forall t f a. Recursive t f => GAlgebra (Cofree f) f a -> t -> a\nstepTheScheme = histo\n\n-- | Expand the synonym: `GAlgebra w f a` is `f (w a) -> a`, here with `w`\n-- | the memory, `Cofree f`.\nstepExpandTheAlgebra :: forall t f a. Recursive t f => (f (Cofree f a) -> a) -> t -> a\nstepExpandTheAlgebra = stepTheScheme\n\n-- | Choose the structure: `t` is `Mu NaturalF`, a Peano natural.\nstepChooseTheNumber :: forall f a. Recursive (Mu NaturalF) f => (f (Cofree f a) -> a) -> Mu NaturalF -> a\nstepChooseTheNumber = stepExpandTheAlgebra\n\n-- | The fundep `t -> f` fixes `f` to `NaturalF`, in the memory too; the\n-- | constraint is discharged.\nstepTheFunctorFollows :: forall a. (NaturalF (Cofree NaturalF a) -> a) -> Mu NaturalF -> a\nstepTheFunctorFollows = stepChooseTheNumber\n\n-- | Choose the carrier: Fibonacci numbers, so `a` is `Int`.\nstepChooseTheCarrier :: (NaturalF (Cofree NaturalF Int) -> Int) -> Mu NaturalF -> Int\nstepChooseTheCarrier = stepTheFunctorFollows\n\n-- | Give it the algebra.\nstepApplyTheAlgebra :: Mu NaturalF -> Int\nstepApplyTheAlgebra = stepChooseTheCarrier fibonacci"
+      , declarations: [ { name: "stepTheScheme", signature: "forall t f a. Recursive t f => GAlgebra (Cofree f) f a -> t -> a", documentation: "matryoshka's signature: a `GAlgebra (Cofree f) f a`, whose children come with the whole memory of results beneath them.", body: "histo" }
+          , { name: "stepExpandTheAlgebra", signature: "forall t f a. Recursive t f => (f (Cofree f a) -> a) -> t -> a", documentation: "Expand the synonym: `GAlgebra w f a` is `f (w a) -> a`, here with `w` the memory, `Cofree f`.", body: "stepTheScheme" }
+          , { name: "stepChooseTheNumber", signature: "forall f a. Recursive (Mu NaturalF) f => (f (Cofree f a) -> a) -> Mu NaturalF -> a", documentation: "Choose the structure: `t` is `Mu NaturalF`, a Peano natural.", body: "stepExpandTheAlgebra" }
+          , { name: "stepTheFunctorFollows", signature: "forall a. (NaturalF (Cofree NaturalF a) -> a) -> Mu NaturalF -> a", documentation: "The fundep `t -> f` fixes `f` to `NaturalF`, in the memory too; the constraint is discharged.", body: "stepChooseTheNumber" }
+          , { name: "stepChooseTheCarrier", signature: "(NaturalF (Cofree NaturalF Int) -> Int) -> Mu NaturalF -> Int", documentation: "Choose the carrier: Fibonacci numbers, so `a` is `Int`.", body: "stepTheFunctorFollows" }
+          , { name: "stepApplyTheAlgebra", signature: "Mu NaturalF -> Int", documentation: "Give it the algebra.", body: "stepChooseTheCarrier fibonacci" } ]
+      }
+  , histoRun:
+      { name: "histo-run"
+      , source: "src/Zoo/Creature/Histo.purs"
+      , code: "computed :: Int\ncomputed = histo fibonacci number"
+      , declarations: [ { name: "computed", signature: "Int", documentation: "", body: "histo fibonacci number" } ]
+      }
+  , hyloAlgebra:
+      { name: "hylo-algebra"
+      , source: "src/Zoo/Creature/Hylo.purs"
+      , code: "-- | Merge sorted halves back together.\nmerge :: Algebra SplitF (Array Int)\nmerge = case _ of\n  Empty -> []\n  Single element -> [ element ]\n  Halves left right -> mergeSorted left right"
+      , declarations: [ { name: "merge", signature: "Algebra SplitF (Array Int)", documentation: "Merge sorted halves back together.", body: "case _ of" } ]
+      }
+  , hyloCoalgebra:
+      { name: "hylo-coalgebra"
+      , source: "src/Zoo/Creature/Hylo.purs"
+      , code: "-- | Split an array into halves, down to single elements.\nsplit :: Coalgebra SplitF (Array Int)\nsplit elements = case Array.uncons elements of\n  Nothing -> Empty\n  Just { head: only, tail: [] } -> Single only\n  Just _ ->\n    let half = Array.length elements / 2\n    in Halves (Array.take half elements) (Array.drop half elements)"
+      , declarations: [ { name: "split", signature: "Coalgebra SplitF (Array Int)", documentation: "Split an array into halves, down to single elements.", body: "" } ]
+      }
+  , hyloDerivation:
+      { name: "hylo-derivation"
+      , source: "src/Zoo/Creature/Hylo.purs"
+      , code: "-- | matryoshka's signature. There is no `t` in it at all: the structure in\n-- | the middle is never handed over whole.\nstepTheScheme :: forall f a b. Functor f => Algebra f b -> Coalgebra f a -> a -> b\nstepTheScheme = hylo\n\n-- | Expand both synonyms.\nstepExpandTheSynonyms :: forall f a b. Functor f => (f b -> b) -> (a -> f a) -> a -> b\nstepExpandTheSynonyms = stepTheScheme\n\n-- | Choose the functor: one layer of the split tree, `SplitF`. Its instance\n-- | discharges the constraint.\nstepChooseTheFunctor :: forall a b. (SplitF b -> b) -> (a -> SplitF a) -> a -> b\nstepChooseTheFunctor = stepExpandTheSynonyms\n\n-- | The seed is an unsorted array: `a` is `Array Int`.\nstepChooseTheSeed :: forall b. (SplitF b -> b) -> (Array Int -> SplitF (Array Int)) -> Array Int -> b\nstepChooseTheSeed = stepChooseTheFunctor\n\n-- | The result is a sorted array: `b` is `Array Int` too.\nstepChooseTheCarrier :: (SplitF (Array Int) -> Array Int) -> (Array Int -> SplitF (Array Int)) -> Array Int -> Array Int\nstepChooseTheCarrier = stepChooseTheSeed\n\n-- | Supply the algebra, `merge`.\nstepSupplyTheAlgebra :: (Array Int -> SplitF (Array Int)) -> Array Int -> Array Int\nstepSupplyTheAlgebra = stepChooseTheCarrier merge\n\n-- | Supply the coalgebra, `split`: a sort.\nstepSupplyTheCoalgebra :: Array Int -> Array Int\nstepSupplyTheCoalgebra = stepSupplyTheAlgebra split"
+      , declarations: [ { name: "stepTheScheme", signature: "forall f a b. Functor f => Algebra f b -> Coalgebra f a -> a -> b", documentation: "matryoshka's signature. There is no `t` in it at all: the structure in the middle is never handed over whole.", body: "hylo" }
+          , { name: "stepExpandTheSynonyms", signature: "forall f a b. Functor f => (f b -> b) -> (a -> f a) -> a -> b", documentation: "Expand both synonyms.", body: "stepTheScheme" }
+          , { name: "stepChooseTheFunctor", signature: "forall a b. (SplitF b -> b) -> (a -> SplitF a) -> a -> b", documentation: "Choose the functor: one layer of the split tree, `SplitF`. Its instance discharges the constraint.", body: "stepExpandTheSynonyms" }
+          , { name: "stepChooseTheSeed", signature: "forall b. (SplitF b -> b) -> (Array Int -> SplitF (Array Int)) -> Array Int -> b", documentation: "The seed is an unsorted array: `a` is `Array Int`.", body: "stepChooseTheFunctor" }
+          , { name: "stepChooseTheCarrier", signature: "(SplitF (Array Int) -> Array Int) -> (Array Int -> SplitF (Array Int)) -> Array Int -> Array Int", documentation: "The result is a sorted array: `b` is `Array Int` too.", body: "stepChooseTheSeed" }
+          , { name: "stepSupplyTheAlgebra", signature: "(Array Int -> SplitF (Array Int)) -> Array Int -> Array Int", documentation: "Supply the algebra, `merge`.", body: "stepChooseTheCarrier merge" }
+          , { name: "stepSupplyTheCoalgebra", signature: "Array Int -> Array Int", documentation: "Supply the coalgebra, `split`: a sort.", body: "stepSupplyTheAlgebra split" } ]
+      }
+  , hyloRun:
+      { name: "hylo-run"
+      , source: "src/Zoo/Creature/Hylo.purs"
+      , code: "sortedResult :: Array Int\nsortedResult = hylo merge split unsorted"
+      , declarations: [ { name: "sortedResult", signature: "Array Int", documentation: "", body: "hylo merge split unsorted" } ]
       }
   , lawAnaIsApo:
       { name: "law-ana-is-apo"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "anaIsApo :: forall t f a. Corecursive t f => Coalgebra f a -> Equation (a -> t)\nanaIsApo g = Equation\n  { left: ana g\n  , right: apo (map Right <<< g)\n  }"
-      , declarations: [ { name: "anaIsApo", signature: "forall t f a. Corecursive t f => Coalgebra f a -> Equation (a -> t)", documentation: "" } ]
+      , declarations: [ { name: "anaIsApo", signature: "forall t f a. Corecursive t f => Coalgebra f a -> Equation (a -> t)", documentation: "", body: "" } ]
       }
   , lawAnaIsFutu:
       { name: "law-ana-is-futu"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "anaIsFutu :: forall t f a. Corecursive t f => Coalgebra f a -> Equation (a -> t)\nanaIsFutu g = Equation\n  { left: ana g\n  , right: futu (map pure <<< g)\n  }"
-      , declarations: [ { name: "anaIsFutu", signature: "forall t f a. Corecursive t f => Coalgebra f a -> Equation (a -> t)", documentation: "" } ]
+      , declarations: [ { name: "anaIsFutu", signature: "forall t f a. Corecursive t f => Coalgebra f a -> Equation (a -> t)", documentation: "", body: "" } ]
       }
   , lawAnaIsGana:
       { name: "law-ana-is-gana"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "anaIsGana :: forall t f a. Corecursive t f => Coalgebra f a -> Equation (a -> t)\nanaIsGana g = Equation\n  { left: ana g\n  , right: gana distAna (map Identity <<< g)\n  }"
-      , declarations: [ { name: "anaIsGana", signature: "forall t f a. Corecursive t f => Coalgebra f a -> Equation (a -> t)", documentation: "" } ]
+      , declarations: [ { name: "anaIsGana", signature: "forall t f a. Corecursive t f => Coalgebra f a -> Equation (a -> t)", documentation: "", body: "" } ]
       }
   , lawAnaReflects:
       { name: "law-ana-reflects"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "anaReflects :: forall t f. Recursive t f => Corecursive t f => Equation (t -> t)\nanaReflects = Equation\n  { left: ana project\n  , right: identity\n  }"
-      , declarations: [ { name: "anaReflects", signature: "forall t f. Recursive t f => Corecursive t f => Equation (t -> t)", documentation: "" } ]
+      , declarations: [ { name: "anaReflects", signature: "forall t f. Recursive t f => Corecursive t f => Equation (t -> t)", documentation: "", body: "Equation" } ]
       }
   , lawApoIsGana:
       { name: "law-apo-is-gana"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "apoIsGana :: forall t f a. Recursive t f => Corecursive t f => GCoalgebra (Either t) f a -> Equation (a -> t)\napoIsGana g = Equation\n  { left: apo g\n  , right: gana distApo g\n  }"
-      , declarations: [ { name: "apoIsGana", signature: "forall t f a. Recursive t f => Corecursive t f => GCoalgebra (Either t) f a -> Equation (a -> t)", documentation: "" } ]
+      , declarations: [ { name: "apoIsGana", signature: "forall t f a. Recursive t f => Corecursive t f => GCoalgebra (Either t) f a -> Equation (a -> t)", documentation: "", body: "" } ]
       }
   , lawApoIsGapo:
       { name: "law-apo-is-gapo"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "apoIsGapo :: forall t f a. Recursive t f => Corecursive t f => GCoalgebra (Either t) f a -> Equation (a -> t)\napoIsGapo g = Equation\n  { left: apo g\n  , right: gapo project g\n  }"
-      , declarations: [ { name: "apoIsGapo", signature: "forall t f a. Recursive t f => Corecursive t f => GCoalgebra (Either t) f a -> Equation (a -> t)", documentation: "" } ]
+      , declarations: [ { name: "apoIsGapo", signature: "forall t f a. Recursive t f => Corecursive t f => GCoalgebra (Either t) f a -> Equation (a -> t)", documentation: "", body: "" } ]
       }
   , lawApoReflects:
       { name: "law-apo-reflects"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "apoReflects :: forall t f. Recursive t f => Corecursive t f => Equation (t -> t)\napoReflects = Equation\n  { left: apo (map Left <<< project)\n  , right: identity\n  }"
-      , declarations: [ { name: "apoReflects", signature: "forall t f. Recursive t f => Corecursive t f => Equation (t -> t)", documentation: "" } ]
+      , declarations: [ { name: "apoReflects", signature: "forall t f. Recursive t f => Corecursive t f => Equation (t -> t)", documentation: "", body: "Equation" } ]
       }
   , lawCataIsGcata:
       { name: "law-cata-is-gcata"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "cataIsGcata :: forall t f a. Recursive t f => Algebra f a -> Equation (t -> a)\ncataIsGcata f = Equation\n  { left: cata f\n  , right: gcata distCata (f <<< map unwrap)\n  }"
-      , declarations: [ { name: "cataIsGcata", signature: "forall t f a. Recursive t f => Algebra f a -> Equation (t -> a)", documentation: "" } ]
+      , declarations: [ { name: "cataIsGcata", signature: "forall t f a. Recursive t f => Algebra f a -> Equation (t -> a)", documentation: "", body: "" } ]
       }
   , lawCataIsHisto:
       { name: "law-cata-is-histo"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "cataIsHisto :: forall t f a. Recursive t f => Algebra f a -> Equation (t -> a)\ncataIsHisto f = Equation\n  { left: cata f\n  , right: histo (f <<< map head)\n  }"
-      , declarations: [ { name: "cataIsHisto", signature: "forall t f a. Recursive t f => Algebra f a -> Equation (t -> a)", documentation: "" } ]
+      , declarations: [ { name: "cataIsHisto", signature: "forall t f a. Recursive t f => Algebra f a -> Equation (t -> a)", documentation: "", body: "" } ]
       }
   , lawCataIsPara:
       { name: "law-cata-is-para"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "cataIsPara :: forall t f a. Recursive t f => Algebra f a -> Equation (t -> a)\ncataIsPara f = Equation\n  { left: cata f\n  , right: para (f <<< map snd)\n  }"
-      , declarations: [ { name: "cataIsPara", signature: "forall t f a. Recursive t f => Algebra f a -> Equation (t -> a)", documentation: "" } ]
+      , declarations: [ { name: "cataIsPara", signature: "forall t f a. Recursive t f => Algebra f a -> Equation (t -> a)", documentation: "", body: "" } ]
       }
   , lawCataReflects:
       { name: "law-cata-reflects"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "cataReflects :: forall t f. Recursive t f => Corecursive t f => Equation (t -> t)\ncataReflects = Equation\n  { left: cata embed\n  , right: identity\n  }"
-      , declarations: [ { name: "cataReflects", signature: "forall t f. Recursive t f => Corecursive t f => Equation (t -> t)", documentation: "" } ]
+      , declarations: [ { name: "cataReflects", signature: "forall t f. Recursive t f => Corecursive t f => Equation (t -> t)", documentation: "", body: "Equation" } ]
       }
   , lawDynaIsHistoAfterAna:
       { name: "law-dyna-is-histo-after-ana"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "dynaIsHistoAfterAna :: forall f a b. Functor f => GAlgebra (Cofree f) f b -> Coalgebra f a -> Equation (a -> b)\ndynaIsHistoAfterAna f g = Equation\n  { left: dyna f g\n  , right: histo f <<< (ana g :: a -> Mu f)\n  }"
-      , declarations: [ { name: "dynaIsHistoAfterAna", signature: "forall f a b. Functor f => GAlgebra (Cofree f) f b -> Coalgebra f a -> Equation (a -> b)", documentation: "" } ]
+      , declarations: [ { name: "dynaIsHistoAfterAna", signature: "forall f a b. Functor f => GAlgebra (Cofree f) f b -> Coalgebra f a -> Equation (a -> b)", documentation: "", body: "" } ]
       }
   , lawFutuIsGana:
       { name: "law-futu-is-gana"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "futuIsGana :: forall t f a. Corecursive t f => GCoalgebra (Free f) f a -> Equation (a -> t)\nfutuIsGana g = Equation\n  { left: futu g\n  , right: gana distFutu g\n  }"
-      , declarations: [ { name: "futuIsGana", signature: "forall t f a. Corecursive t f => GCoalgebra (Free f) f a -> Equation (a -> t)", documentation: "" } ]
+      , declarations: [ { name: "futuIsGana", signature: "forall t f a. Corecursive t f => GCoalgebra (Free f) f a -> Equation (a -> t)", documentation: "", body: "" } ]
       }
   , lawFutuReflects:
       { name: "law-futu-reflects"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "futuReflects :: forall t f. Recursive t f => Corecursive t f => Equation (t -> t)\nfutuReflects = Equation\n  { left: futu (map pure <<< project)\n  , right: identity\n  }"
-      , declarations: [ { name: "futuReflects", signature: "forall t f. Recursive t f => Corecursive t f => Equation (t -> t)", documentation: "" } ]
+      , declarations: [ { name: "futuReflects", signature: "forall t f. Recursive t f => Corecursive t f => Equation (t -> t)", documentation: "", body: "Equation" } ]
       }
   , lawGapoIsGana:
       { name: "law-gapo-is-gana"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "gapoIsGana :: forall t f a b. Corecursive t f => Coalgebra f b -> GCoalgebra (Either b) f a -> Equation (a -> t)\ngapoIsGana f g = Equation\n  { left: gapo f g\n  , right: gana (distGApo f) g\n  }"
-      , declarations: [ { name: "gapoIsGana", signature: "forall t f a b. Corecursive t f => Coalgebra f b -> GCoalgebra (Either b) f a -> Equation (a -> t)", documentation: "" } ]
+      , declarations: [ { name: "gapoIsGana", signature: "forall t f a b. Corecursive t f => Coalgebra f b -> GCoalgebra (Either b) f a -> Equation (a -> t)", documentation: "", body: "" } ]
       }
   , lawGapoReflects:
       { name: "law-gapo-reflects"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "gapoReflects :: forall t f b. Recursive t f => Corecursive t f => Coalgebra f b -> Equation (t -> t)\ngapoReflects helper = Equation\n  { left: gapo helper (map Right <<< project)\n  , right: identity\n  }"
-      , declarations: [ { name: "gapoReflects", signature: "forall t f b. Recursive t f => Corecursive t f => Coalgebra f b -> Equation (t -> t)", documentation: "" } ]
+      , declarations: [ { name: "gapoReflects", signature: "forall t f b. Recursive t f => Corecursive t f => Coalgebra f b -> Equation (t -> t)", documentation: "", body: "" } ]
       }
   , lawHistoIsGcata:
       { name: "law-histo-is-gcata"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "histoIsGcata :: forall t f a. Recursive t f => GAlgebra (Cofree f) f a -> Equation (t -> a)\nhistoIsGcata f = Equation\n  { left: histo f\n  , right: gcata distHisto f\n  }"
-      , declarations: [ { name: "histoIsGcata", signature: "forall t f a. Recursive t f => GAlgebra (Cofree f) f a -> Equation (t -> a)", documentation: "" } ]
+      , declarations: [ { name: "histoIsGcata", signature: "forall t f a. Recursive t f => GAlgebra (Cofree f) f a -> Equation (t -> a)", documentation: "", body: "" } ]
       }
   , lawHistoReflects:
       { name: "law-histo-reflects"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "histoReflects :: forall t f. Recursive t f => Corecursive t f => Equation (t -> t)\nhistoReflects = Equation\n  { left: histo (embed <<< map head)\n  , right: identity\n  }"
-      , declarations: [ { name: "histoReflects", signature: "forall t f. Recursive t f => Corecursive t f => Equation (t -> t)", documentation: "" } ]
+      , declarations: [ { name: "histoReflects", signature: "forall t f. Recursive t f => Corecursive t f => Equation (t -> t)", documentation: "", body: "Equation" } ]
       }
   , lawHyloIsCataAfterAna:
       { name: "law-hylo-is-cata-after-ana"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "hyloIsCataAfterAna :: forall f a b. Functor f => Algebra f b -> Coalgebra f a -> Equation (a -> b)\nhyloIsCataAfterAna f g = Equation\n  { left: hylo f g\n  , right: cata f <<< (ana g :: a -> Mu f)\n  }"
-      , declarations: [ { name: "hyloIsCataAfterAna", signature: "forall f a b. Functor f => Algebra f b -> Coalgebra f a -> Equation (a -> b)", documentation: "" } ]
+      , declarations: [ { name: "hyloIsCataAfterAna", signature: "forall f a b. Functor f => Algebra f b -> Coalgebra f a -> Equation (a -> b)", documentation: "", body: "" } ]
       }
   , lawParaIsGcata:
       { name: "law-para-is-gcata"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "paraIsGcata :: forall t f a. Recursive t f => Corecursive t f => GAlgebra (Tuple t) f a -> Equation (t -> a)\nparaIsGcata f = Equation\n  { left: para f\n  , right: gcata distPara f\n  }"
-      , declarations: [ { name: "paraIsGcata", signature: "forall t f a. Recursive t f => Corecursive t f => GAlgebra (Tuple t) f a -> Equation (t -> a)", documentation: "" } ]
+      , declarations: [ { name: "paraIsGcata", signature: "forall t f a. Recursive t f => Corecursive t f => GAlgebra (Tuple t) f a -> Equation (t -> a)", documentation: "", body: "" } ]
       }
   , lawParaIsZygo:
       { name: "law-para-is-zygo"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "paraIsZygo :: forall t f a. Recursive t f => Corecursive t f => GAlgebra (Tuple t) f a -> Equation (t -> a)\nparaIsZygo f = Equation\n  { left: para f\n  , right: zygo embed f\n  }"
-      , declarations: [ { name: "paraIsZygo", signature: "forall t f a. Recursive t f => Corecursive t f => GAlgebra (Tuple t) f a -> Equation (t -> a)", documentation: "" } ]
+      , declarations: [ { name: "paraIsZygo", signature: "forall t f a. Recursive t f => Corecursive t f => GAlgebra (Tuple t) f a -> Equation (t -> a)", documentation: "", body: "" } ]
       }
   , lawParaReflects:
       { name: "law-para-reflects"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "paraReflects :: forall t f. Recursive t f => Corecursive t f => Equation (t -> t)\nparaReflects = Equation\n  { left: para (embed <<< map fst)\n  , right: identity\n  }"
-      , declarations: [ { name: "paraReflects", signature: "forall t f. Recursive t f => Corecursive t f => Equation (t -> t)", documentation: "" } ]
+      , declarations: [ { name: "paraReflects", signature: "forall t f. Recursive t f => Corecursive t f => Equation (t -> t)", documentation: "", body: "Equation" } ]
       }
   , lawZygoIsGcata:
       { name: "law-zygo-is-gcata"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "zygoIsGcata :: forall t f a b. Recursive t f => Algebra f b -> GAlgebra (Tuple b) f a -> Equation (t -> a)\nzygoIsGcata f g = Equation\n  { left: zygo f g\n  , right: gcata (distZygo f) g\n  }"
-      , declarations: [ { name: "zygoIsGcata", signature: "forall t f a b. Recursive t f => Algebra f b -> GAlgebra (Tuple b) f a -> Equation (t -> a)", documentation: "" } ]
+      , declarations: [ { name: "zygoIsGcata", signature: "forall t f a b. Recursive t f => Algebra f b -> GAlgebra (Tuple b) f a -> Equation (t -> a)", documentation: "", body: "" } ]
       }
   , lawZygoIsMutu:
       { name: "law-zygo-is-mutu"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "zygoIsMutu :: forall t f a b. Recursive t f => Algebra f b -> GAlgebra (Tuple b) f a -> Equation (t -> a)\nzygoIsMutu f g = Equation\n  { left: zygo f g\n  , right: mutu (f <<< map snd) g\n  }"
-      , declarations: [ { name: "zygoIsMutu", signature: "forall t f a b. Recursive t f => Algebra f b -> GAlgebra (Tuple b) f a -> Equation (t -> a)", documentation: "" } ]
+      , declarations: [ { name: "zygoIsMutu", signature: "forall t f a b. Recursive t f => Algebra f b -> GAlgebra (Tuple b) f a -> Equation (t -> a)", documentation: "", body: "" } ]
       }
   , lawZygoReflects:
       { name: "law-zygo-reflects"
       , source: "src/Zoo/Law/Equations.purs"
       , code: "zygoReflects :: forall t f b. Recursive t f => Corecursive t f => Algebra f b -> Equation (t -> t)\nzygoReflects helper = Equation\n  { left: zygo helper (embed <<< map snd)\n  , right: identity\n  }"
-      , declarations: [ { name: "zygoReflects", signature: "forall t f b. Recursive t f => Corecursive t f => Algebra f b -> Equation (t -> t)", documentation: "" } ]
+      , declarations: [ { name: "zygoReflects", signature: "forall t f b. Recursive t f => Corecursive t f => Algebra f b -> Equation (t -> t)", documentation: "", body: "" } ]
+      }
+  , mutuAlgebras:
+      { name: "mutu-algebras"
+      , source: "src/Zoo/Creature/Mutu.purs"
+      , code: "-- | A successor is odd when its predecessor is even. Each child arrives as\n-- | (even-ness, odd-ness) of the predecessor.\nisOdd :: GAlgebra (Tuple Boolean) NaturalF Boolean\nisOdd = case _ of\n  Zero -> false\n  Successor (Tuple predecessorIsEven _) -> predecessorIsEven\n\n-- | A successor is even when its predecessor is odd. Each child arrives as\n-- | (odd-ness, even-ness) of the predecessor.\nisEven :: GAlgebra (Tuple Boolean) NaturalF Boolean\nisEven = case _ of\n  Zero -> true\n  Successor (Tuple predecessorIsOdd _) -> predecessorIsOdd"
+      , declarations: [ { name: "isOdd", signature: "GAlgebra (Tuple Boolean) NaturalF Boolean", documentation: "A successor is odd when its predecessor is even. Each child arrives as (even-ness, odd-ness) of the predecessor.", body: "case _ of" }
+          , { name: "isEven", signature: "GAlgebra (Tuple Boolean) NaturalF Boolean", documentation: "A successor is even when its predecessor is odd. Each child arrives as (odd-ness, even-ness) of the predecessor.", body: "case _ of" } ]
+      }
+  , mutuDerivation:
+      { name: "mutu-derivation"
+      , source: "src/Zoo/Creature/Mutu.purs"
+      , code: "-- | matryoshka's signature: two algebras, each of whose children come paired\n-- | with the other's result.\nstepTheScheme :: forall t f a b. Recursive t f => GAlgebra (Tuple a) f b -> GAlgebra (Tuple b) f a -> t -> a\nstepTheScheme = mutu\n\n-- | Expand both synonyms.\nstepExpandTheAlgebras :: forall t f a b. Recursive t f => (f (Tuple a b) -> b) -> (f (Tuple b a) -> a) -> t -> a\nstepExpandTheAlgebras = stepTheScheme\n\n-- | Choose the structure: `t` is `Mu NaturalF`.\nstepChooseTheNumber :: forall f a b. Recursive (Mu NaturalF) f => (f (Tuple a b) -> b) -> (f (Tuple b a) -> a) -> Mu NaturalF -> a\nstepChooseTheNumber = stepExpandTheAlgebras\n\n-- | The fundep `t -> f` fixes `f` to `NaturalF`; the constraint is discharged.\nstepTheFunctorFollows :: forall a b. (NaturalF (Tuple a b) -> b) -> (NaturalF (Tuple b a) -> a) -> Mu NaturalF -> a\nstepTheFunctorFollows = stepChooseTheNumber\n\n-- | Both answer yes or no: `a` and `b` are `Boolean`.\nstepChooseTheCarriers :: (NaturalF (Tuple Boolean Boolean) -> Boolean) -> (NaturalF (Tuple Boolean Boolean) -> Boolean) -> Mu NaturalF -> Boolean\nstepChooseTheCarriers = stepTheFunctorFollows\n\n-- | Supply the first algebra, `isOdd`.\nstepSupplyTheFirst :: (NaturalF (Tuple Boolean Boolean) -> Boolean) -> Mu NaturalF -> Boolean\nstepSupplyTheFirst = stepChooseTheCarriers isOdd\n\n-- | Supply the second, `isEven`, whose answer is the result.\nstepSupplyTheSecond :: Mu NaturalF -> Boolean\nstepSupplyTheSecond = stepSupplyTheFirst isEven"
+      , declarations: [ { name: "stepTheScheme", signature: "forall t f a b. Recursive t f => GAlgebra (Tuple a) f b -> GAlgebra (Tuple b) f a -> t -> a", documentation: "matryoshka's signature: two algebras, each of whose children come paired with the other's result.", body: "mutu" }
+          , { name: "stepExpandTheAlgebras", signature: "forall t f a b. Recursive t f => (f (Tuple a b) -> b) -> (f (Tuple b a) -> a) -> t -> a", documentation: "Expand both synonyms.", body: "stepTheScheme" }
+          , { name: "stepChooseTheNumber", signature: "forall f a b. Recursive (Mu NaturalF) f => (f (Tuple a b) -> b) -> (f (Tuple b a) -> a) -> Mu NaturalF -> a", documentation: "Choose the structure: `t` is `Mu NaturalF`.", body: "stepExpandTheAlgebras" }
+          , { name: "stepTheFunctorFollows", signature: "forall a b. (NaturalF (Tuple a b) -> b) -> (NaturalF (Tuple b a) -> a) -> Mu NaturalF -> a", documentation: "The fundep `t -> f` fixes `f` to `NaturalF`; the constraint is discharged.", body: "stepChooseTheNumber" }
+          , { name: "stepChooseTheCarriers", signature: "(NaturalF (Tuple Boolean Boolean) -> Boolean) -> (NaturalF (Tuple Boolean Boolean) -> Boolean) -> Mu NaturalF -> Boolean", documentation: "Both answer yes or no: `a` and `b` are `Boolean`.", body: "stepTheFunctorFollows" }
+          , { name: "stepSupplyTheFirst", signature: "(NaturalF (Tuple Boolean Boolean) -> Boolean) -> Mu NaturalF -> Boolean", documentation: "Supply the first algebra, `isOdd`.", body: "stepChooseTheCarriers isOdd" }
+          , { name: "stepSupplyTheSecond", signature: "Mu NaturalF -> Boolean", documentation: "Supply the second, `isEven`, whose answer is the result.", body: "stepSupplyTheFirst isEven" } ]
+      }
+  , mutuRun:
+      { name: "mutu-run"
+      , source: "src/Zoo/Creature/Mutu.purs"
+      , code: "answered :: Boolean\nanswered = mutu isOdd isEven number"
+      , declarations: [ { name: "answered", signature: "Boolean", documentation: "", body: "mutu isOdd isEven number" } ]
+      }
+  , paraAlgebra:
+      { name: "para-algebra"
+      , source: "src/Zoo/Creature/Para.purs"
+      , code: "-- | Each child arrives twice: as it was (`Tuple original _`) and as it was\n-- | printed. Operators associate to the left, so a left child needs\n-- | parentheses when it binds more loosely than its parent, a right child\n-- | also when it binds equally.\nprint :: GAlgebra (Tuple Expression) ExpressionF String\nprint = case _ of\n  Literal number -> show number\n  Add left right -> operands Additive \" + \" left right\n  Subtract left right -> operands Additive \" − \" left right\n  Multiply left right -> operands Multiplicative \" × \" left right\n  where\n  operands parent symbol (Tuple leftOriginal leftText) (Tuple rightOriginal rightText) =\n    wrapWhen (precedenceOf leftOriginal < parent) leftText\n      <> symbol\n      <> wrapWhen (precedenceOf rightOriginal <= parent) rightText\n\n  wrapWhen needed text\n    | needed = \"(\" <> text <> \")\"\n    | otherwise = text\n\n-- | Peek at the original child's own operator.\nprecedenceOf :: Expression -> Precedence\nprecedenceOf original = case project original of\n  Literal _ -> Atomic\n  Add _ _ -> Additive\n  Subtract _ _ -> Additive\n  Multiply _ _ -> Multiplicative"
+      , declarations: [ { name: "print", signature: "GAlgebra (Tuple Expression) ExpressionF String", documentation: "Each child arrives twice: as it was (`Tuple original _`) and as it was printed. Operators associate to the left, so a left child needs parentheses when it binds more loosely than its parent, a right child also when it binds equally.", body: "case _ of" }
+          , { name: "precedenceOf", signature: "Expression -> Precedence", documentation: "Peek at the original child's own operator.", body: "" } ]
+      }
+  , paraDerivation:
+      { name: "para-derivation"
+      , source: "src/Zoo/Creature/Para.purs"
+      , code: "-- | matryoshka's signature. A `GAlgebra (Tuple t) f a` is an algebra whose\n-- | children come paired with the subtree they were folded from.\nstepTheScheme :: forall t f a. Recursive t f => GAlgebra (Tuple t) f a -> t -> a\nstepTheScheme = para\n\n-- | Expand the synonym: `GAlgebra w f a` is `f (w a) -> a`, here with `w` the\n-- | pair `Tuple t`.\nstepExpandTheAlgebra :: forall t f a. Recursive t f => (f (Tuple t a) -> a) -> t -> a\nstepExpandTheAlgebra = stepTheScheme\n\n-- | Choose the structure: `t` is `Mu ExpressionF`. Note that `t` appears\n-- | inside the algebra too: the originals are whole expression trees.\nstepChooseTheTree :: forall f a. Recursive (Mu ExpressionF) f => (f (Tuple (Mu ExpressionF) a) -> a) -> Mu ExpressionF -> a\nstepChooseTheTree = stepExpandTheAlgebra\n\n-- | The fundep `t -> f` fixes `f` to `ExpressionF`; the constraint is discharged.\nstepTheFunctorFollows :: forall a. (ExpressionF (Tuple (Mu ExpressionF) a) -> a) -> Mu ExpressionF -> a\nstepTheFunctorFollows = stepChooseTheTree\n\n-- | Choose the carrier: we fold to text, so `a` is `String`.\nstepChooseTheCarrier :: (ExpressionF (Tuple (Mu ExpressionF) String) -> String) -> Mu ExpressionF -> String\nstepChooseTheCarrier = stepTheFunctorFollows\n\n-- | Give it the algebra: a printer from trees.\nstepApplyTheAlgebra :: Mu ExpressionF -> String\nstepApplyTheAlgebra = stepChooseTheCarrier print"
+      , declarations: [ { name: "stepTheScheme", signature: "forall t f a. Recursive t f => GAlgebra (Tuple t) f a -> t -> a", documentation: "matryoshka's signature. A `GAlgebra (Tuple t) f a` is an algebra whose children come paired with the subtree they were folded from.", body: "para" }
+          , { name: "stepExpandTheAlgebra", signature: "forall t f a. Recursive t f => (f (Tuple t a) -> a) -> t -> a", documentation: "Expand the synonym: `GAlgebra w f a` is `f (w a) -> a`, here with `w` the pair `Tuple t`.", body: "stepTheScheme" }
+          , { name: "stepChooseTheTree", signature: "forall f a. Recursive (Mu ExpressionF) f => (f (Tuple (Mu ExpressionF) a) -> a) -> Mu ExpressionF -> a", documentation: "Choose the structure: `t` is `Mu ExpressionF`. Note that `t` appears inside the algebra too: the originals are whole expression trees.", body: "stepExpandTheAlgebra" }
+          , { name: "stepTheFunctorFollows", signature: "forall a. (ExpressionF (Tuple (Mu ExpressionF) a) -> a) -> Mu ExpressionF -> a", documentation: "The fundep `t -> f` fixes `f` to `ExpressionF`; the constraint is discharged.", body: "stepChooseTheTree" }
+          , { name: "stepChooseTheCarrier", signature: "(ExpressionF (Tuple (Mu ExpressionF) String) -> String) -> Mu ExpressionF -> String", documentation: "Choose the carrier: we fold to text, so `a` is `String`.", body: "stepTheFunctorFollows" }
+          , { name: "stepApplyTheAlgebra", signature: "Mu ExpressionF -> String", documentation: "Give it the algebra: a printer from trees.", body: "stepChooseTheCarrier print" } ]
+      }
+  , paraRun:
+      { name: "para-run"
+      , source: "src/Zoo/Creature/Para.purs"
+      , code: "printed :: String\nprinted = para print expression"
+      , declarations: [ { name: "printed", signature: "String", documentation: "", body: "para print expression" } ]
+      }
+  , zygoAlgebra:
+      { name: "zygo-algebra"
+      , source: "src/Zoo/Creature/Zygo.purs"
+      , code: "-- | Each child arrives with what the helper fold (`evaluate`) made of it,\n-- | and what this fold printed. A part that comes to zero is left out.\nprintNonZero :: GAlgebra (Tuple Int) ExpressionF String\nprintNonZero = case _ of\n  Literal number -> show number\n  Add (Tuple 0 _) (Tuple 0 _) -> \"0\"\n  Add (Tuple 0 _) (Tuple _ right) -> right\n  Add (Tuple _ left) (Tuple 0 _) -> left\n  Add (Tuple _ left) (Tuple _ right) -> operand left <> \" + \" <> operand right\n  Subtract (Tuple _ left) (Tuple 0 _) -> left\n  Subtract (Tuple _ left) (Tuple _ right) -> operand left <> \" − \" <> operand right\n  Multiply (Tuple 0 _) _ -> \"0\"\n  Multiply _ (Tuple 0 _) -> \"0\"\n  Multiply (Tuple _ left) (Tuple _ right) -> operand left <> \" × \" <> operand right\n  where\n  operand text\n    | contains (Pattern \" \") text = \"(\" <> text <> \")\"\n    | otherwise = text"
+      , declarations: [ { name: "printNonZero", signature: "GAlgebra (Tuple Int) ExpressionF String", documentation: "Each child arrives with what the helper fold (`evaluate`) made of it, and what this fold printed. A part that comes to zero is left out.", body: "case _ of" } ]
+      }
+  , zygoDerivation:
+      { name: "zygo-derivation"
+      , source: "src/Zoo/Creature/Zygo.purs"
+      , code: "-- | matryoshka's signature: a helper `Algebra f b`, and a main algebra whose\n-- | children come paired with the helper's result.\nstepTheScheme :: forall t f a b. Recursive t f => Algebra f b -> GAlgebra (Tuple b) f a -> t -> a\nstepTheScheme = zygo\n\n-- | Expand both synonyms.\nstepExpandTheAlgebras :: forall t f a b. Recursive t f => (f b -> b) -> (f (Tuple b a) -> a) -> t -> a\nstepExpandTheAlgebras = stepTheScheme\n\n-- | Choose the structure: `t` is `Mu ExpressionF`.\nstepChooseTheTree :: forall f a b. Recursive (Mu ExpressionF) f => (f b -> b) -> (f (Tuple b a) -> a) -> Mu ExpressionF -> a\nstepChooseTheTree = stepExpandTheAlgebras\n\n-- | The fundep `t -> f` fixes `f` to `ExpressionF`; the constraint is discharged.\nstepTheFunctorFollows :: forall a b. (ExpressionF b -> b) -> (ExpressionF (Tuple b a) -> a) -> Mu ExpressionF -> a\nstepTheFunctorFollows = stepChooseTheTree\n\n-- | The helper evaluates, so its carrier `b` is `Int`.\nstepChooseTheHelperCarrier :: forall a. (ExpressionF Int -> Int) -> (ExpressionF (Tuple Int a) -> a) -> Mu ExpressionF -> a\nstepChooseTheHelperCarrier = stepTheFunctorFollows\n\n-- | The main fold prints, so `a` is `String`.\nstepChooseTheCarrier :: (ExpressionF Int -> Int) -> (ExpressionF (Tuple Int String) -> String) -> Mu ExpressionF -> String\nstepChooseTheCarrier = stepChooseTheHelperCarrier\n\n-- | Supply the helper: cata's own `evaluate`.\nstepSupplyTheHelper :: (ExpressionF (Tuple Int String) -> String) -> Mu ExpressionF -> String\nstepSupplyTheHelper = stepChooseTheCarrier evaluate\n\n-- | Supply the main algebra: a printer from trees.\nstepSupplyTheAlgebra :: Mu ExpressionF -> String\nstepSupplyTheAlgebra = stepSupplyTheHelper printNonZero"
+      , declarations: [ { name: "stepTheScheme", signature: "forall t f a b. Recursive t f => Algebra f b -> GAlgebra (Tuple b) f a -> t -> a", documentation: "matryoshka's signature: a helper `Algebra f b`, and a main algebra whose children come paired with the helper's result.", body: "zygo" }
+          , { name: "stepExpandTheAlgebras", signature: "forall t f a b. Recursive t f => (f b -> b) -> (f (Tuple b a) -> a) -> t -> a", documentation: "Expand both synonyms.", body: "stepTheScheme" }
+          , { name: "stepChooseTheTree", signature: "forall f a b. Recursive (Mu ExpressionF) f => (f b -> b) -> (f (Tuple b a) -> a) -> Mu ExpressionF -> a", documentation: "Choose the structure: `t` is `Mu ExpressionF`.", body: "stepExpandTheAlgebras" }
+          , { name: "stepTheFunctorFollows", signature: "forall a b. (ExpressionF b -> b) -> (ExpressionF (Tuple b a) -> a) -> Mu ExpressionF -> a", documentation: "The fundep `t -> f` fixes `f` to `ExpressionF`; the constraint is discharged.", body: "stepChooseTheTree" }
+          , { name: "stepChooseTheHelperCarrier", signature: "forall a. (ExpressionF Int -> Int) -> (ExpressionF (Tuple Int a) -> a) -> Mu ExpressionF -> a", documentation: "The helper evaluates, so its carrier `b` is `Int`.", body: "stepTheFunctorFollows" }
+          , { name: "stepChooseTheCarrier", signature: "(ExpressionF Int -> Int) -> (ExpressionF (Tuple Int String) -> String) -> Mu ExpressionF -> String", documentation: "The main fold prints, so `a` is `String`.", body: "stepChooseTheHelperCarrier" }
+          , { name: "stepSupplyTheHelper", signature: "(ExpressionF (Tuple Int String) -> String) -> Mu ExpressionF -> String", documentation: "Supply the helper: cata's own `evaluate`.", body: "stepChooseTheCarrier evaluate" }
+          , { name: "stepSupplyTheAlgebra", signature: "Mu ExpressionF -> String", documentation: "Supply the main algebra: a printer from trees.", body: "stepSupplyTheHelper printNonZero" } ]
+      }
+  , zygoExample:
+      { name: "zygo-example"
+      , source: "src/Zoo/Creature/Zygo.purs"
+      , code: "-- | The expression (2 × 3) + ((10 − 2) × 0): its right half comes to zero.\nexpression :: Expression\nexpression =\n  add\n    (multiply (literal 2) (literal 3))\n    (multiply (subtract (literal 10) (literal 2)) (literal 0))"
+      , declarations: [ { name: "expression", signature: "Expression", documentation: "The expression (2 × 3) + ((10 − 2) × 0): its right half comes to zero.", body: "" } ]
+      }
+  , zygoRun:
+      { name: "zygo-run"
+      , source: "src/Zoo/Creature/Zygo.purs"
+      , code: "printed :: String\nprinted = zygo evaluate printNonZero expression"
+      , declarations: [ { name: "printed", signature: "String", documentation: "", body: "zygo evaluate printNonZero expression" } ]
       }
   }

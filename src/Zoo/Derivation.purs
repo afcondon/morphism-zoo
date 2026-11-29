@@ -4,6 +4,7 @@
 module Zoo.Derivation
   ( Change(..)
   , changes
+  , tellsMoreThan
   ) where
 
 import Prelude
@@ -11,6 +12,10 @@ import Prim hiding (Constraint)
 
 import Data.Array as Array
 import Data.Maybe (Maybe(..))
+import Data.String (Pattern(..), contains, split)
+import Data.String.Regex (split) as Regex
+import Data.String.Regex.Flags (noFlags)
+import Data.String.Regex.Unsafe (unsafeRegex)
 import Sigil.Types (Constraint, RenderType(..))
 
 data Change
@@ -69,3 +74,41 @@ synonymOf :: RenderType -> Maybe String
 synonymOf = case _ of
   TCon name -> Just name
   _ -> Nothing
+
+-- | Does this change say something the step's prose does not? The prose
+-- | already says it when every name the change mentions appears in the
+-- | prose's `backticked` code.
+tellsMoreThan :: String -> Change -> Boolean
+tellsMoreThan prose change = case change of
+  Expanded _ | says "xpand" -> false
+  Discharged _ | says "discharge" -> false
+  _ -> not (Array.all (\name -> Array.elem name spoken) (mentioned change))
+  where
+  says word = contains (Pattern word) prose
+  spoken = Array.concatMap words (Array.mapMaybe codeSpan (Array.mapWithIndex (\index part -> { index, part }) (split (Pattern "`") prose)))
+  codeSpan { index, part } = if index `mod` 2 == 1 then Just part else Nothing
+  words = Array.filter (_ /= "") <<< Regex.split (unsafeRegex "[^A-Za-z0-9_']+" noFlags)
+
+mentioned :: Change -> Array String
+mentioned = case _ of
+  Substituted variable instance_ -> [ variable ] <> namesIn instance_
+  Expanded synonym -> [ synonym ]
+  Discharged className -> [ className ]
+  Supplied argument -> namesIn argument
+
+-- | The constructors and variables a type mentions.
+namesIn :: RenderType -> Array String
+namesIn = case _ of
+  TVar name -> [ name ]
+  TCon name -> [ name ]
+  TApp function arguments -> namesIn function <> Array.concatMap namesIn arguments
+  TArrow argument result -> namesIn argument <> namesIn result
+  TConstrained constraints inner -> (_.className <$> constraints) <> namesIn inner
+  TForall _ inner -> namesIn inner
+  TRecord fields _ -> Array.concatMap (namesIn <<< _.value) fields
+  TRow fields _ -> Array.concatMap (namesIn <<< _.value) fields
+  TParens inner -> namesIn inner
+  TKinded inner kind -> namesIn inner <> namesIn kind
+  TString _ -> []
+  TWildcard -> []
+  TOperator left operator right -> namesIn left <> [ operator ] <> namesIn right

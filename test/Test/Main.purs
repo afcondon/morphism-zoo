@@ -117,7 +117,7 @@ checkLaw = case _ of
         list <- sortedLists
         pure $ holds (apoIsGapo (Apo.insert element)) list <?> ("fails inserting " <> show element <> " into " <> describeList list)
     }
-  ZygoIsMutu -> equationCheck (zygoIsMutu Zygo.parity Zygo.alternate) Zygo.numbers lists describeList
+  ZygoIsMutu -> equationCheck (zygoIsMutu Cata.evaluate Zygo.printNonZero) Zygo.expression expressions describeExpression
   CataIsHisto -> equationCheck (cataIsHisto Cata.evaluate) Cata.expression expressions describeExpression
   AnaIsApo -> equationCheck (anaIsApo Ana.countdown :: Equation (Int -> List Int)) Ana.seed seeds show
   AnaIsFutu -> equationCheck (anaIsFutu Ana.countdown :: Equation (Int -> List Int)) Ana.seed seeds show
@@ -127,13 +127,13 @@ checkLaw = case _ of
   AnaReflects -> equationCheck (anaReflects :: Equation (Expression -> Expression)) Cata.expression expressions describeExpression
   ParaReflects -> equationCheck (paraReflects :: Equation (Expression -> Expression)) Cata.expression expressions describeExpression
   ApoReflects -> equationCheck (apoReflects :: Equation (Expression -> Expression)) Cata.expression expressions describeExpression
-  ZygoReflects -> equationCheck (zygoReflects Zygo.parity :: Equation (List Int -> List Int)) Zygo.numbers lists describeList
-  GapoReflects -> equationCheck (gapoReflects Gapo.descend :: Equation (List Int -> List Int)) Zygo.numbers lists describeList
+  ZygoReflects -> equationCheck (zygoReflects Cata.evaluate :: Equation (Expression -> Expression)) Zygo.expression expressions describeExpression
+  GapoReflects -> equationCheck (gapoReflects Gapo.descend :: Equation (List Int -> List Int)) (fromArray [ 1, 2, 3, 4 ]) lists describeList
   HistoReflects -> equationCheck (histoReflects :: Equation (Expression -> Expression)) Cata.expression expressions describeExpression
   FutuReflects -> equationCheck (futuReflects :: Equation (Expression -> Expression)) Cata.expression expressions describeExpression
   CataIsGcata -> equationCheck (cataIsGcata Cata.evaluate) Cata.expression expressions describeExpression
   ParaIsGcata -> equationCheck (paraIsGcata Para.print) Cata.expression expressions describeExpression
-  ZygoIsGcata -> equationCheck (zygoIsGcata Zygo.parity Zygo.alternate) Zygo.numbers lists describeList
+  ZygoIsGcata -> equationCheck (zygoIsGcata Cata.evaluate Zygo.printNonZero) Zygo.expression expressions describeExpression
   HistoIsGcata -> equationCheck (histoIsGcata Histo.fibonacci) Histo.number naturals (show <<< toInt)
   AnaIsGana -> equationCheck (anaIsGana Ana.countdown :: Equation (Int -> List Int)) Ana.seed seeds show
   ApoIsGana ->
@@ -208,12 +208,12 @@ creatureChecks =
               <?> ("observed futu differs on " <> show encoded)
         }
     }
-  , { name: "zygo: alternating sum of [1,2,3,4] is −2, observed = plain"
+  , { name: "zygo: (2 × 3) + ((10 − 2) × 0) prints without its zero part as 2 × 3, observed = plain"
     , check:
-        { onExample: Zygo.summed == -2 && Zygo.observed.result == Zygo.summed
-        , generated: lists <#> \list ->
-            (observeZygo Zygo.parity Zygo.alternate list).result == zygo Zygo.parity Zygo.alternate list
-              <?> ("observed zygo differs on " <> describeList list)
+        { onExample: Zygo.printed == "2 × 3" && Zygo.observed.result == Zygo.printed
+        , generated: expressions <#> \expression ->
+            (observeZygo Cata.evaluate Zygo.printNonZero expression).result == zygo Cata.evaluate Zygo.printNonZero expression
+              <?> ("observed zygo differs on " <> describeExpression expression)
         }
     }
   , { name: "gapo: the mountain from 1 to 3 is [1,2,3,2,1], observed = plain"

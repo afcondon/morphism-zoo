@@ -1,11 +1,9 @@
--- | The exhibits: every creature the Zoo can show in both registers.
--- |
--- | Phase 2 of the rebuild has one, cata; the other creatures have their
--- | examples, algebras, traces and laws (phase 1) but not yet their pages.
+-- | The exhibits, in page order (the order of `Species`): each fold beside
+-- | its dual, mutu alone, the refolds last.
 module Zoo.Exhibit
-  ( Exhibit
-  , exhibits
+  ( exhibits
   , exhibitOf
+  , module Zoo.Register
   ) where
 
 import Prelude
@@ -13,20 +11,33 @@ import Prelude
 import Data.Array as Array
 import Data.Maybe (Maybe)
 import Zoo.Creature.Cata as Cata
-import Zoo.Register (MuseumRegister, ZooRegister)
-import Zoo.Species (Creature, Species)
-import Zoo.Trace.Frame (Frame)
-
-type Exhibit =
-  { creature :: Creature
-  , trace :: Array Frame
-  , zoo :: ZooRegister
-  , museum :: MuseumRegister
-  }
+import Zoo.Creature.Ana as Ana
+import Zoo.Creature.Para as Para
+import Zoo.Creature.Apo as Apo
+import Zoo.Creature.Histo as Histo
+import Zoo.Creature.Futu as Futu
+import Zoo.Creature.Zygo as Zygo
+import Zoo.Creature.Gapo as Gapo
+import Zoo.Creature.Mutu as Mutu
+import Zoo.Creature.Hylo as Hylo
+import Zoo.Creature.Dyna as Dyna
+import Zoo.Register (Exhibit)
+import Zoo.Species (Species)
 
 exhibits :: Array Exhibit
 exhibits =
-  [ { creature: Cata.creature, trace: Cata.trace, zoo: Cata.zoo, museum: Cata.museum } ]
+  [ Cata.exhibit
+  , Ana.exhibit
+  , Para.exhibit
+  , Apo.exhibit
+  , Histo.exhibit
+  , Futu.exhibit
+  , Zygo.exhibit
+  , Gapo.exhibit
+  , Mutu.exhibit
+  , Hylo.exhibit
+  , Dyna.exhibit
+  ]
 
 exhibitOf :: Species -> Maybe Exhibit
 exhibitOf species = Array.find (\exhibit -> exhibit.creature.species == species) exhibits

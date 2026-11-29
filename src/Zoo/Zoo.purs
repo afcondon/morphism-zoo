@@ -1,8 +1,9 @@
 -- | The Zoo register: a creature's picture-book page.
 -- |
 -- | Each comic panel is a frame of the creature's trace, drawn by HATS; each
--- | speech bubble's numbers come from that frame. The last panel carries the
--- | one block of code the Zoo shows, set by Specimen in the picture-book skin.
+-- | speech bubble's numbers come from that frame. Below the strip, full
+-- | width, is the one block of code the Zoo shows (the algebra or coalgebra),
+-- | set by Specimen in the picture-book skin, and then a scrubbed replay.
 module Zoo.Zoo
   ( page
   , peek
@@ -31,6 +32,8 @@ page toAnatomy exhibit =
     [ header exhibit
     , HH.div [ HP.class_ (HH.ClassName "comic-strip") ]
         (Array.mapWithIndex panel exhibit.zoo.panels)
+    , HH.div [ HP.class_ (HH.ClassName "comic-panel algebra-panel") ]
+        [ codeBlock "picture-book" exhibit.zoo.algebra ]
     , HH.div [ HP.class_ (HH.ClassName "comic-panel flip-book") ]
         [ HH.div [ HP.class_ (HH.ClassName "speech-bubble") ]
             [ HH.text exhibit.zoo.replay ]
@@ -38,6 +41,7 @@ page toAnatomy exhibit =
             PlateView.component
             { container: container "flip-book"
             , colour: exhibit.creature.colour
+            , style: exhibit.style
             , frames: exhibit.trace
             , controls: Scrubber
             , caption: Nothing
@@ -51,8 +55,6 @@ page toAnatomy exhibit =
   where
   container role = "zoo-" <> exhibit.creature.scheme <> "-" <> role
 
-  lastPanel = Array.length exhibit.zoo.panels - 1
-
   panel :: Int -> Panel -> H.ComponentHTML action Slots m
   panel index { frame, speech } =
     HH.div [ HP.class_ (HH.ClassName "comic-panel") ]
@@ -61,12 +63,12 @@ page toAnatomy exhibit =
             PlateView.component
             { container: container ("panel-" <> show index)
             , colour: exhibit.creature.colour
+            , style: exhibit.style
             , frames: [ frame ]
             , controls: StillFrame
             , caption: Nothing
             }
         ]
-          <> (if index == lastPanel then [ codeBlock "picture-book" exhibit.zoo.algebra ] else [])
       )
 
 -- | The page as seen at the edge of the book: its words, not its plates.

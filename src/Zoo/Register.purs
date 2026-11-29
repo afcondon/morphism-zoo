@@ -9,9 +9,12 @@ module Zoo.Register
   , ZooRegister
   , MuseumRegister
   , DerivationStep
+  , Exhibit
   ) where
 
 import Zoo.Generated.Snippets (Snippet)
+import Zoo.Plate (Style)
+import Zoo.Species (Creature)
 import Zoo.Trace.Frame (Frame)
 
 -- | A comic panel: a frame of the trace and what is said about it.
@@ -35,4 +38,16 @@ type MuseumRegister =
   , derivation :: Array DerivationStep
   , punchline :: String
   , plateCaption :: String
+  -- | Paragraphs beside the derivation (with `backticked` code), each
+  -- | written from the trace or the registry where it states a fact.
+  , notes :: Array String
+  }
+
+-- | A creature told in both registers.
+type Exhibit =
+  { creature :: Creature
+  , trace :: Array Frame
+  , style :: Style
+  , zoo :: ZooRegister
+  , museum :: MuseumRegister
   }

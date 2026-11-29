@@ -18,8 +18,10 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Sigil.Parse (parseToRenderType)
-import Zoo.Derivation (Change(..), changes)
+import Zoo.Derivation (Change(..), changes, tellsMoreThan)
 import Zoo.Exhibit (Exhibit)
+import Zoo.Law (CoverEdge(..), dualOf, laws)
+import Zoo.LawText (lawSnippet)
 import Zoo.PlateView (Controls(..))
 import Zoo.PlateView as PlateView
 import Zoo.Register (DerivationStep)
@@ -56,6 +58,7 @@ page navigation exhibits exhibit =
         , HH.slot_ plateSlot plateContainer PlateView.component
             { container: plateContainer
             , colour: exhibit.creature.colour
+            , style: exhibit.style
             , frames: exhibit.trace
             , controls: Scrubber
             , caption: Just exhibit.museum.plateCaption
@@ -65,6 +68,10 @@ page navigation exhibits exhibit =
             [ HH.text exhibit.museum.example ]
         , HH.div [ HP.class_ (HH.ClassName "math-steps") ]
             (Array.mapWithIndex step exhibit.museum.derivation)
+        , HH.div [ HP.class_ (HH.ClassName "museum-notes") ]
+            (exhibit.museum.notes <#> \note -> HH.p [ HP.class_ (HH.ClassName "museum-note") ] (prose note))
+        , relatives
+        , duality
         , HH.div [ HP.class_ (HH.ClassName "math-punchline") ]
             [ HH.blockquote_ [ HH.text exhibit.museum.punchline ] ]
         , colophon
@@ -89,6 +96,49 @@ page navigation exhibits exhibit =
           )
       ]
 
+  -- The specialisation laws that join this creature to its relatives on the
+  -- cover, each as the code the test suite runs.
+  relatives =
+    let
+      related = Array.filter (\law -> Array.any mentionsThis law.edges) laws
+      mentionsThis = case _ of
+        Specialises edge -> edge.simpler == exhibit.creature.species || edge.general == exhibit.creature.species
+        Duality _ -> false
+    in
+      if Array.null related then HH.text ""
+      else
+        HH.section [ HP.class_ (HH.ClassName "museum-relatives") ]
+          ( [ HH.p_ [ HH.text "Its relatives, by laws the test suite checks on the example and on a hundred generated inputs:" ] ]
+              <> (codeBlock "museum-code" <<< lawSnippet <<< _.name <$> related)
+          )
+
+  -- The creature's dual, and the pair of tested laws that licenses the edge.
+  duality = case dualOf exhibit.creature.species of
+    Nothing -> HH.text ""
+    Just dual ->
+      let
+        licensing = Array.filter (\law -> Array.any (isDualityWith dual) law.edges) laws
+      in
+        HH.section [ HP.class_ (HH.ClassName "museum-duality") ]
+          ( [ HH.p_
+                [ HH.text ("Its dual is " <> nameOf dual <> ". Each has a law that rebuilds its input unchanged, and the two laws are mirror images, ")
+                , HH.code_ [ HH.text "embed" ]
+                , HH.text " against "
+                , HH.code_ [ HH.text "project" ]
+                , HH.text ": that tested pair is what draws the edge between them on the cover."
+                ]
+            ]
+              <> (codeBlock "museum-code" <<< lawSnippet <<< _.name <$> licensing)
+          )
+
+  isDualityWith dual = case _ of
+    Duality { fold, unfold } -> (fold == dual && unfold == exhibit.creature.species) || (unfold == dual && fold == exhibit.creature.species)
+    Specialises _ -> false
+
+  nameOf species = case Array.find (\other -> other.creature.species == species) exhibits of
+    Just other -> other.creature.scheme
+    Nothing -> show species
+
   colophon =
     HH.footer [ HP.class_ (HH.ClassName "museum-colophon") ]
       [ HH.p_
@@ -105,7 +155,7 @@ changeList :: forall w i. Maybe DerivationStep -> DerivationStep -> Array (HH.HT
 changeList previous current = case previous, parseToRenderType current.signature of
   Just before, Just after -> case parseToRenderType before.signature of
     Just earlier ->
-      let found = changes earlier after
+      let found = Array.filter (tellsMoreThan current.annotation) (changes earlier after)
       in
         if Array.null found then []
         else [ HH.ul [ HP.class_ (HH.ClassName "step-changes") ] (describe <$> found) ]

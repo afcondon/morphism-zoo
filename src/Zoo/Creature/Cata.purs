@@ -10,6 +10,7 @@ module Zoo.Creature.Cata
   , trace
   , zoo
   , museum
+  , exhibit
   , stepTheScheme
   , stepExpandTheAlgebra
   , stepChooseTheTree
@@ -22,12 +23,14 @@ import Prelude hiding (add)
 
 import Data.Array as Array
 import Data.Functor.Mu (Mu)
-import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Maybe (Maybe(..))
 import Data.String (joinWith)
 import Matryoshka (class Recursive, Algebra, cata)
 import Zoo.Functor.Expression (Expression, ExpressionF(..), add, layerLabel, literal, multiply, subtract, written)
 import Zoo.Generated.Snippets (snippets)
-import Zoo.Register (MuseumRegister, Panel, ZooRegister, DerivationStep)
+import Zoo.Plate (Orientation(..), Values(..))
+import Zoo.Register (Exhibit, MuseumRegister, Panel, ZooRegister)
+import Zoo.Story (declaredName, derivation, listed, valueOf)
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
 import Zoo.Trace.Frame (Frame, Mark, Phase(..), childrenOf, firstFrameWhere, foldFrames, isLeaf, lastFrame, marks)
 import Zoo.Trace.Observe (FoldStep, Observed, observeCata)
@@ -48,7 +51,10 @@ creature =
 -- snippet:begin cata-example
 -- | The expression (2 × 3) + (10 − 2), built one layer at a time.
 expression :: Expression
-expression = add (multiply (literal 2) (literal 3)) (subtract (literal 10) (literal 2))
+expression =
+  add
+    (multiply (literal 2) (literal 3))
+    (subtract (literal 10) (literal 2))
 -- snippet:end cata-example
 
 -- snippet:begin cata-algebra
@@ -71,7 +77,10 @@ observed = observeCata evaluate expression
 
 -- | One frame before the fold, and one after each application of `evaluate`.
 trace :: Array Frame
-trace = foldFrames layerLabel show expression observed.steps
+trace = foldFrames { label: const layerLabel, value: show, recalled: const [] } expression observed.steps
+
+exhibit :: Exhibit
+exhibit = { creature, trace, style: { orientation: Downward, values: InDisc }, zoo, museum }
 
 -- -----------------------------------------------------------------------------
 -- The derivation. Each step is a binding whose type is that step's
@@ -114,7 +123,7 @@ stepApplyTheAlgebra = stepChooseTheCarrier evaluate
 
 -- | The algebra's name, as declared in its snippet.
 algebraName :: String
-algebraName = maybe "" _.name (Array.head snippets.cataAlgebra.declarations)
+algebraName = declaredName snippets.cataAlgebra
 
 zoo :: ZooRegister
 zoo =
@@ -171,14 +180,6 @@ zoo =
   sum frame mark =
     joinWith (" " <> mark.label <> " ") (valueOf <$> childrenOf mark.path frame) <> " = " <> valueOf mark
 
-  valueOf :: Mark -> String
-  valueOf mark = fromMaybe mark.label mark.value
-
-  listed :: Array String -> String
-  listed items = case Array.unsnoc items of
-    Just { init, last } | not (Array.null init) -> joinWith ", " init <> " and " <> last
-    _ -> joinWith "" items
-
 -- -----------------------------------------------------------------------------
 -- The Museum register
 
@@ -186,19 +187,8 @@ museum :: MuseumRegister
 museum =
   { example: "Evaluating " <> written expression <> " = " <> show evaluated
   , code: [ snippets.cataExample, snippets.cataAlgebra, snippets.cataRun ]
-  , derivation: derivationSteps
+  , derivation: derivation creature.scheme snippets.cataDerivation
   , punchline: "Separation of concerns: the algebra says what to do with one layer; cata says how to walk the tree."
+  , notes: []
   , plateCaption: "Plate I. The fold, one application of the algebra per frame. Values rise from the leaves to the root."
   }
-  where
-  derivationSteps :: Array DerivationStep
-  derivationSteps = snippets.cataDerivation.declarations <#> \declaration ->
-    { signature: declaration.signature
-    , annotation: declaration.documentation
-    , shownAs: maybe creature.scheme (const (creature.scheme <> " " <> algebraName)) (finalStep declaration.name)
-    }
-
-  finalStep :: String -> Maybe String
-  finalStep name = case Array.last snippets.cataDerivation.declarations of
-    Just last | last.name == name -> Just name
-    _ -> Nothing

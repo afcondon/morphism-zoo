@@ -1205,7 +1205,7 @@ body {
 
 .plate-figure { margin: 0; width: 100%; display: flex; flex-direction: column; align-items: center; }
 .plate-container { width: 100%; display: flex; justify-content: center; }
-.plate { width: 100%; max-width: 420px; height: auto; overflow: visible; }
+.plate { max-width: 100%; height: auto; overflow: visible; }
 
 .plate-edge { stroke: var(--zoo-charcoal); stroke-width: 4; stroke-linecap: round; }
 .plate--running .plate-edge--pending { stroke: #c8c4bc; }
@@ -1216,8 +1216,8 @@ body {
 .plate--running .plate-node--pending { opacity: 0.3; }
 .plate-node--done.plate-node--branch { fill: var(--zoo-pink); }
 .plate-node--active.plate-node--branch { fill: var(--zoo-pink); }
-.plate-node--active.plate-node--root,
-.plate-node--done.plate-node--root { fill: var(--zoo-purple); }
+.plate--downward .plate-node--active.plate-node--root.plate-node--branch,
+.plate--downward .plate-node--done.plate-node--root.plate-node--branch { fill: var(--zoo-purple); }
 
 .plate-halo { fill: var(--zoo-yellow); opacity: 0.55; stroke: none; }
 
@@ -1359,3 +1359,88 @@ body {
   color: #777;
   font-size: 0.9rem;
 }
+
+/* =============================================================================
+   Plates, phase 3: seeds, captions, notes, and per-creature accents
+   ============================================================================= */
+
+.plate-node--seed { fill: var(--zoo-warm-white); stroke-dasharray: 6 5; }
+.plate-label--seed { fill: var(--zoo-charcoal); stroke: none; font-size: 20px; }
+.plate--running .plate-node--seed.plate-node--pending { opacity: 1; }
+.plate--running .plate-label--seed.plate-label--pending { opacity: 1; }
+
+.plate-node--leaf.plate-node--active,
+.plate-node--leaf.plate-node--done { fill: var(--zoo-teal); }
+.plate-node--discarded { opacity: 0.25; }
+.plate-node--reused { fill: var(--zoo-yellow); }
+.plate-label--reused { fill: var(--zoo-charcoal); stroke: none; }
+.plate-node--recalled { stroke: var(--zoo-orange); stroke-width: 6; }
+.plate-node--main { fill: var(--creature); }
+.plate-node--helper { fill: #7a9e5c; }
+.plate-node--first { fill: var(--creature); }
+.plate-node--second { fill: var(--zoo-blue); }
+.plate-edge--discarded { opacity: 0.25; }
+
+.plate-caption-text {
+  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive;
+  font-weight: 700;
+  font-size: 18px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--zoo-charcoal);
+}
+.plate-caption-text--seed { font-weight: 400; fill: #777; }
+.plate--running .plate-caption-text--pending { opacity: 0.4; }
+.plate-note {
+  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive;
+  font-size: 16px;
+  text-anchor: middle;
+  fill: var(--zoo-purple);
+  font-weight: 700;
+}
+
+.algebra-panel { margin-bottom: 1.5rem; align-items: stretch; }
+.algebra-panel .specimen-doc.picture-book { margin-top: 0; border: none; }
+
+.museum-notes { margin: 1.5rem 0 0; }
+.museum-note, .museum-relatives p, .museum-duality p {
+  font-size: 0.9rem;
+  color: #444;
+  line-height: 1.6;
+}
+.museum-note code, .museum-duality code { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+.museum-relatives, .museum-duality { margin-top: 1.5rem; }
+
+/* Apo's input row is not waiting to be computed: it stays in full view
+   until a cell of it is copied (discarded) or handed over (reused). */
+.plate--running .plate-node--pending.plate-node--input,
+.plate--running .plate-label--pending.plate-label--input { opacity: 1; }
+.plate--running .plate-node--pending:not(.plate-node--input):not(.plate-node--seed) { opacity: 0.3; }
+
+/* Specimen's marginalia is an editorial pull-quote (cream block, accent
+   circle, drop cap). In the Zoo's skin and on the Museum's page it is set
+   as plain prose: CSS over Specimen's own class names, nothing more. */
+.picture-book .row > .marginalia,
+.museum-code .row > .marginalia {
+  margin-top: 0.9rem;
+  padding: 0;
+  background: transparent;
+  border: none;
+  max-width: none;
+  font-size: 0.95rem;
+}
+.picture-book .row > .marginalia { font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive; font-style: normal; }
+.museum-code .row > .marginalia { font-family: 'STIX Two Text', Georgia, serif; color: #444; }
+.picture-book .row > .marginalia::before,
+.museum-code .row > .marginalia::before { display: none; }
+.picture-book .row > .marginalia p.can-dropcap:first-of-type::first-letter,
+.museum-code .row > .marginalia p.can-dropcap:first-of-type::first-letter {
+  font: inherit;
+  font-size: 1em;
+  line-height: inherit;
+  float: none;
+  font-weight: 700;
+  margin: 0;
+  color: var(--accent);
+}
+.museum-code { --accent: #555; }

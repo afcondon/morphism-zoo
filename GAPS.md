@@ -9,6 +9,11 @@ coordinate.
 
 ### `paraM` pairs each child with its parent, not with itself — bug
 
+**To file.** purescript-contrib/purescript-matryoshka v1.0.0,
+`src/Matryoshka/Fold.purs:225`. Repro: the para creature's `print` algebra
+run by `paraM` in `Identity` on `(2 × 3) + (10 − 2)` (test sentinel in
+`test/Test/Main.purs`).
+
 **Found.** `Matryoshka.Fold.paraM`:
 
 ```purescript
@@ -28,10 +33,12 @@ the wrong "original" child and prints `2 × (3) + (10 − (2))` instead of
 **Done.** The Zoo observes `para` through a widened carrier over pure `para`
 instead (`Zoo.Trace.Observe.observePara`). The test suite carries a sentinel,
 "upstream: matryoshka 1.0.0 paraM still differs from para", which will fail
-the day `paraM` is fixed, as a prompt to go back to the monadic route. An
-upstream PR is Andrew's call.
+the day `paraM` is fixed, as a prompt to go back to the monadic route. Not
+filed upstream: Andrew's call.
 
 ### `annotateTopDown` never threads its accumulator — bug
+
+**To file.** v1.0.0, `src/Matryoshka/Fold.purs:351`.
 
 **Found.**
 
@@ -55,19 +62,27 @@ A per-child variant needs a `TraversableWithIndex`-style hook; out of scope.
 
 ### `universe` is always empty — bug (not used by the Zoo)
 
-`universe t = universe =<< children t` never includes `t`, so on a leaf it
+v1.0.0, `src/Matryoshka/Fold.purs:383`. `universe t = universe =<< children t` never includes `t`, so on a leaf it
 is `Nil` and therefore everywhere. Should be `t : (universe =<< children t)`.
 Found while reading `Matryoshka.Fold`; recorded so it is not lost.
 
 ### `mutu` recomputes: exponential in depth — behaviour worth showing
 
 `mutu f g = g <<< map go <<< project where go x = Tuple (mutu g f x) (mutu f g x)`
-re-runs both folds from every node. On the mutu creature's example (is 4
-even? five nodes) the two algebras are applied **31** times, not 10. The
-observed trace shows every application, so the mutu plate (phase 3) will
-show the recomputation honestly. A sharing definition (`gcata` with a
-pairing distributive law, or `cata` into a pair) would be linear; whether to
-say so on the page, and whether to raise it upstream, is Andrew's call.
+(v1.0.0, `src/Matryoshka/Fold.purs:314`) re-runs both folds from every
+node. On the mutu creature's example (is 4 even? five nodes) the two
+algebras are applied **31** times, not 10 (2^(n+1) − 1 for n). The observed
+trace shows every application: the mutu plate has 31 frames, and the
+Museum page states the count, read from the trace. A sharing definition (`cata` into a pair) would be linear. Not raised
+upstream: Andrew's call.
+
+### dyna's coalgebra steps are not observed — how the plate copes
+
+The dyna plate has to show the amounts the coalgebra lays out, but the
+widened carrier only sees the algebra. The plate draws them from
+`ana amounts target` — matryoshka's `ana` on the creature's own coalgebra,
+a second run made only to have the layers to draw — and the Museum page
+says the coalgebra's steps are not in the trace.
 
 ### No monadic variants for `zygo`, `gapo`, `mutu`, `histo`, `dyna`
 
@@ -131,15 +146,32 @@ The picture-book skin needed nothing else: it is CSS over Specimen's own
 class names and custom properties (`--gutter`, `--accent`, …), in
 `public/style.css` under "The picture-book skin for Specimen".
 
-### HATS: an update transition tweens a numeric `textContent` — gap, logged
+### Specimen: the marginalia pull-quote is styled by fixed values — minor
 
-`InterpreterTick`'s update phase skips numeric attributes when applying the
-template and interpolates them instead, and `textContent` is treated like
-any other attribute. A label changing from `10` to `8` under a GUP update
-transition would count down through fractions. The plates keep labels in a
-plain `forEach` (no update transition) so they change at once. Smallest
-API: never interpolate `textContent`, or let a `PhaseSpec` name the
-attributes it interpolates.
+A declaration's doc comment becomes an editorial pull-quote (cream block,
+accent circle, serif drop cap) unless it is very short. Its background,
+border and circle are fixed values in `.row > .marginalia`, not custom
+properties, so a themed page restyles them by overriding those selectors
+(the Zoo does, for both skins: plain prose with an accented first letter).
+CSS over Specimen's class names, as the brief allows; recorded because a
+`--marginalia-*` set of custom properties would make the next theme free.
+
+### HATS: the update phase mishandled `textContent` — fixed upstream
+
+**Found (phase 2, logged; fixed in phase 3).** `InterpreterTick`'s update
+phase skips numeric-looking attributes when applying the template and
+interpolates them instead, and treated `textContent` like any other
+attribute. So under a GUP update transition a label changing from a
+non-number to a number ("×" to "6") was never updated at all (skipped as
+numeric; no transition, because its old value is not a number), and a
+numeric label would count through fractions.
+
+**Needed (phase 3).** Apo's reused tail slides to a new place, so its labels
+need update transitions on `x`/`y` while their text stays exact.
+
+**Done.** purescript-hylograph-selection `29d7eb0`: `textContent` is always
+set at once and never interpolated. The Zoo builds HATS from the sibling
+checkout; not yet published.
 
 ### hylograph-transitions: a started Coordinator never stops on its own — gap, logged
 

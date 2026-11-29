@@ -27,4 +27,4 @@ splitLabel :: forall half. SplitF half -> String
 splitLabel = case _ of
   Empty -> "∅"
   Single element -> show element
-  Halves _ _ -> "split"
+  Halves _ _ -> "½"
