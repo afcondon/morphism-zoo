@@ -11006,7 +11006,7 @@
         return "Dyna";
       }
       ;
-      throw new Error("Failed pattern match at Zoo.Species (line 35, column 10 - line 46, column 19): " + [v.constructor.name]);
+      throw new Error("Failed pattern match at Zoo.Species (line 36, column 10 - line 47, column 19): " + [v.constructor.name]);
     }
   };
   var eqSpecies = {
@@ -11213,6 +11213,16 @@
       };
     }
   };
+  var tenniel = function(file) {
+    return function(plate2) {
+      return new Portrait({
+        source: "plates/web/" + (file + ".jpg"),
+        description: "John Tenniel's illustration: " + plate2,
+        caption: plate2,
+        credit: "Illustration by John Tenniel, public domain"
+      });
+    };
+  };
   var moduleName = function(v) {
     if (v instanceof FoldModule) {
       return "Matryoshka.Fold";
@@ -11226,7 +11236,7 @@
       return "Matryoshka.Refold";
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Species (line 70, column 14 - line 73, column 38): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Species (line 71, column 14 - line 74, column 38): " + [v.constructor.name]);
   };
   var pursuitEntry = function(creature12) {
     return "https://pursuit.purescript.org/packages/purescript-matryoshka/1.0.0/docs/" + (moduleName(creature12.home) + ("#v:" + creature12.scheme));
@@ -20980,7 +20990,7 @@
       tagline: "Unfolds a structure from the top down",
       colour: "#4D8BF5",
       side: UnfoldSide.value,
-      portrait: PortraitToCome.value
+      portrait: tenniel("ana")("Alice and the Mouse in the pool of tears")
     };
   })();
   var countdown = function(remaining) {
@@ -21230,7 +21240,7 @@
       tagline: "Unfolds, and can stop early with the rest already built",
       colour: "#FF78AE",
       side: UnfoldSide.value,
-      portrait: PortraitToCome.value
+      portrait: tenniel("apo")("The Cheshire Cat, grinning")
     };
   })();
   var copied = function(path) {
@@ -21788,7 +21798,7 @@
       tagline: "Folds a structure from the bottom up",
       colour: "#FF6B35",
       side: FoldSide.value,
-      portrait: PortraitToCome.value
+      portrait: tenniel("cata")("The Caterpillar on the mushroom")
     };
   })();
   var museum3 = /* @__PURE__ */ (function() {
@@ -22079,7 +22089,7 @@
       tagline: "Lays out the subproblems, then solves them from memory",
       colour: "#B565A7",
       side: Axis.value,
-      portrait: PortraitToCome.value
+      portrait: tenniel("dyna")("The Mad Tea-Party")
     };
   })();
   var coins = [1, 2, 5];
@@ -22421,7 +22431,7 @@
       tagline: "Unfolds several layers at once",
       colour: "#E07A5F",
       side: UnfoldSide.value,
-      portrait: PortraitToCome.value
+      portrait: tenniel("futu")("The Sheep knitting in the shop")
     };
   })();
   var museum5 = /* @__PURE__ */ (function() {
@@ -22730,7 +22740,7 @@
       tagline: "Folds with the whole history at hand",
       colour: "#FFD93D",
       side: FoldSide.value,
-      portrait: PortraitToCome.value
+      portrait: tenniel("histo")("The Mock Turtle and the Gryphon")
     };
   })();
   var computed = /* @__PURE__ */ histo(recursiveMu4)(fibonacci)(number);
@@ -23189,7 +23199,7 @@
       tagline: "Unfolds then folds, never holding the whole middle",
       colour: "#845EC2",
       side: Axis.value,
-      portrait: PortraitToCome.value
+      portrait: tenniel("hylo")("The Walrus and the Carpenter, with the oysters")
     };
   })();
   var museum8 = /* @__PURE__ */ (function() {
@@ -23273,7 +23283,7 @@
       tagline: "Two folds holding hands",
       colour: "#1B998B",
       side: FoldSide.value,
-      portrait: PortraitToCome.value
+      portrait: tenniel("mutu")("The Fish-Footman hands the Frog-Footman the invitation")
     };
   })();
   var applications = /* @__PURE__ */ (function() {
@@ -23857,7 +23867,7 @@
       tagline: "A fold with a helper fold beside it",
       colour: "#2ECC71",
       side: FoldSide.value,
-      portrait: PortraitToCome.value
+      portrait: tenniel("zygo")("Alice at croquet, with the flamingo and the hedgehog")
     };
   })();
   var museum11 = /* @__PURE__ */ (function() {
@@ -32944,14 +32954,14 @@
   };
   var portrait = function(exhibit12) {
     if (exhibit12.creature.portrait instanceof Portrait) {
-      return figure([class_("creature-portrait"), style("--creature-colour: " + colourOf(exhibit12))])([img([src9(exhibit12.creature.portrait.value0.source), alt5(exhibit12.creature.portrait.value0.description), class_("creature-portrait-image")]), figcaption([class_("creature-portrait-caption")])([text5(exhibit12.creature.portrait.value0.caption), span4([class_("creature-portrait-credit")])([text5(exhibit12.creature.portrait.value0.credit)])])]);
+      return figure([class_("creature-portrait"), style("--creature-colour: " + colourOf(exhibit12))])([span4([class_("creature-portrait-wash")])([img([src9(exhibit12.creature.portrait.value0.source), alt5(exhibit12.creature.portrait.value0.description), class_("creature-portrait-image")])]), figcaption([class_("creature-portrait-caption")])([text5(exhibit12.creature.portrait.value0.caption), span4([class_("creature-portrait-credit")])([text5(exhibit12.creature.portrait.value0.credit)])])]);
     }
     ;
     if (exhibit12.creature.portrait instanceof PortraitToCome) {
       return figure([class_("creature-portrait creature-portrait--to-come"), style("--creature-colour: " + colourOf(exhibit12)), attr2("role")("img"), attr2("aria-label")("A portrait of " + (exhibit12.creature.scheme + ", to come"))])([span4([class_("creature-portrait-initial")])([text5(exhibit12.creature.scheme)]), figcaption([class_("creature-portrait-caption")])([text5("portrait to come")])]);
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Zoo (line 96, column 20 - line 114, column 8): " + [exhibit12.creature.portrait.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Zoo (line 96, column 20 - line 117, column 8): " + [exhibit12.creature.portrait.constructor.name]);
   };
   var header2 = function(exhibit12) {
     return header([class_("chapter-header")])([portrait(exhibit12), div2([class_("chapter-heading")])([h2([class_("chapter-title"), style("color: " + colourOf(exhibit12))])([text5(exhibit12.creature.title)]), p([class_("chapter-tagline")])([text5(exhibit12.creature.tagline)])])]);
@@ -33258,7 +33268,7 @@
     return div2([class_("book-page cover-page")])([div2([class_("cover-content")])([h1([class_("cover-title")])([text5("The Morphism Zoo")]), p([class_("cover-subtitle")])([text5("A friendly guide to recursion schemes")]), div2([class_("cover-sides")])([span4([class_("cover-side cover-side--fold")])([text5("folds")]), span4([class_("cover-side cover-side--axis")])([text5("refolds")]), span4([class_("cover-side cover-side--unfold")])([text5("unfolds")])]), div2([class_("cover-dag")])([slot_22(drawingSlot)("cover")(component2(dictMonadAff.MonadEffect0()))({
       container: "cover-drawing",
       drawing: cover
-    })]), p([class_("cover-legend")])([text5("An arrow runs from a creature to one that can do everything it can, and more. A dashed arc joins a fold to its dual: each has a tested law that rebuilds its input unchanged, and the two laws are mirror images of each other, "), code_([text5("embed")]), text5(" against "), code_([text5("project")]), text5(". Every line here is drawn only because a law in the test suite says it may be.")]), p([class_("cover-hint")])([text5("tap a creature to visit its page")]), aside([class_("reptile-house")])([h3_([text5("The reptile house")]), p_([text5("Not yet open. matryoshka also ships chrono and codyna, prepro and postpro, and the elgot variants. They will live here when the eleven above have earned their keep.")])]), section([class_("cover-museum")])([p([class_("museum-invite-question")])([text5("Would you like to see what they look like on the inside?")]), h2([class_("cover-museum-title")])([text5("The Anatomical Museum")]), p([class_("museum-invite-subtitle")])([text5("Type signatures, substitutions & the algebra beneath")]), a([class_("cover-anatomy-room"), href4(printRoute(AnatomyRoom2.value))])([text5("Enter the anatomy room \u2192")]), p([class_("cover-museum-note")])([text5("where every generalised fold is one machine with a distributive law. Or start with "), a([class_("museum-link-text"), href4(printRoute(new CreatureView(Cata.value, Anatomy.value)))])([text5("the anatomy of cata")]), text5(".")])])])]);
+    })]), p([class_("cover-legend")])([text5("An arrow runs from a creature to one that can do everything it can, and more. A dashed arc joins a fold to its dual: each has a tested law that rebuilds its input unchanged, and the two laws are mirror images of each other, "), code_([text5("embed")]), text5(" against "), code_([text5("project")]), text5(". Every line here is drawn only because a law in the test suite says it may be.")]), p([class_("cover-hint")])([text5("tap a creature to visit its page")]), aside([class_("reptile-house")])([img([class_("reptile-house-plate"), src9("plates/web/reptile-house.jpg"), alt5("John Tenniel's illustration: the Jabberwock"), title2("The Jabberwock. Illustration by John Tenniel, public domain")]), h3_([text5("The reptile house")]), p_([text5("Not yet open. matryoshka also ships chrono and codyna, prepro and postpro, and the elgot variants. They will live here when the eleven above have earned their keep.")])]), section([class_("cover-museum")])([p([class_("museum-invite-question")])([text5("Would you like to see what they look like on the inside?")]), h2([class_("cover-museum-title")])([text5("The Anatomical Museum")]), p([class_("museum-invite-subtitle")])([text5("Type signatures, substitutions & the algebra beneath")]), a([class_("cover-anatomy-room"), href4(printRoute(AnatomyRoom2.value))])([text5("Enter the anatomy room \u2192")]), p([class_("cover-museum-note")])([text5("where every generalised fold is one machine with a distributive law. Or start with "), a([class_("museum-link-text"), href4(printRoute(new CreatureView(Cata.value, Anatomy.value)))])([text5("the anatomy of cata")]), text5(".")])])])]);
   };
   var render5 = function(dictMonadAff) {
     var cover1 = cover2(dictMonadAff);

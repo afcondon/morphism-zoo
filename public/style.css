@@ -1520,23 +1520,33 @@ body {
    plates arrive, a neutral frame in the creature's colour.
    ============================================================================= */
 
-.chapter-header { display: flex; align-items: center; justify-content: center; gap: 1.5rem; text-align: left; }
-.creature-portrait { margin: 0; flex: 0 0 auto; width: 7rem; text-align: center; }
-.creature-portrait-image {
+.chapter-header { display: flex; align-items: center; justify-content: center; gap: 1.75rem; text-align: left; }
+.creature-portrait { margin: 0; flex: 0 0 auto; width: 12rem; text-align: center; }
+.creature-portrait-wash {
   display: block;
-  width: 7rem;
-  height: 7rem;
-  object-fit: contain;
+  padding: 0.5rem;
   border: 3px solid var(--zoo-charcoal);
   border-radius: 1rem;
-  background: color-mix(in srgb, var(--creature-colour) 22%, white);
+  background: color-mix(in srgb, var(--creature-colour) 30%, white);
+  box-shadow: 4px 4px 0 var(--zoo-charcoal);
+  isolation: isolate;
+}
+.creature-portrait-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 14rem;
+  object-fit: contain;
   mix-blend-mode: multiply;
+  /* Whiten the paper (cream or white) before the multiply, so every scan
+     takes the same wash; the ink stays black. */
+  filter: grayscale(1) contrast(1.35) brightness(1.12);
 }
 .creature-portrait--to-come::before {
   content: "";
   display: block;
-  width: 7rem;
-  height: 7rem;
+  width: 12rem;
+  height: 9rem;
   border: 3px dashed color-mix(in srgb, var(--creature-colour) 70%, var(--zoo-charcoal));
   border-radius: 1rem;
   background: color-mix(in srgb, var(--creature-colour) 14%, white);
@@ -1546,8 +1556,8 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  width: 7rem;
-  height: 7rem;
+  width: 12rem;
+  height: 9rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1555,7 +1565,7 @@ body {
   font-weight: 700;
   color: color-mix(in srgb, var(--creature-colour) 75%, var(--zoo-charcoal));
 }
-.creature-portrait-caption { margin-top: 0.3rem; font-size: 0.75rem; font-style: italic; opacity: 0.7; line-height: 1.3; }
+.creature-portrait-caption { margin-top: 0.55rem; font-size: 0.75rem; font-style: italic; opacity: 0.7; line-height: 1.3; }
 .creature-portrait-credit { display: block; font-style: normal; opacity: 0.8; }
 
 /* =============================================================================
@@ -1643,3 +1653,12 @@ body {
 .anatomy-machine .sig-full { font-size: 18px; width: fit-content; }
 .anatomy-machine .sig-quant, .anatomy-machine .sig-ctx-item { font-size: 16px; }
 .anatomy-machine .sig-leader { min-width: 2rem; }
+
+.reptile-house-plate {
+  float: right;
+  width: 6.5rem;
+  margin: 0 0 0.5rem 1rem;
+  mix-blend-mode: multiply;
+  filter: grayscale(1) contrast(1.3) brightness(1.1);
+  opacity: 0.75;
+}

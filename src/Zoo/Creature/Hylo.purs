@@ -39,7 +39,7 @@ import Zoo.Functor.Split (SplitF(..), splitLabel)
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
-import Zoo.Species (Colour(..), Creature, Portrait(..), SchemeModule(..), Side(..), Species(..))
+import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..), tenniel)
 import Zoo.Story (derivation, stepFrames)
 import Zoo.Trace.Frame (Frame, Phase(..), Role(..), edit, mark, marks, prune, replaceSubtree, replay)
 import Zoo.Trace.Observe (HyloStep(..), Observed, observeHylo)
@@ -55,7 +55,7 @@ creature =
   , tagline: "Unfolds then folds, never holding the whole middle"
   , colour: Colour "#845EC2"
   , side: Axis
-  , portrait: PortraitToCome
+  , portrait: tenniel "hylo" "The Walrus and the Carpenter, with the oysters"
   }
 
 unsorted :: Array Int

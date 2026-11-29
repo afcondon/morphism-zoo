@@ -257,6 +257,8 @@ const special = {
 };
 
 // `node check.mjs 4314 zygo hylo` checks only those creatures.
+// The creatures whose plate has not been chosen yet.
+const withoutPlate = ["para", "gapo"];
 const allCreatures = ["cata", "ana", "para", "apo", "histo", "futu", "zygo", "gapo", "mutu", "hylo", "dyna"];
 const chosen = process.argv.slice(3);
 const creatures = chosen.length ? allCreatures.filter((c) => chosen.includes(c)) : allCreatures;
@@ -512,7 +514,17 @@ for (const creature of creatures) {
     `${creature}: no lettering collides in the four panels` + (panelClashes.length ? ` (${panelClashes.slice(0, 3).join("; ")})` : ""));
   expect(await page.$(".page-frame .algebra-panel .specimen-doc.picture-book .row") !== null,
     `${creature}: the (co)algebra, full width below the strip, set by Specimen in the picture-book skin`);
-  expect(await page.$(".chapter-header .creature-portrait--to-come") !== null, `${creature}: the portrait slot stands beside the title, waiting for its picture`);
+  if (withoutPlate.includes(creature)) {
+    expect(await page.$(".chapter-header .creature-portrait--to-come") !== null, `${creature}: the portrait slot stands beside the title, waiting for its picture`);
+  } else {
+    const portrait = await page.$eval(".chapter-header .creature-portrait", (el) => ({
+      loaded: el.querySelector("img")?.complete && el.querySelector("img").naturalWidth > 0,
+      source: el.querySelector("img")?.getAttribute("src"),
+      caption: el.querySelector("figcaption")?.textContent ?? "",
+    })).catch(() => ({}));
+    expect(portrait.loaded && portrait.source === `plates/web/${creature}.jpg` && /Illustration by John Tenniel, public domain/.test(portrait.caption),
+      `${creature}: its Tenniel portrait, web-sized, beside the title, captioned and credited (${portrait.source})`);
+  }
   expect((await page.$$(".page-frame .playback, .page-frame .playback-controls")).length === 0, `${creature}: nothing plays inline on Story`);
   expect((await page.$eval(".page-foot", (el) => el.textContent).catch(() => "")) === footWords, `${creature}: the foot of Story reads "${footWords}"`);
   await settle(600);

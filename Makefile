@@ -6,11 +6,12 @@
 #   make test       spago test (results, observed = plain, laws, cover edges)
 #   make bundle     public/bundle.js, plus the stylesheets of Sigil and Specimen
 #   make check      headless Chrome: every plate through every frame (check.mjs)
+#   make plates     web-sized copies of the Tenniel scans, in public/plates/web/
 
 SIGIL_CSS    := ../../purescript-hylograph-libs/purescript-sigil/sigil.css
 SPECIMEN_CSS := ../../code-typography/specimen/public/style.css
 
-.PHONY: all snippets check-snippets build test bundle styles check
+.PHONY: all snippets check-snippets build test bundle styles check plates
 
 all: snippets build test bundle
 
@@ -40,3 +41,8 @@ bundle: check-snippets styles
 
 check: bundle
 	node check.mjs
+
+# The scans stay as they came; the page uses copies at most 900px on a side.
+plates:
+	mkdir -p public/plates/web
+	for scan in public/plates/*.jpg; do sips -Z 900 -s formatOptions 72 "$$scan" --out public/plates/web/ > /dev/null; done

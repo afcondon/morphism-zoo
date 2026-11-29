@@ -22,9 +22,13 @@ mirror, and the way into the Museum) and the anatomy room
 the routes they now mean.
 
 Each creature's record has a `portrait` slot (`Zoo.Species.Portrait`): the
-picture's source, description, caption and credit, as data. Until the
-plates are chosen every creature's is `PortraitToCome`, drawn as a neutral
-placeholder in its colour.
+picture's source, description, caption and credit, as data. Nine are John
+Tenniel's *Alice* illustrations (public domain; sources in
+`public/plates/CREDITS.md`), shown as line art multiplied over a wash of
+the creature's colour; para and gapo are `PortraitToCome`, a neutral
+placeholder, until their plates are chosen. The Jabberwock keeps the
+reptile house. The scans are kept in `public/plates/`; the page uses the
+900px copies in `public/plates/web/` (`make plates`).
 
 Everything on screen is computed or compiled: the plates are frames of an
 observed matryoshka run, drawn by HATS with layout from hylograph-layout;

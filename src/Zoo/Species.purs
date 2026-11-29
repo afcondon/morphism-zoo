@@ -7,6 +7,7 @@ module Zoo.Species
   , moduleName
   , Creature
   , Portrait(..)
+  , tenniel
   , allSpecies
   , pursuitEntry
   ) where
@@ -117,3 +118,14 @@ pursuitEntry creature =
     <> moduleName creature.home
     <> "#v:"
     <> creature.scheme
+
+-- | One of John Tenniel's *Alice* illustrations (1865, 1871; public
+-- | domain), by its file under `public/plates/web/` and the plate's title.
+-- | Sources and licences are in `public/plates/CREDITS.md`.
+tenniel :: String -> String -> Portrait
+tenniel file plate = Portrait
+  { source: "plates/web/" <> file <> ".jpg"
+  , description: "John Tenniel's illustration: " <> plate
+  , caption: plate
+  , credit: "Illustration by John Tenniel, public domain"
+  }

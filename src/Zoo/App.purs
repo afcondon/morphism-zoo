@@ -228,7 +228,13 @@ cover =
             ]
         , HH.p [ HP.class_ (HH.ClassName "cover-hint") ] [ HH.text "tap a creature to visit its page" ]
         , HH.aside [ HP.class_ (HH.ClassName "reptile-house") ]
-            [ HH.h3_ [ HH.text "The reptile house" ]
+            [ HH.img
+                [ HP.class_ (HH.ClassName "reptile-house-plate")
+                , HP.src "plates/web/reptile-house.jpg"
+                , HP.alt "John Tenniel's illustration: the Jabberwock"
+                , HP.title "The Jabberwock. Illustration by John Tenniel, public domain"
+                ]
+            , HH.h3_ [ HH.text "The reptile house" ]
             , HH.p_
                 [ HH.text "Not yet open. matryoshka also ships chrono and codyna, prepro and postpro, and the elgot variants. They will live here when the eleven above have earned their keep." ]
             ]

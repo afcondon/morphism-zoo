@@ -37,7 +37,7 @@ import Zoo.Functor.List (List, ListF(..), toArray)
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
-import Zoo.Species (Colour(..), Creature, Portrait(..), SchemeModule(..), Side(..), Species(..))
+import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..), tenniel)
 import Zoo.Story (declaredName, derivation, stepFrames)
 import Zoo.Trace.Frame (Frame, Mark, Phase(..), Role(..), activeMarks, mark, replaceSubtree, replay)
 import Zoo.Trace.Observe (Observed, UnfoldStep, observeFutu)
@@ -53,7 +53,7 @@ creature =
   , tagline: "Unfolds several layers at once"
   , colour: Colour "#E07A5F"
   , side: UnfoldSide
-  , portrait: PortraitToCome
+  , portrait: tenniel "futu" "The Sheep knitting in the shop"
   }
 
 type Run = { count :: Int, letter :: Char }

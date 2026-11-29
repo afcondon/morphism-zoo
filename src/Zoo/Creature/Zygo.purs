@@ -36,7 +36,7 @@ import Zoo.Functor.Expression (Expression, ExpressionF(..), add, layerLabel, lit
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
-import Zoo.Species (Colour(..), Creature, Portrait(..), SchemeModule(..), Side(..), Species(..))
+import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..), tenniel)
 import Zoo.Story (declaredName, derivation, listed, previous, stepFrames)
 import Zoo.Trace.Frame (Frame, Phase(..), childrenOf, consume, editPath, lastFrame, replay, structureOf)
 import Zoo.Trace.Observe (Observed, ZygoStep, observeZygo)
@@ -52,7 +52,7 @@ creature =
   , tagline: "A fold with a helper fold beside it"
   , colour: Colour "#2ECC71"
   , side: FoldSide
-  , portrait: PortraitToCome
+  , portrait: tenniel "zygo" "Alice at croquet, with the flamingo and the hedgehog"
   }
 
 -- snippet:begin zygo-example

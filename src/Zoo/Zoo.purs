@@ -96,7 +96,10 @@ portrait :: forall w i. Exhibit -> HH.HTML w i
 portrait exhibit = case exhibit.creature.portrait of
   Portrait picture ->
     HH.figure [ HP.class_ (HH.ClassName "creature-portrait"), HP.style ("--creature-colour: " <> colourOf exhibit) ]
-      [ HH.img [ HP.src picture.source, HP.alt picture.description, HP.class_ (HH.ClassName "creature-portrait-image") ]
+      [ -- The line art, multiplied over a flat wash of the creature's
+        -- colour, which also evens out the scans' paper tones.
+        HH.span [ HP.class_ (HH.ClassName "creature-portrait-wash") ]
+          [ HH.img [ HP.src picture.source, HP.alt picture.description, HP.class_ (HH.ClassName "creature-portrait-image") ] ]
       , HH.figcaption [ HP.class_ (HH.ClassName "creature-portrait-caption") ]
           [ HH.text picture.caption
           , HH.span [ HP.class_ (HH.ClassName "creature-portrait-credit") ] [ HH.text picture.credit ]
