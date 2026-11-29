@@ -30,7 +30,7 @@ import Zoo.Functor.List (List, ListF(..))
 import Zoo.Generated.Snippets (Snippet, snippets)
 import Zoo.Plate (Family(..), Orientation(..), Style, Values(..))
 import Zoo.Species (Colour, Species(..))
-import Zoo.Trace.Frame (Frame, Mark, Phase(..), Role(..), edit, editPath, replaceSubtree, replay, structureOf)
+import Zoo.Trace.Frame (Frame, Mark, Phase(..), edit, editPath, replaceSubtree, replay, structureOf)
 import Zoo.Trace.Observe (GapoSeed(..), GapoStep, Observed, observeGapo, observeZygo)
 import Zoo.Trace.Path (child, root, subtreeAt)
 
@@ -127,17 +127,21 @@ apoBecomesGapo =
     _, _ -> false
 
   change step tree = case step.seed, step.layer of
-    MainSeed suffix, Cons element (MainSeed _) -> Apo.copied step.path element suffix tree
-    MainSeed _, Cons element (HelperSeed _) ->
+    MainSeed suffix, Cons element (MainSeed rest) -> Apo.copied step.path element suffix (Apo.insertSeed (child step.path 0) rest) tree
+    MainSeed _, Cons element (HelperSeed rest) ->
       replaceSubtree (Apo.outputKey step.path)
         (Apo.leaf ((Apo.outputCell step.path (show element)) { phase = Active })
-          [ Apo.leaf ((Apo.outputCell (child step.path 0) "seed") { role = Seed, tones = [ "helper" ] }) [] ])
+          [ Apo.leaf ((Apo.tailSeed (child step.path 0) rest) { tones = [ "helper" ] }) [] ])
         tree
-    HelperSeed suffix, Cons element _ ->
-      editTone (Apo.outputKey step.path) (Apo.copied step.path element suffix tree)
+    HelperSeed suffix, Cons element next ->
+      editTone (Apo.outputKey step.path) (Apo.copied step.path element suffix (helperSeed (child step.path 0) next) tree)
     HelperSeed suffix, Nil ->
       replaceSubtree (Apo.outputKey step.path) (Apo.leaf ((Apo.outputCell step.path "Nil") { phase = Active, tones = [ "helper" ] }) [])
         (edit (Apo.suffixKey suffix) (_ { phase = Discarded }) tree)
     MainSeed _, Nil -> replaceSubtree (Apo.outputKey step.path) (Apo.leaf ((Apo.outputCell step.path "Nil") { phase = Active }) []) tree
 
   editTone key = edit key (_ { tones = [ "helper" ] })
+
+  helperSeed path = case _ of
+    HelperSeed rest -> (Apo.tailSeed path rest) { tones = [ "helper" ] }
+    MainSeed rest -> Apo.insertSeed path rest

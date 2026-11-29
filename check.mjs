@@ -121,6 +121,19 @@ const clashesIn = (figure) => figure.evaluate((el) => {
   return found;
 });
 
+// Every drawn mark says what it is: a disc with no lettering in it and no
+// caption beneath it is a mark whose label was lost. Returns their keys.
+const unlabelledIn = (figure) => figure.evaluate((el) => {
+  const svg = el.querySelector("svg.plate");
+  if (!svg) return [];
+  const lettered = (selector) => new Set([...svg.querySelectorAll(selector)]
+    .filter((n) => n.textContent.trim() !== "").map((n) => n.getAttribute("data-key")));
+  const inDisc = lettered(".plate-label");
+  const beneath = lettered(".plate-caption-text");
+  return [...svg.querySelectorAll(".plate-node")].map((n) => n.getAttribute("data-key"))
+    .filter((key) => !inDisc.has(key) && !beneath.has(key));
+});
+
 // Step every scrubbed plate on the page through every frame, forward and
 // back, checking the step counter and the marks at each frame. `atFrame`
 // runs creature-specific checks with the figure at each frame, after the
@@ -141,13 +154,17 @@ const scrubAll = async (label, atFrame) => {
       await settle(560);
       const nodes = await figure.$$eval(".plate-node", (els) => els.length);
       const active = await figure.$$eval(".plate-node--active", (els) => els.length);
-      seen.push({ step, nodes, active, text: await counter(), clashes: await clashesIn(figure) });
+      seen.push({ step, nodes, active, text: await counter(), clashes: await clashesIn(figure), unlabelled: await unlabelledIn(figure) });
       if (atFrame) await atFrame(figure, step, total, memory);
       if (step < total) await (await figure.$(".scrubber-forward")).click();
     }
     expect(seen.every((s, i) => s.text === `step ${i} of ${total}`), `${label}: scrubber counts 0..${total}`);
     expect(seen.every((s) => s.nodes > 0), `${label}: every frame draws its marks`);
     expect(seen[0].active === 0 && seen.slice(1).every((s) => s.active >= 1), `${label}: something is active at every step after the first frame`);
+    const blank = seen.filter((s) => s.unlabelled.length > 0);
+    expect(blank.length === 0,
+      `${label}: every drawn mark shows its label or value at every frame` +
+        (blank.length ? ` (step ${blank[0].step}: ${blank[0].unlabelled.join(", ")} drawn empty)` : ""));
     const clashing = seen.filter((s) => s.clashes.length > 0);
     expect(clashing.length === 0,
       `${label}: no caption or note collides with another, a disc or an edge, at any frame` +
@@ -164,6 +181,12 @@ const special = {
   // in.r.0.0.0 (7 and 9) at the first frame are the very nodes at the last,
   // and they have moved.
   apo: async (figure, step, total) => {
+    // Until it is placed, the newcomer 5 is the seed, and the seed says so.
+    if (step < total) {
+      const seedLabels = await figure.$$eval(".plate-node--seed", (els) => els.map((n) =>
+        n.ownerSVGElement.querySelector(`.plate-label[data-key="${n.getAttribute("data-key")}"]`)?.textContent));
+      expect(seedLabels.length === 1 && seedLabels[0] === "5", `apo: at step ${step} the seed shows the newcomer, 5 (${seedLabels})`);
+    }
     const keys = ["in.r.0.0", "in.r.0.0.0"];
     if (step === 0) {
       await figure.evaluate((el, tail) => {
@@ -262,6 +285,17 @@ const proved = await page.$$eval(".anatomy-verdict--proved", (els) => els.length
 expect(equations === 8 && defined === 3 && proved === 5,
   `eight equations set by Specimen, three matryoshka's definitions and five tested theorems (${equations}, ${defined}, ${proved})`);
 await shoot("new-anatomy-room");
+{
+  const back = await page.$(".museum-header .museum-back");
+  const href = back ? await back.evaluate((el) => el.getAttribute("href")) : null;
+  if (back) await back.click();
+  await settle();
+  const arrived = page.url().endsWith("#/") && (await page.$(".cover-title")) !== null;
+  await page.goBack();
+  await settle();
+  const returned = page.url().endsWith("#/museum/anatomy");
+  expect(href === "#/" && arrived && returned, `the anatomy room links back to the cover, and browser back returns (href=${href}, arrived=${arrived}, returned=${returned})`);
+}
 
 console.log("Strict and lazy");
 for (const creature of ["ana", "futu"]) {
@@ -316,6 +350,10 @@ for (const creature of creatures) {
     els.map((el) => ({ speech: el.querySelector(".speech-bubble")?.textContent ?? "", nodes: el.querySelectorAll(".plate-node").length })));
   expect(panels.length === 4 && panels.every((p) => p.nodes > 0 && p.speech.length > 0),
     `${creature}: four panels, each drawn and spoken (${panels.map((p) => p.nodes)})`);
+  const panelBlanks = [];
+  for (const panel of await page.$$(".page-current .comic-strip .comic-panel")) panelBlanks.push(...(await unlabelledIn(panel)));
+  expect(panelBlanks.length === 0,
+    `${creature}: every mark in the four panels shows its label or value` + (panelBlanks.length ? ` (${panelBlanks.join(", ")} drawn empty)` : ""));
   const panelClashes = [];
   for (const panel of await page.$$(".page-current .comic-strip .comic-panel")) panelClashes.push(...(await clashesIn(panel)));
   expect(panelClashes.length === 0,
@@ -334,6 +372,20 @@ for (const creature of creatures) {
   expect((await page.$$(".sigil-unparsed")).length === 0, `${creature}: Sigil parsed every signature`);
   const codeRows = await page.$$eval(".math-section .specimen-doc .row", (els) => els.length);
   expect(codeRows >= 2, `${creature}: the code is set by Specimen (${codeRows} rows)`);
+  // The way back to the Zoo: a link to this creature's page, which the
+  // browser's back button undoes.
+  const back = await page.$(".museum-header .museum-back");
+  const backHref = back ? await back.evaluate((el) => el.getAttribute("href")) : null;
+  if (back) {
+    await back.click();
+    await settle();
+    const arrived = page.url().endsWith(`#/zoo/${creature}`) && (await page.$(".page-current .chapter-title")) !== null;
+    await page.goBack();
+    await settle();
+    const returned = page.url().endsWith(`#/museum/${creature}`) && (await page.$(".math-chapter .math-title")) !== null;
+    expect(backHref === `#/zoo/${creature}` && arrived && returned,
+      `${creature}: the Museum page links back to its Zoo page, and browser back returns (href=${backHref}, arrived=${arrived}, returned=${returned})`);
+  } else expect(false, `${creature}: the Museum page has a way back to the Zoo`);
   await settle(600);
   await shoot(`new-${creature}-museum`);
   expect((await scrubAll(`${creature} museum plate`, special[creature])) === 1, `${creature}: the Museum page has one scrubbed plate`);

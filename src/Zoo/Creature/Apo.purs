@@ -18,6 +18,8 @@ module Zoo.Creature.Apo
   , outputCell
   , leaf
   , copied
+  , insertSeed
+  , tailSeed
   , stepTheScheme
   , stepExpandTheCoalgebra
   , stepChooseTheList
@@ -94,7 +96,7 @@ trace = replay rows (change <$> observed.steps)
   where
   change step tree = case step.layer of
     Nil -> replaceSubtree (outputKey step.path) (leaf ((outputCell step.path "Nil") { phase = Active }) []) tree
-    Cons element (Right _) -> copied step.path element step.seed tree
+    Cons element (Right rest) -> copied step.path element step.seed (insertSeed (child step.path 0) rest) tree
     Cons element (Left rest) ->
       let
         reused = map (_ { phase = Reused }) (fromMaybe (leaf (mark root "?") []) (subtreeKeyed (suffixKey rest) tree))
@@ -106,7 +108,7 @@ trace = replay rows (change <$> observed.steps)
 -- | The starting rows: the sorted list (keys `in.…`) above, and a seed for
 -- | the output (keys `out.…`) below.
 rows :: Tree Mark
-rows = stage [ input, (outputCell root "seed") { role = Seed } `leaf` [] ]
+rows = stage [ input, insertSeed root sorted `leaf` [] ]
   where
   input = map (_ { tones = [ "input" ] }) (rekey "in" (structureOf (const cellLabel) sorted))
 
@@ -125,12 +127,21 @@ outputCell path label = (mark path label) { key = outputKey path }
 leaf :: Mark -> Array (Tree Mark) -> Tree Mark
 leaf current children = mkTree current (List.fromFoldable children)
 
+-- | A seed of the insert: the newcomer, still looking for its place, and the
+-- | rest of the sorted list it will be inserted into.
+insertSeed :: Path -> List Int -> Mark
+insertSeed path rest = (outputCell path (show newcomer)) { role = Seed, value = Just ("into " <> show (toArray rest)) }
+
+-- | A seed that is only the rest of a list, still to be taken apart.
+tailSeed :: Path -> List Int -> Mark
+tailSeed path rest = (outputCell path "") { role = Seed, value = Just (show (toArray rest)) }
+
 -- | One cell copied into the output from the input suffix it came from, with
--- | a seed for the rest beneath it.
-copied :: Path -> Int -> List Int -> Tree Mark -> Tree Mark
-copied path element suffix tree =
+-- | the given seed for the rest beneath it.
+copied :: Path -> Int -> List Int -> Mark -> Tree Mark -> Tree Mark
+copied path element suffix seed tree =
   replaceSubtree (outputKey path)
-    (leaf ((outputCell path (show element)) { phase = Active }) [ leaf ((outputCell (child path 0) "seed") { role = Seed }) [] ])
+    (leaf ((outputCell path (show element)) { phase = Active }) [ leaf seed [] ])
     (edit (suffixKey suffix) (_ { phase = Discarded }) tree)
 
 subtreeKeyed :: String -> Tree Mark -> Maybe (Tree Mark)

@@ -263,6 +263,7 @@ plate style room (Colour colour) frame =
             , HATS.thunkedNum "y" at.y
             , HATS.thunkedStr "class" ("plate-label plate-label--" <> phaseName at.mark.phase <> leafClass "plate-label" at <> roleClass "plate-label" at.mark <> Array.foldMap (\tone -> " plate-label--" <> tone) at.mark.tones)
             , HATS.thunkedStr "textContent" at.disc
+            , HATS.thunkedStr "data-key" at.mark.key
             ]
             []
         )
@@ -274,6 +275,7 @@ plate style room (Colour colour) frame =
             , HATS.thunkedStr "text-anchor" captionPlace.anchor
             , HATS.thunkedStr "class" ("plate-caption-text plate-caption-text--" <> phaseName at.mark.phase <> roleClass "plate-caption-text" at.mark)
             , HATS.thunkedStr "textContent" (fromMaybe "" at.caption)
+            , HATS.thunkedStr "data-key" at.mark.key
             ]
             []
         )

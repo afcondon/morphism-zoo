@@ -8,6 +8,7 @@ module Zoo.Museum
   , Navigation
   , sidenav
   , prose
+  , backTo
   ) where
 
 import Prelude
@@ -25,6 +26,7 @@ import Zoo.Derivation (Change(..), changes, tellsMoreThan)
 import Zoo.Exhibit (Exhibit)
 import Zoo.Law (CoverEdge(..), dualOf, laws)
 import Zoo.LawText (lawSnippet)
+import Zoo.Route (Route(..), printRoute)
 import Zoo.Lazy (sidebarsFor)
 import Zoo.Transformation (transformationsFor)
 import Zoo.PlateView (Controls(..))
@@ -50,7 +52,9 @@ page
 page navigation exhibits exhibit =
   HH.main [ HP.class_ (HH.ClassName "chapter math-chapter") ]
     [ HH.div [ HP.class_ (HH.ClassName "museum-header") ]
-        [ HH.span [ HP.class_ (HH.ClassName "museum-label") ] [ HH.text "The Anatomical Museum" ] ]
+        [ HH.span [ HP.class_ (HH.ClassName "museum-label") ] [ HH.text "The Anatomical Museum" ]
+        , backTo (ZooPage exhibit.creature.species) ("back to the Zoo: " <> exhibit.creature.title)
+        ]
     , sidenav navigation exhibits (Just exhibit.creature.species)
     , HH.div [ HP.class_ (HH.ClassName "math-page") ]
         [ HH.header [ HP.class_ (HH.ClassName "math-header") ]
@@ -209,6 +213,13 @@ changeList previous current = case previous, parseToRenderType current.signature
     Supplied argument ->
       HH.li [ HP.class_ (HH.ClassName "step-change step-change--supplied") ]
         [ HH.text "the argument ", renderedType argument, HH.text " is supplied" ]
+
+-- | The way back out of the Museum: a plain link, so the browser's own back
+-- | and forward work as well.
+backTo :: forall w i. Route -> String -> HH.HTML w i
+backTo route words =
+  HH.a [ HP.class_ (HH.ClassName "museum-back"), HP.href (printRoute route) ]
+    [ HH.span [ HP.class_ (HH.ClassName "museum-back-arrow") ] [ HH.text "←" ], HH.text (" " <> words) ]
 
 -- | Prose from a doc comment, with `backticked` spans set as code.
 prose :: forall w i. String -> Array (HH.HTML w i)

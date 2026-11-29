@@ -19,14 +19,17 @@ import Zoo.Exhibit (Exhibit)
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Law (Definition(..), Law, Room(..), laws)
 import Zoo.LawText (lawSnippet)
-import Zoo.Museum (Navigation, prose, sidenav)
+import Zoo.Museum (Navigation, backTo, prose, sidenav)
+import Zoo.Route (Route(Cover))
 import Zoo.Typeset (codeBlock, signature)
 
 page :: forall action w. Navigation action -> Array Exhibit -> HH.HTML w action
 page navigation exhibits =
   HH.main [ HP.class_ (HH.ClassName "chapter math-chapter anatomy-room") ]
     [ HH.div [ HP.class_ (HH.ClassName "museum-header") ]
-        [ HH.span [ HP.class_ (HH.ClassName "museum-label") ] [ HH.text "The Anatomical Museum" ] ]
+        [ HH.span [ HP.class_ (HH.ClassName "museum-label") ] [ HH.text "The Anatomical Museum" ]
+        , backTo Cover "back to the Zoo: the cover"
+        ]
     , sidenav navigation exhibits Nothing
     , HH.div [ HP.class_ (HH.ClassName "math-page") ]
         ( [ HH.header [ HP.class_ (HH.ClassName "math-header") ]
