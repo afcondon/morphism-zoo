@@ -36,7 +36,10 @@ src/Zoo/Trace/Observe    algebra instrumentation over matryoshka's own schemes
 src/Zoo/Trace/Frame      traces as frames of keyed marks
 src/Zoo/Law, Law/Equations   the law registry; the laws as compiled values
 src/Zoo/Plate            Frame -> HATS tree (layout: treeSized)
-src/Zoo/PlateView        a plate in Halogen, with its scrubber
+src/Zoo/PlateView        a still plate in Halogen (the first frame)
+src/Zoo/Playback         a trace stepped through in a modal: controls on top,
+                         a fixed stage, keyboard, a route of its own
+src/Zoo/Motion           ticking transitions, or not (prefers-reduced-motion)
 src/Zoo/Zoo, Museum      the two registers
 src/Zoo/Cover            the mirror cover: layout by tidy, edges from the registry
 src/Zoo/Anatomy          the anatomy room

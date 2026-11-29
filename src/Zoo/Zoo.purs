@@ -7,6 +7,7 @@
 module Zoo.Zoo
   ( page
   , peek
+  , watchLink
   ) where
 
 import Prelude
@@ -19,9 +20,9 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Zoo.Exhibit (Exhibit)
-import Zoo.PlateView (Controls(..))
 import Zoo.PlateView as PlateView
 import Zoo.Register (Panel)
+import Zoo.Route (Route(..), printRoute)
 import Zoo.Slots (Slots, plateSlot)
 import Zoo.Species (Colour(..))
 import Zoo.Typeset (codeBlock)
@@ -35,19 +36,12 @@ page toAnatomy exhibit =
     , HH.div [ HP.class_ (HH.ClassName "comic-panel algebra-panel") ]
         [ codeBlock "picture-book" exhibit.zoo.algebra ]
     , HH.div [ HP.class_ (HH.ClassName "comic-panel flip-book") ]
-        [ HH.div [ HP.class_ (HH.ClassName "speech-bubble") ]
-            [ HH.text exhibit.zoo.replay ]
-        , HH.slot_ plateSlot (container "flip-book")
-            PlateView.component
-            { container: container "flip-book"
-            , colour: exhibit.creature.colour
-            , style: exhibit.style
-            , sizing: exhibit.trace
-            , frames: exhibit.trace
-            , controls: Scrubber
-            , caption: Nothing
-            }
-        ]
+        ( [ HH.div [ HP.class_ (HH.ClassName "speech-bubble") ]
+              [ HH.text exhibit.zoo.replay ]
+          ]
+            <> stillOfFirstFrame
+            <> [ watchLink (ZooPlayback exhibit.creature.species) ("watch-zoo-" <> exhibit.creature.scheme) "▶ Watch it, step by step" ]
+        )
     , HH.div [ HP.class_ (HH.ClassName "algebra-link") ]
         [ HH.button [ HP.class_ (HH.ClassName "math-button"), HE.onClick \_ -> toAnatomy ]
             [ HH.text "See the anatomy" ]
@@ -55,6 +49,19 @@ page toAnatomy exhibit =
     ]
   where
   container role = "zoo-" <> exhibit.creature.scheme <> "-" <> role
+
+  stillOfFirstFrame = case Array.head exhibit.trace of
+    Just frame ->
+      [ HH.slot_ plateSlot (container "flip-book") PlateView.component
+          { container: container "flip-book"
+          , colour: exhibit.creature.colour
+          , style: exhibit.style
+          , sizing: exhibit.trace
+          , frame
+          , caption: Nothing
+          }
+      ]
+    Nothing -> []
 
   panel :: Int -> Panel -> H.ComponentHTML action Slots m
   panel index { frame, speech } =
@@ -66,12 +73,17 @@ page toAnatomy exhibit =
             , colour: exhibit.creature.colour
             , style: exhibit.style
             , sizing: exhibit.trace
-            , frames: [ frame ]
-            , controls: StillFrame
+            , frame
             , caption: Nothing
             }
         ]
       )
+
+-- | A link that opens a playback: a plain hash link, so the playback is a
+-- | route (Back closes it), and with an id, so focus can return to it.
+watchLink :: forall w i. Route -> String -> String -> HH.HTML w i
+watchLink route id words =
+  HH.a [ HP.id id, HP.class_ (HH.ClassName "watch-link"), HP.href (printRoute route) ] [ HH.text words ]
 
 -- | The page as seen at the edge of the book: its words, not its plates.
 peek :: forall w i. Exhibit -> HH.HTML w i

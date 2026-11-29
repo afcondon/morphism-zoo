@@ -134,45 +134,82 @@ const unlabelledIn = (figure) => figure.evaluate((el) => {
     .filter((key) => !inDisc.has(key) && !beneath.has(key));
 });
 
-// Step every scrubbed plate on the page through every frame, forward and
-// back, checking the step counter and the marks at each frame. `atFrame`
-// runs creature-specific checks with the figure at each frame, after the
-// frame's transitions have had time to finish.
-const scrubAll = async (label, atFrame) => {
-  const figures = await page.$$(".page-current .plate-figure, .math-chapter .plate-figure");
-  let scrubbed = 0;
-  for (const figure of figures) {
-    if (!(await figure.$(".scrubber"))) continue;
-    // Transformations are morphs between finished runs, checked on their own.
-    if (await figure.evaluate((el) => el.closest(".museum-transformation") !== null)) continue;
-    scrubbed++;
-    const counter = async () => figure.$eval(".scrubber-index", (el) => el.textContent);
-    const total = Number((await counter()).match(/of (\d+)/)[1]);
-    const seen = [];
-    const memory = {};
-    for (let step = 0; step <= total; step++) {
-      await settle(560);
-      const nodes = await figure.$$eval(".plate-node", (els) => els.length);
-      const active = await figure.$$eval(".plate-node--active", (els) => els.length);
-      seen.push({ step, nodes, active, text: await counter(), clashes: await clashesIn(figure), unlabelled: await unlabelledIn(figure) });
-      if (atFrame) await atFrame(figure, step, total, memory);
-      if (step < total) await (await figure.$(".scrubber-forward")).click();
-    }
-    expect(seen.every((s, i) => s.text === `step ${i} of ${total}`), `${label}: scrubber counts 0..${total}`);
-    expect(seen.every((s) => s.nodes > 0), `${label}: every frame draws its marks`);
-    expect(seen[0].active === 0 && seen.slice(1).every((s) => s.active >= 1), `${label}: something is active at every step after the first frame`);
-    const blank = seen.filter((s) => s.unlabelled.length > 0);
-    expect(blank.length === 0,
-      `${label}: every drawn mark shows its label or value at every frame` +
-        (blank.length ? ` (step ${blank[0].step}: ${blank[0].unlabelled.join(", ")} drawn empty)` : ""));
-    const clashing = seen.filter((s) => s.clashes.length > 0);
-    expect(clashing.length === 0,
-      `${label}: no caption or note collides with another, a disc or an edge, at any frame` +
-        (clashing.length ? ` (step ${clashing[0].step}: ${clashing[0].clashes.slice(0, 3).join("; ")})` : ""));
-    for (let step = total; step > 0; step--) { await (await figure.$(".scrubber-back")).click(); await settle(30); }
-    expect((await counter()) === `step 0 of ${total}`, `${label}: steps back to the start`);
+// Open a playback by its "watch" link, step every frame forward and back
+// with the keyboard, and close it with Esc; open it again and close it with
+// the browser's Back. At every frame: the control bar does not move, the
+// stage's viewBox does not change, the counter counts, the marks are drawn
+// and lettered and do not collide. `atFrame` runs creature-specific checks
+// with the modal at each frame, after its transitions have had time to end.
+const playAll = async (label, openerId, atFrame, { expectActive = true, shot = null } = {}) => {
+  const opener = await page.$(`#${openerId}`);
+  if (!opener) { expect(false, `${label}: there is a link to watch it (#${openerId})`); return; }
+  const base = page.url();
+  await opener.click();
+  await settle();
+  const modal = await page.$(".playback");
+  if (!modal) { expect(false, `${label}: the playback opens`); return; }
+  expect(page.url().endsWith("/play") || page.url().includes("/play/"), `${label}: opening the playback pushes a route (${page.url().split("#")[1]})`);
+  expect(await page.evaluate(() => document.activeElement?.classList.contains("playback")), `${label}: focus moves into the playback`);
+  const counter = async () => modal.$eval(".playback-index", (el) => el.textContent);
+  const controls = async () => modal.$eval(".playback-controls", (el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); });
+  const viewBox = async () => modal.$eval(".playback-stage svg", (el) => el.getAttribute("viewBox"));
+  const total = Number((await counter()).match(/of (\d+)/)[1]);
+  const seen = [];
+  const memory = {};
+  for (let step = 0; step <= total; step++) {
+    await settle(560);
+    seen.push({
+      step,
+      nodes: await modal.$$eval(".plate-node", (els) => els.length),
+      active: await modal.$$eval(".plate-node--active", (els) => els.length),
+      text: await counter(),
+      controls: await controls(),
+      viewBox: await viewBox(),
+      clashes: await clashesIn(modal),
+      unlabelled: await unlabelledIn(modal),
+    });
+    if (atFrame) await atFrame(modal, step, total, memory);
+    if (shot && step === Math.floor(total / 2) && SAVE) await page.screenshot({ path: join(shots, shot) });
+    if (step < total) await page.keyboard.press("ArrowRight");
   }
-  return scrubbed;
+  expect(seen.every((s, i) => s.text === `step ${i} of ${total}`), `${label}: → steps 0..${total}`);
+  expect(seen.every((s) => s.controls === seen[0].controls), `${label}: the control bar does not move between frames`);
+  expect(seen.every((s) => s.viewBox === seen[0].viewBox), `${label}: the stage's viewBox is the same at every frame`);
+  expect(seen.every((s) => s.nodes > 0), `${label}: every frame draws its marks`);
+  if (expectActive) expect(seen[0].active === 0 && seen.slice(1).every((s) => s.active >= 1), `${label}: something is active at every step after the first frame`);
+  const blank = seen.filter((s) => s.unlabelled.length > 0);
+  expect(blank.length === 0,
+    `${label}: every drawn mark shows its label or value at every frame` +
+      (blank.length ? ` (step ${blank[0].step}: ${blank[0].unlabelled.join(", ")} drawn empty)` : ""));
+  const clashing = seen.filter((s) => s.clashes.length > 0);
+  expect(clashing.length === 0,
+    `${label}: no caption or note collides with another, a disc or an edge, at any frame` +
+      (clashing.length ? ` (step ${clashing[0].step}: ${clashing[0].clashes.slice(0, 3).join("; ")})` : ""));
+  for (let step = total; step > 0; step--) { await page.keyboard.press("ArrowLeft"); await settle(30); }
+  const backAtStart = (await counter()) === `step 0 of ${total}`;
+  await page.keyboard.press("End");
+  await settle(80);
+  const atEnd = (await counter()) === `step ${total} of ${total}`;
+  await page.keyboard.press("Home");
+  await settle(80);
+  expect(backAtStart && atEnd && (await counter()) === `step 0 of ${total}`, `${label}: ← steps back to the start; End and Home jump`);
+  // Tab stays inside the modal.
+  for (let i = 0; i < 8; i++) await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement?.closest(".playback") !== null), `${label}: Tab keeps focus inside the playback`);
+  // Esc closes, and focus returns to the link.
+  await page.keyboard.press("Escape");
+  await settle();
+  const closedByEscape = (await page.$(".playback")) === null && page.url() === base;
+  const focusBack = await page.evaluate(() => document.activeElement?.id);
+  expect(closedByEscape && focusBack === openerId, `${label}: Esc closes it and focus returns to its link (${focusBack})`);
+  // Open again; the browser's Back closes it.
+  await (await page.$(`#${openerId}`)).click();
+  await settle();
+  await page.goBack();
+  await settle();
+  const closedByBack = (await page.$(".playback")) === null && page.url() === base;
+  const focusBackAgain = await page.evaluate(() => document.activeElement?.id);
+  expect(closedByBack && focusBackAgain === openerId, `${label}: browser Back closes it and focus returns to its link (${focusBackAgain})`);
 };
 
 // Creature-specific checks, run at every frame of the scrubbed plates.
@@ -324,41 +361,44 @@ for (const creature of ["ana", "futu"]) {
 console.log("One law, animated");
 for (const [creature, name] of [["para", "para-becomes-zygo"], ["apo", "apo-becomes-gapo"]]) {
   await visit(`#/museum/${creature}`);
-  const figure = await page.$(".museum-transformation .plate-figure");
-  expect(figure !== null, `${creature}: the transformation ${name} is on the page`);
-  if (!figure) continue;
-  await figure.evaluate((el) => el.scrollIntoView());
-  const keysAt = async () => figure.$$eval(".plate-node", (els) => els.map((el) => el.getAttribute("data-key")));
-  const startKeys = await keysAt();
-  const captionsAt = async () => figure.$$eval(".plate-caption-text", (els) => els.map((el) => el.textContent).sort());
-  const startCaptions = await captionsAt();
-  await figure.evaluate((el) => {
-    el.zooStart = Object.fromEntries([...el.querySelectorAll(".plate-node")].map((n) => [n.getAttribute("data-key"), n]));
-  });
-  if (SAVE) await figure.screenshot({ path: join(shots, `transformation-${name}-start.png`) });
-  await (await figure.$(".scrubber-forward")).click();
-  await settle(600);
-  if (SAVE) await figure.screenshot({ path: join(shots, `transformation-${name}-middle.png`) });
-  const kept = await figure.evaluate((el) =>
-    [...el.querySelectorAll(".plate-node")].filter((n) => el.zooStart[n.getAttribute("data-key")] === n).length);
-  expect(kept > 0, `${name}: the morph keeps ${kept} marks as the same elements`);
-  await (await figure.$(".scrubber-forward")).click();
-  await settle(600);
-  if (SAVE) await figure.screenshot({ path: join(shots, `transformation-${name}-end.png`) });
-  const endKeys = await keysAt();
-  const clashes = await clashesIn(figure);
-  expect(clashes.length === 0, `${name}: no lettering collides at the end${clashes.length ? " (" + clashes.slice(0, 3).join("; ") + ")" : ""}`);
-  if (name === "apo-becomes-gapo") {
-    // Apo's reused tail (in.r.0.0, 7) is the same element as gapo's
-    // untouched input cell: it moved back; gapo's copy is a new element.
-    expect(startKeys.includes("in.r.0.0") && endKeys.includes("in.r.0.0") && endKeys.includes("out.r.0.0.0") && !startKeys.includes("out.r.0.0.0"),
-      "apo-becomes-gapo: the shared tail cell moves back to the input, and gapo's copy of it is a new cell");
-  } else {
-    const endCaptions = await captionsAt();
-    expect(startCaptions.length > 0 && JSON.stringify(startCaptions) === JSON.stringify(endCaptions),
-      `para-becomes-zygo: para and zygo-with-embed print the same text at every node (${endCaptions.join(" | ")})`);
-  }
+  expect((await page.$(".museum-transformation .plate-figure")) !== null, `${creature}: the transformation ${name} is on the page, still`);
+  const morph = async (modal, step, total, memory) => {
+    const keys = await modal.$$eval(".plate-node", (els) => els.map((el) => el.getAttribute("data-key")));
+    const captions = await modal.$$eval(".plate-caption-text", (els) => els.map((el) => el.textContent).sort());
+    const where = ["start", "middle", "end"][step];
+    if (SAVE && where) await modal.screenshot({ path: join(shots, `transformation-${name}-${where}.png`) });
+    if (step === 0) {
+      memory.keys = keys;
+      memory.captions = captions;
+      await modal.evaluate((el) => {
+        el.zooStart = Object.fromEntries([...el.querySelectorAll(".plate-node")].map((n) => [n.getAttribute("data-key"), n]));
+      });
+    }
+    if (step === 1) {
+      const kept = await modal.evaluate((el) =>
+        [...el.querySelectorAll(".plate-node")].filter((n) => el.zooStart[n.getAttribute("data-key")] === n).length);
+      expect(kept > 0, `${name}: the morph keeps ${kept} marks as the same elements`);
+    }
+    if (step === total) {
+      if (name === "apo-becomes-gapo") {
+        expect(memory.keys.includes("in.r.0.0") && keys.includes("in.r.0.0") && keys.includes("out.r.0.0.0") && !memory.keys.includes("out.r.0.0.0"),
+          "apo-becomes-gapo: the shared tail cell moves back to the input, and gapo's copy of it is a new cell");
+      } else {
+        expect(memory.captions.length > 0 && JSON.stringify(memory.captions) === JSON.stringify(captions),
+          `para-becomes-zygo: para and zygo-with-embed print the same text at every node (${captions.join(" | ")})`);
+      }
+    }
+  };
+  await playAll(`${name} playback`, `watch-morph-${name}`, morph, { expectActive: false });
 }
+
+// A playback's route, loaded directly, opens it; closing it leaves its page.
+console.log("Playback by URL");
+await visit("#/zoo/cata/play");
+expect((await page.$(".playback")) !== null, "loading #/zoo/cata/play opens the playback");
+await page.keyboard.press("Escape");
+await settle();
+expect((await page.$(".playback")) === null && page.url().endsWith("#/zoo/cata"), `Esc closes it and leaves the cata page (${page.url().split("#")[1]})`);
 
 for (const creature of creatures) {
   console.log(`${creature}: Zoo page`);
@@ -384,7 +424,7 @@ for (const creature of creatures) {
     `${creature}: the (co)algebra, full width below the strip, set by Specimen in the picture-book skin`);
   await settle(600);
   await shoot(`new-${creature}-zoo`);
-  expect((await scrubAll(`${creature} zoo replay`, atEveryFrame(creature))) === 1, `${creature}: the Zoo page has one scrubbed plate`);
+  await playAll(`${creature} zoo playback`, `watch-zoo-${creature}`, atEveryFrame(creature), { shot: creature === "cata" ? "playback-picture-book.png" : null });
 
   console.log(`${creature}: Museum page`);
   await visit(`#/museum/${creature}`);
@@ -410,7 +450,7 @@ for (const creature of creatures) {
   } else expect(false, `${creature}: the Museum page has a way back to the Zoo`);
   await settle(600);
   await shoot(`new-${creature}-museum`);
-  expect((await scrubAll(`${creature} museum plate`, atEveryFrame(creature))) === 1, `${creature}: the Museum page has one scrubbed plate`);
+  await playAll(`${creature} museum playback`, `watch-museum-${creature}`, atEveryFrame(creature), { shot: creature === "cata" ? "playback-museum.png" : null });
 }
 
 expect(errors.length === 0, `no console errors${errors.length ? ": " + errors.join(" / ") : ""}`);

@@ -14,6 +14,8 @@ module Zoo.Plate
   , Room
   , roomFor
   , tidy
+  , Stage
+  , stageFor
   , plate
   ) where
 
@@ -27,7 +29,7 @@ import Data.List as List
 import Data.Array.NonEmpty as NonEmptyArray
 import Data.Map as Map
 import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
-import Data.Number (max) as Number
+import Data.Number (max, min) as Number
 import Data.String as String
 import Data.Time.Duration (Milliseconds(..))
 import Data.Tree (mkTree)
@@ -212,13 +214,16 @@ visible :: Placed -> Boolean
 visible at = at.mark.role /= Stage
 
 -- | The plate for one frame, in one creature's colour.
-plate :: Style -> Room -> Colour -> Frame -> HATS.Tree
-plate style room (Colour colour) frame =
+-- | The plate for one frame, in one creature's colour. Given a stage, the
+-- | plate is drawn within it (a playback's fixed stage, so nothing rescales
+-- | while stepping); otherwise within this frame's own extents.
+plate :: Style -> Room -> Maybe Stage -> Colour -> Frame -> HATS.Tree
+plate style room fixed (Colour colour) frame =
   HATS.elem SVG
-    [ HATS.staticStr "viewBox" viewBox
+    [ HATS.staticStr "viewBox" (stageViewBox stage)
     -- Drawn at one pixel per unit, so a small structure is drawn small;
     -- CSS shrinks a wide one to fit (max-width: 100%).
-    , HATS.staticNum "width" (right - left)
+    , HATS.staticNum "width" stage.width
     , HATS.staticStr "class" ("plate plate--" <> orientationName style.orientation <> " plate--" <> familyName style.family <> if frame.step > 0 then " plate--running" else "")
     , HATS.staticStr "style" ("--creature: " <> colour)
     , HATS.staticStr "preserveAspectRatio" "xMidYMid meet"
@@ -298,13 +303,42 @@ plate style room (Colour colour) frame =
   edges = edgesOf laidOut
   key at = at.mark.key
 
+  stage = fromMaybe (stageOf style room frame) fixed
+
+-- | The rectangle a drawing occupies, in plate units.
+type Stage = { left :: Number, top :: Number, width :: Number, height :: Number }
+
+stageViewBox :: Stage -> String
+stageViewBox stage = Array.intercalate " " (show <$> [ stage.left, stage.top, stage.width, stage.height ])
+
+-- | One frame's extents: every mark's box, with room for its halo.
+stageOf :: Style -> Room -> Frame -> Stage
+stageOf style room frame =
+  { left, top, width: right - left, height: bottom - top }
+  where
+  placed = Array.filter visible (Array.fromFoldable (place style room frame))
   reach = haloRadius + margin
   drawn at = fromMaybe (boxOf style.orientation at.caption at.mark.note) (Map.lookup at.mark.key room)
   left = fromMaybe 0.0 (minimum ((\at -> at.x - (drawn at).width / 2.0) <$> placed)) - reach
   right = fromMaybe 0.0 (maximum ((\at -> at.x + (drawn at).width / 2.0) <$> placed)) + reach
   top = fromMaybe 0.0 (minimum ((\at -> at.y - (drawn at).height / 2.0) <$> placed)) - reach
   bottom = fromMaybe 0.0 (maximum ((\at -> at.y + (drawn at).height / 2.0) <$> placed)) + reach
-  viewBox = Array.intercalate " " (show <$> [ left, top, right - left, bottom - top ])
+
+-- | A playback's fixed stage: the union of every frame's extents, computed
+-- | once, so stepping never reflows or rescales the drawing.
+stageFor :: Style -> Room -> Array Frame -> Stage
+stageFor style room frames = case Array.uncons (stageOf style room <$> frames) of
+  Nothing -> { left: 0.0, top: 0.0, width: 0.0, height: 0.0 }
+  Just { head: first, tail: rest } -> Array.foldl union first rest
+  where
+  union a b =
+    let
+      left = Number.min a.left b.left
+      top = Number.min a.top b.top
+      right = Number.max (a.left + a.width) (b.left + b.width)
+      bottom = Number.max (a.top + a.height) (b.top + b.height)
+    in
+      { left, top, width: right - left, height: bottom - top }
 
 nodeClasses :: Placed -> String
 nodeClasses at =

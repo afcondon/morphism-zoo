@@ -216,7 +216,13 @@ consume :: Path -> Tree Mark -> Tree Mark
 consume path = go
   where
   go node
-    | (head node).path == path && (head node).role /= Stage = mkCofree (head node) List.Nil
+    | (head node).path == path && (head node).role /= Stage =
+        -- A node that consumed children is a computed value, not an input
+        -- leaf, even though it now stands alone.
+        let
+          folded = if List.null (tail node) then (head node) else (head node) { tones = Array.nub (Array.snoc (head node).tones "folded") }
+        in
+          mkCofree folded List.Nil
     | otherwise = mkCofree (head node) (map go (tail node))
 
 -- | The values below this path are used up, but the original subtree stays,

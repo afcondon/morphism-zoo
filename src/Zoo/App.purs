@@ -6,7 +6,19 @@ module Zoo.App
 import Prelude
 
 import Data.Array as Array
-import Data.Maybe (Maybe(..))
+import Data.Foldable (for_)
+import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Time.Duration (Milliseconds(..))
+import Effect (Effect)
+import Effect.Aff (delay)
+import Foreign (unsafeToForeign)
+import Web.DOM.NonElementParentNode (getElementById)
+import Web.HTML.HTMLDocument as HTMLDocument
+import Web.HTML.HTMLElement as HTMLElement
+import Web.HTML.History (DocumentTitle(..), URL(..), back, replaceState)
+import Zoo.Playback (Look(..))
+import Zoo.Playback as Playback
+import Zoo.Transformation (transformationsFor)
 import Effect.Aff.Class (class MonadAff)
 import Halogen as H
 import Halogen.HTML as HH
@@ -16,26 +28,33 @@ import Halogen.Query.Event (eventListener)
 import Web.HTML (window)
 import Web.HTML.Event.HashChangeEvent.EventTypes (hashchange)
 import Web.HTML.Location (hash, setHash)
-import Web.HTML.Window (location, scroll, toEventTarget)
+import Web.HTML.Window (document, history, location, scroll, toEventTarget)
 import Zoo.Anatomy as Anatomy
 import Zoo.Cover as Cover
 import Zoo.Exhibit (exhibitOf, exhibits)
 import Zoo.HatsView as HatsView
 import Zoo.Museum as Museum
-import Zoo.Route (Route(..), parseRoute, printRoute)
-import Zoo.Slots (Slots, drawingSlot)
+import Zoo.Route (Reel(..), Route(..), beneath, parseRoute, printRoute)
+import Zoo.Slots (Slots, drawingSlot, playbackSlot)
 import Zoo.Zoo as Zoo
 
-type State = { route :: Route }
+type State =
+  { route :: Route
+  -- | Was the open playback opened from its own page in this visit (so
+  -- | closing it is the browser's Back), or loaded directly (so closing it
+  -- | replaces the URL with its page's)?
+  , openedHere :: Boolean
+  }
 
 data Action
   = Initialize
   | Navigated Route
   | LocationChanged
+  | PlaybackClosed
 
 component :: forall query input output m. MonadAff m => H.Component query input output m
 component = H.mkComponent
-  { initialState: \_ -> { route: Cover }
+  { initialState: \_ -> { route: Cover, openedHere: false }
   , render
   , eval: H.mkEval $ H.defaultEval { handleAction = handleAction, initialize = Just Initialize }
   }
@@ -51,14 +70,90 @@ handleAction = case _ of
     void $ H.subscribe $ eventListener hashchange target (const (Just LocationChanged))
     handleAction LocationChanged
   LocationChanged -> do
+    before <- H.gets _.route
     address <- H.liftEffect (window >>= location >>= hash)
-    H.modify_ _ { route = parseRoute address }
-    H.liftEffect (window >>= scroll 0 0)
+    let route = parseRoute address
+    H.modify_ _ { route = route, openedHere = isPlayback route && beneath route == before }
+    -- Opening or closing a playback leaves the page where it was.
+    when (beneath route /= beneath before) (H.liftEffect (window >>= scroll 0 0))
+    -- Closing a playback hands focus back to the link that opened it.
+    when (isPlayback before && not (isPlayback route)) do
+      H.liftAff (delay (Milliseconds 60.0))
+      H.liftEffect (focusById (openerOf before))
   Navigated route ->
     H.liftEffect (window >>= location >>= setHash (printRoute route))
+  PlaybackClosed -> do
+    { route, openedHere } <- H.get
+    if openedHere then H.liftEffect (window >>= history >>= back)
+    else do
+      H.liftEffect (window >>= history >>= replaceState (unsafeToForeign unit) (DocumentTitle "") (URL (printRoute (beneath route))))
+      handleAction LocationChanged
 
 render :: forall m. MonadAff m => State -> H.ComponentHTML Action Slots m
-render state = case state.route of
+render state = HH.div_ [ page (beneath state.route), playbackOf state.route ]
+
+-- | A playback, open over its page.
+playbackOf :: forall m. MonadAff m => Route -> H.ComponentHTML Action Slots m
+playbackOf route = case route of
+  ZooPlayback species -> fromMaybe (HH.text "") do
+    exhibit <- exhibitOf species
+    pure $ open
+      { container: "playback-zoo-" <> exhibit.creature.scheme
+      , title: exhibit.creature.title
+      , colour: exhibit.creature.colour
+      , style: exhibit.style
+      , frames: exhibit.trace
+      , lines: spoken exhibit
+      , look: PictureBook
+      }
+  MuseumPlayback species PlateReel -> fromMaybe (HH.text "") do
+    exhibit <- exhibitOf species
+    pure $ open
+      { container: "playback-museum-" <> exhibit.creature.scheme
+      , title: exhibit.creature.museumTitle
+      , colour: exhibit.creature.colour
+      , style: exhibit.style
+      , frames: exhibit.trace
+      , lines: spoken exhibit
+      , look: Playback.Museum
+      }
+  MuseumPlayback species (MorphReel name) -> fromMaybe (HH.text "") do
+    one <- Array.find (\candidate -> candidate.name == name) (transformationsFor species)
+    pure $ open
+      { container: "playback-morph-" <> name
+      , title: one.title
+      , colour: one.colour
+      , style: one.style
+      , frames: one.frames
+      , lines: Just <$> one.lines
+      , look: Playback.Museum
+      }
+  _ -> HH.text ""
+  where
+  open input = HH.slot playbackSlot (printRoute route) Playback.component input (const PlaybackClosed)
+
+  -- What the Zoo says about a frame, where a panel shows it.
+  spoken exhibit = exhibit.trace <#> \frame ->
+    _.speech <$> Array.find (\panel -> panel.frame.step == frame.step) exhibit.zoo.panels
+
+isPlayback :: Route -> Boolean
+isPlayback route = beneath route /= route
+
+-- | The id of the link that opens a playback.
+openerOf :: Route -> String
+openerOf = case _ of
+  ZooPlayback species -> maybe "" (\exhibit -> "watch-zoo-" <> exhibit.creature.scheme) (exhibitOf species)
+  MuseumPlayback species PlateReel -> maybe "" (\exhibit -> "watch-museum-" <> exhibit.creature.scheme) (exhibitOf species)
+  MuseumPlayback _ (MorphReel name) -> "watch-morph-" <> name
+  _ -> ""
+
+focusById :: String -> Effect Unit
+focusById id = do
+  found <- window >>= document >>= (getElementById id <<< HTMLDocument.toNonElementParentNode)
+  for_ (found >>= HTMLElement.fromElement) HTMLElement.focus
+
+page :: forall m. MonadAff m => Route -> H.ComponentHTML Action Slots m
+page route = case route of
   AnatomyRoom ->
     HH.div [ HP.class_ (HH.ClassName "zoo-book math-mode") ]
       [ Anatomy.page { toMuseum: Navigated <<< MuseumPage, toZoo: Navigated <<< ZooPage, toAnatomy: Navigated AnatomyRoom } exhibits ]
@@ -67,7 +162,7 @@ render state = case state.route of
       HH.div [ HP.class_ (HH.ClassName "zoo-book math-mode") ]
         [ Museum.page { toMuseum: Navigated <<< MuseumPage, toZoo: Navigated <<< ZooPage, toAnatomy: Navigated AnatomyRoom } exhibits exhibit ]
     Nothing -> book Cover
-  route -> book route
+  other -> book other
 
 book :: forall m. MonadAff m => Route -> H.ComponentHTML Action Slots m
 book route =

@@ -36,6 +36,9 @@ import Zoo.Trace.Path (child, root, subtreeAt)
 
 type Transformation =
   { name :: String
+  , title :: String
+  -- | What is said at each of its frames.
+  , lines :: Array String
   , law :: Snippet
   , frames :: Array Frame
   , style :: Style
@@ -66,6 +69,12 @@ framed = Array.mapWithIndex \step structure -> { step, structure }
 paraBecomesZygo :: Transformation
 paraBecomesZygo =
   { name: "para-becomes-zygo"
+  , title: "para f = zygo embed f"
+  , lines:
+      [ "Para: each child handed to the algebra as it was (faint), and as it was printed."
+      , "The same originals, now the values of a helper fold, embed, that rebuilds each subtree."
+      , "Zygo with embed as its helper: the same printed result, node for node."
+      ]
   , law: snippets.lawParaIsZygo
   , frames: framed (Array.catMaybes [ noted "as it was: " "para" <$> paraFinal, noted "embed: " "zygo" <$> paraFinal, zygoFinal ])
   , style: { orientation: Downward, values: InDisc, family: Folding }
@@ -110,6 +119,12 @@ paraBecomesZygo =
 apoBecomesGapo :: Transformation
 apoBecomesGapo =
   { name: "apo-becomes-gapo"
+  , title: "apo g = gapo project g"
+  , lines:
+      [ "Apo: the tail [7, 9] handed over whole, the very cells of the input."
+      , "Gapo with project as its helper, at the hand-over: the tail is still in the input."
+      , "Gapo's helper has taken the tail apart and built it again: equal values, new cells."
+      ]
   , law: snippets.lawApoIsGapo
   , frames: framed (Array.catMaybes [ finalStructure Apo.trace, handOver, finalStructure gapoFrames ])
   , style: { orientation: Rightward, values: InDisc, family: Unfolding }

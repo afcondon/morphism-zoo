@@ -26,10 +26,10 @@ import Zoo.Derivation (Change(..), changes, tellsMoreThan)
 import Zoo.Exhibit (Exhibit)
 import Zoo.Law (CoverEdge(..), dualOf, laws)
 import Zoo.LawText (lawSnippet)
-import Zoo.Route (Route(..), printRoute)
+import Zoo.Route (Reel(..), Route(..), printRoute)
+import Zoo.Zoo (watchLink)
 import Zoo.Lazy (sidebarsFor)
 import Zoo.Transformation (transformationsFor)
-import Zoo.PlateView (Controls(..))
 import Zoo.PlateView as PlateView
 import Zoo.Register (DerivationStep)
 import Zoo.Slots (Slots, plateSlot)
@@ -65,15 +65,10 @@ page navigation exhibits exhibit =
         , HH.div [ HP.class_ (HH.ClassName "math-section") ]
             (codeBlock "museum-code" <$> exhibit.museum.code)
         , HH.hr [ HP.class_ (HH.ClassName "math-rule") ]
-        , HH.slot_ plateSlot plateContainer PlateView.component
-            { container: plateContainer
-            , colour: exhibit.creature.colour
-            , style: exhibit.style
-            , sizing: exhibit.trace
-            , frames: exhibit.trace
-            , controls: Scrubber
-            , caption: Just exhibit.museum.plateCaption
-            }
+        , HH.div [ HP.class_ (HH.ClassName "museum-plate") ]
+            ( still plateContainer exhibit.creature.colour exhibit.style exhibit.trace (Just exhibit.museum.plateCaption)
+                <> [ watchLink (MuseumPlayback exhibit.creature.species PlateReel) ("watch-museum-" <> exhibit.creature.scheme) "Watch the plate, step by step" ]
+            )
         , HH.div [ HP.class_ (HH.ClassName "museum-transformations") ] (transformation <$> transformationsFor exhibit.creature.species)
         , HH.hr [ HP.class_ (HH.ClassName "math-rule") ]
         , HH.div [ HP.class_ (HH.ClassName "math-substitution-banner") ]
@@ -113,18 +108,20 @@ page navigation exhibits exhibit =
   -- that becomes the other creature's, with its scrubber.
   transformation one =
     HH.section [ HP.class_ (HH.ClassName "museum-transformation") ]
-      [ HH.p [ HP.class_ (HH.ClassName "museum-note") ] [ HH.text "One law, animated: the plate above becomes another creature's, by the law below." ]
-      , codeBlock "museum-code" one.law
-      , HH.slot_ plateSlot ("transformation-" <> one.name) PlateView.component
-          { container: "transformation-" <> one.name
-          , colour: one.colour
-          , style: one.style
-          , sizing: one.frames
-          , frames: one.frames
-          , controls: Scrubber
-          , caption: Just one.caption
-          }
+      ( [ HH.p [ HP.class_ (HH.ClassName "museum-note") ] [ HH.text "One law, animated: the plate above becomes another creature's, by the law below." ]
+        , codeBlock "museum-code" one.law
+        ]
+          <> still ("transformation-" <> one.name) one.colour one.style one.frames (Just one.caption)
+          <> [ watchLink (MuseumPlayback exhibit.creature.species (MorphReel one.name)) ("watch-morph-" <> one.name) "Watch the law, step by step" ]
+      )
+
+  -- The first frame of a trace, still: the playback has the rest.
+  still container colour style frames caption = case Array.head frames of
+    Just frame ->
+      [ HH.slot_ plateSlot container PlateView.component
+          { container, colour, style, sizing: frames, frame, caption }
       ]
+    Nothing -> []
 
   -- A sidebar: a short essay with compiled code.
   sidebarOf one =

@@ -1564,3 +1564,122 @@ body {
    not a seed (dashed). */
 .plate-node--ghost { fill: var(--zoo-warm-white) !important; opacity: 0.55; stroke-dasharray: 2 5; stroke-width: 2; }
 .plate-label--ghost { fill: #9a9690; stroke: none; opacity: 0.8; }
+
+/* =============================================================================
+   Playback: a trace stepped through in a modal (Zoo.Playback). Controls at
+   the top, a line for the frame, and a fixed stage the drawing fills.
+   ============================================================================= */
+
+.watch-link {
+  display: inline-block;
+  margin: 0.75rem auto 0;
+  padding: 0.35rem 1rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--zoo-charcoal);
+  background: var(--zoo-yellow);
+  border: 3px solid var(--zoo-charcoal);
+  border-radius: 0.8rem;
+  box-shadow: 3px 3px 0 var(--zoo-charcoal);
+  text-decoration: none;
+}
+.watch-link:hover, .watch-link:focus { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--zoo-charcoal); }
+.math-chapter .watch-link {
+  font-family: 'STIX Two Text', Georgia, serif;
+  font-weight: 400;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #aaa;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  color: #333;
+}
+.math-chapter .watch-link:hover, .math-chapter .watch-link:focus { transform: none; box-shadow: none; border-bottom-color: #111; }
+.museum-plate, .museum-transformation { display: flex; flex-direction: column; align-items: center; }
+
+.playback-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(45, 52, 54, 0.45);
+}
+.playback {
+  width: 92vw;
+  height: 90vh;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+  overflow: hidden;
+}
+.playback-controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.75rem 1rem;
+}
+.playback-button, .playback-close { cursor: pointer; font: inherit; min-width: 2.4rem; padding: 0.25rem 0.6rem; }
+.playback-button:disabled { opacity: 0.35; cursor: default; }
+.playback-index { margin-left: 0.5rem; min-width: 7.5em; }
+.playback-title { flex: 1; text-align: center; opacity: 0.75; }
+.playback-close { margin-left: auto; font-size: 1.3rem; line-height: 1; }
+.playback-line {
+  flex: 0 0 auto;
+  min-height: 1.6em;
+  margin: 0;
+  padding: 0 1.25rem 0.5rem;
+  text-align: center;
+}
+.playback-stage { flex: 1 1 auto; min-height: 0; display: flex; padding: 0.5rem 1rem 1rem; }
+.playback-stage svg.plate { width: 100%; height: 100%; max-width: none; }
+
+/* The picture book's look. */
+.playback--picture-book {
+  background: var(--zoo-warm-white);
+  border: 4px solid var(--zoo-charcoal);
+  border-radius: 1.25rem;
+  box-shadow: 6px 6px 0 var(--zoo-charcoal);
+  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive;
+}
+.playback--picture-book .playback-controls { border-bottom: 3px dashed #d8d4cc; }
+.playback--picture-book .playback-button, .playback--picture-book .playback-close {
+  background: var(--zoo-warm-white);
+  border: 3px solid var(--zoo-charcoal);
+  border-radius: 0.6rem;
+  box-shadow: 2px 2px 0 var(--zoo-charcoal);
+}
+.playback--picture-book .playback-play { background: var(--zoo-yellow); }
+.playback--picture-book .playback-line { padding-top: 0.5rem; font-size: 1.05rem; }
+
+/* The Museum's look: quiet. */
+.playback--museum {
+  background: #fffff8;
+  border: 1px solid #bbb;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
+  font-family: 'STIX Two Text', Georgia, serif;
+  color: #222;
+}
+.playback--museum .playback-controls { border-bottom: 1px solid #ddd; }
+.playback--museum .playback-button, .playback--museum .playback-close {
+  background: transparent;
+  border: 1px solid #aaa;
+  border-radius: 0.2rem;
+}
+.playback--museum .playback-title { font-variant: small-caps; letter-spacing: 0.06em; }
+.playback--museum .playback-line { padding-top: 0.5rem; font-style: italic; color: #555; }
+
+@media (prefers-reduced-motion: reduce) {
+  .plate-node, .watch-link { transition: none; }
+}
+
+/* A node that has consumed its children stands alone but is a computed
+   value: it keeps the folds' colours, not an input leaf's. */
+.plate--folding .plate-node--folded { fill: var(--zoo-pink); }
+.plate--downward .plate-node--folded.plate-node--root { fill: var(--zoo-purple); }
+.plate-label--folded { fill: white; }
