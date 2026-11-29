@@ -6,7 +6,7 @@ workspace:
       path: ../../purescript-hylograph-libs/purescript-hylograph-graph
 
 package:
-  name: hylograph-prim-zoo-mosh
+  name: morphism-zoo
   description: "The Morphism Zoo: Visualizing recursion schemes with a children's
     book aesthetic"
   dependencies:
