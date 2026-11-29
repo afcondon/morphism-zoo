@@ -295,6 +295,11 @@ body {
 }
 
 .dag-node {
+  /* Scale about the node's own centre. An SVG element's default origin is
+     the viewBox origin, so without these the node slides away from the
+     pointer, loses :hover, slides back, and oscillates (worst in Safari). */
+  transform-box: fill-box;
+  transform-origin: center;
   transition: transform 0.15s ease, filter 0.15s ease;
 }
 
