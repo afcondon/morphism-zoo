@@ -1,0 +1,92 @@
+-- | The Zoo register: a creature's picture-book page.
+-- |
+-- | Each comic panel is a frame of the creature's trace, drawn by HATS; each
+-- | speech bubble's numbers come from that frame. The last panel carries the
+-- | one block of code the Zoo shows, set by Specimen in the picture-book skin.
+module Zoo.Zoo
+  ( page
+  , peek
+  ) where
+
+import Prelude
+
+import Data.Array as Array
+import Data.Maybe (Maybe(..))
+import Effect.Aff.Class (class MonadAff)
+import Halogen as H
+import Halogen.HTML as HH
+import Halogen.HTML.Events as HE
+import Halogen.HTML.Properties as HP
+import Zoo.Exhibit (Exhibit)
+import Zoo.PlateView (Controls(..))
+import Zoo.PlateView as PlateView
+import Zoo.Register (Panel)
+import Zoo.Slots (Slots, plateSlot)
+import Zoo.Species (Colour(..))
+import Zoo.Typeset (codeBlock)
+
+page :: forall action m. MonadAff m => action -> Exhibit -> H.ComponentHTML action Slots m
+page toAnatomy exhibit =
+  HH.div [ HP.class_ (HH.ClassName "book-page chapter-page") ]
+    [ header exhibit
+    , HH.div [ HP.class_ (HH.ClassName "comic-strip") ]
+        (Array.mapWithIndex panel exhibit.zoo.panels)
+    , HH.div [ HP.class_ (HH.ClassName "comic-panel flip-book") ]
+        [ HH.div [ HP.class_ (HH.ClassName "speech-bubble") ]
+            [ HH.text exhibit.zoo.replay ]
+        , HH.slot_ plateSlot (container "flip-book")
+            PlateView.component
+            { container: container "flip-book"
+            , colour: exhibit.creature.colour
+            , frames: exhibit.trace
+            , controls: Scrubber
+            , caption: Nothing
+            }
+        ]
+    , HH.div [ HP.class_ (HH.ClassName "algebra-link") ]
+        [ HH.button [ HP.class_ (HH.ClassName "math-button"), HE.onClick \_ -> toAnatomy ]
+            [ HH.text "See the anatomy" ]
+        ]
+    ]
+  where
+  container role = "zoo-" <> exhibit.creature.scheme <> "-" <> role
+
+  lastPanel = Array.length exhibit.zoo.panels - 1
+
+  panel :: Int -> Panel -> H.ComponentHTML action Slots m
+  panel index { frame, speech } =
+    HH.div [ HP.class_ (HH.ClassName "comic-panel") ]
+      ( [ HH.div [ HP.class_ (HH.ClassName "speech-bubble") ] [ HH.text speech ]
+        , HH.slot_ plateSlot (container ("panel-" <> show index))
+            PlateView.component
+            { container: container ("panel-" <> show index)
+            , colour: exhibit.creature.colour
+            , frames: [ frame ]
+            , controls: StillFrame
+            , caption: Nothing
+            }
+        ]
+          <> (if index == lastPanel then [ codeBlock "picture-book" exhibit.zoo.algebra ] else [])
+      )
+
+-- | The page as seen at the edge of the book: its words, not its plates.
+peek :: forall w i. Exhibit -> HH.HTML w i
+peek exhibit =
+  HH.div [ HP.class_ (HH.ClassName "book-page chapter-page") ]
+    [ header exhibit
+    , HH.div [ HP.class_ (HH.ClassName "comic-strip") ]
+        ( exhibit.zoo.panels <#> \{ speech } ->
+            HH.div [ HP.class_ (HH.ClassName "comic-panel") ]
+              [ HH.div [ HP.class_ (HH.ClassName "speech-bubble") ] [ HH.text speech ] ]
+        )
+    ]
+
+header :: forall w i. Exhibit -> HH.HTML w i
+header exhibit =
+  HH.header [ HP.class_ (HH.ClassName "chapter-header") ]
+    [ HH.h2 [ HP.class_ (HH.ClassName "chapter-title"), HP.style ("color: " <> colourOf exhibit) ]
+        [ HH.text exhibit.creature.title ]
+    , HH.p [ HP.class_ (HH.ClassName "chapter-tagline") ] [ HH.text exhibit.creature.tagline ]
+    ]
+  where
+  colourOf { creature: { colour: Colour colour } } = colour

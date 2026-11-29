@@ -1,0 +1,162 @@
+-- | The Museum register: a creature's anatomical page, after Tufte.
+-- |
+-- | Its signature and every derivation step are set by Sigil from compiled
+-- | bindings; its code by Specimen from compiled snippets; its plate is the
+-- | same trace the Zoo draws, with a scrubber.
+module Zoo.Museum
+  ( page
+  ) where
+
+import Prelude
+
+import Data.Array as Array
+import Data.Maybe (Maybe(..))
+import Data.String (Pattern(..), split)
+import Effect.Aff.Class (class MonadAff)
+import Halogen as H
+import Halogen.HTML as HH
+import Halogen.HTML.Events as HE
+import Halogen.HTML.Properties as HP
+import Sigil.Parse (parseToRenderType)
+import Zoo.Derivation (Change(..), changes)
+import Zoo.Exhibit (Exhibit)
+import Zoo.PlateView (Controls(..))
+import Zoo.PlateView as PlateView
+import Zoo.Register (DerivationStep)
+import Zoo.Slots (Slots, plateSlot)
+import Zoo.Species (Colour(..), Species, pursuitEntry)
+import Zoo.Typeset (codeBlock, renderedType, signature)
+
+type Navigation action =
+  { toMuseum :: Species -> action
+  , toZoo :: Species -> action
+  }
+
+page
+  :: forall action m
+   . MonadAff m
+  => Navigation action
+  -> Array Exhibit
+  -> Exhibit
+  -> H.ComponentHTML action Slots m
+page navigation exhibits exhibit =
+  HH.main [ HP.class_ (HH.ClassName "chapter math-chapter") ]
+    [ HH.div [ HP.class_ (HH.ClassName "museum-header") ]
+        [ HH.span [ HP.class_ (HH.ClassName "museum-label") ] [ HH.text "The Anatomical Museum" ] ]
+    , sidenav navigation exhibits exhibit
+    , HH.div [ HP.class_ (HH.ClassName "math-page") ]
+        [ HH.header [ HP.class_ (HH.ClassName "math-header") ]
+            [ HH.h2 [ HP.class_ (HH.ClassName "math-title") ] [ HH.text exhibit.creature.museumTitle ]
+            , HH.p [ HP.class_ (HH.ClassName "math-tagline") ] [ HH.text exhibit.creature.tagline ]
+            , HH.div [ HP.class_ (HH.ClassName "math-general") ] general
+            ]
+        , HH.div [ HP.class_ (HH.ClassName "math-section") ]
+            (codeBlock "museum-code" <$> exhibit.museum.code)
+        , HH.hr [ HP.class_ (HH.ClassName "math-rule") ]
+        , HH.slot_ plateSlot plateContainer PlateView.component
+            { container: plateContainer
+            , colour: exhibit.creature.colour
+            , frames: exhibit.trace
+            , controls: Scrubber
+            , caption: Just exhibit.museum.plateCaption
+            }
+        , HH.hr [ HP.class_ (HH.ClassName "math-rule") ]
+        , HH.div [ HP.class_ (HH.ClassName "math-substitution-banner") ]
+            [ HH.text exhibit.museum.example ]
+        , HH.div [ HP.class_ (HH.ClassName "math-steps") ]
+            (Array.mapWithIndex step exhibit.museum.derivation)
+        , HH.div [ HP.class_ (HH.ClassName "math-punchline") ]
+            [ HH.blockquote_ [ HH.text exhibit.museum.punchline ] ]
+        , colophon
+        ]
+    ]
+  where
+  plateContainer = "museum-" <> exhibit.creature.scheme <> "-plate"
+
+  general = case Array.head exhibit.museum.derivation of
+    Just first -> [ signature exhibit.creature.scheme first.signature ]
+    Nothing -> []
+
+  step :: Int -> DerivationStep -> H.ComponentHTML action Slots m
+  step index current =
+    HH.div [ HP.class_ (HH.ClassName "math-step") ]
+      [ HH.div [ HP.class_ (HH.ClassName "step-number") ] [ HH.text (show (index + 1)) ]
+      , HH.div [ HP.class_ (HH.ClassName "step-content") ]
+          ( [ HH.div [ HP.class_ (HH.ClassName "step-signature") ] [ signature current.shownAs current.signature ]
+            , HH.p [ HP.class_ (HH.ClassName "step-annotation") ] (prose current.annotation)
+            ]
+              <> changeList (Array.index exhibit.museum.derivation (index - 1)) current
+          )
+      ]
+
+  colophon =
+    HH.footer [ HP.class_ (HH.ClassName "museum-colophon") ]
+      [ HH.p_
+          [ HH.text "Every scheme on these pages is "
+          , HH.a [ HP.href "https://pursuit.purescript.org/packages/purescript-matryoshka" ] [ HH.text "matryoshka" ]
+          , HH.text "'s own (SlamData, Apache-2.0, now maintained in purescript-contrib), run as it ships. "
+          , HH.a [ HP.href (pursuitEntry exhibit.creature) ] [ HH.text (exhibit.creature.scheme <> " on Pursuit") ]
+          , HH.text "."
+          ]
+      ]
+
+-- | What the step changed, read off the two signatures.
+changeList :: forall w i. Maybe DerivationStep -> DerivationStep -> Array (HH.HTML w i)
+changeList previous current = case previous, parseToRenderType current.signature of
+  Just before, Just after -> case parseToRenderType before.signature of
+    Just earlier ->
+      let found = changes earlier after
+      in
+        if Array.null found then []
+        else [ HH.ul [ HP.class_ (HH.ClassName "step-changes") ] (describe <$> found) ]
+    Nothing -> []
+  _, _ -> []
+  where
+  describe = case _ of
+    Substituted variable instance_ ->
+      HH.li [ HP.class_ (HH.ClassName "step-change step-change--substituted") ]
+        [ HH.var_ [ HH.text variable ], HH.text " ↦ ", renderedType instance_ ]
+    Expanded synonym ->
+      HH.li [ HP.class_ (HH.ClassName "step-change step-change--expanded") ]
+        [ HH.text "the synonym ", HH.code_ [ HH.text synonym ], HH.text " is expanded" ]
+    Discharged className ->
+      HH.li [ HP.class_ (HH.ClassName "step-change step-change--discharged") ]
+        [ HH.text "the constraint ", HH.code_ [ HH.text className ], HH.text " is discharged" ]
+    Supplied argument ->
+      HH.li [ HP.class_ (HH.ClassName "step-change step-change--supplied") ]
+        [ HH.text "the argument ", renderedType argument, HH.text " is supplied" ]
+
+-- | Prose from a doc comment, with `backticked` spans set as code.
+prose :: forall w i. String -> Array (HH.HTML w i)
+prose text = Array.mapWithIndex piece (split (Pattern "`") text)
+  where
+  piece index part
+    | index `mod` 2 == 1 = HH.code_ [ HH.text part ]
+    | otherwise = HH.text part
+
+sidenav :: forall action w. Navigation action -> Array Exhibit -> Exhibit -> HH.HTML w action
+sidenav navigation exhibits current =
+  HH.nav [ HP.class_ (HH.ClassName "museum-sidenav") ]
+    ( exhibits <#> \exhibit ->
+        let
+          Colour colour = exhibit.creature.colour
+          prefix = Array.head (split (Pattern "morphism") exhibit.creature.museumTitle)
+        in
+          HH.div
+            [ HP.class_ (HH.ClassName ("sidenav-entry" <> if exhibit.creature.species == current.creature.species then " active" else "")) ]
+            [ HH.button
+                [ HP.class_ (HH.ClassName "sidenav-prefix")
+                , HP.style ("--morph-color: " <> colour)
+                , HE.onClick \_ -> navigation.toMuseum exhibit.creature.species
+                ]
+                [ HH.text (case prefix of
+                    Just text -> text
+                    Nothing -> exhibit.creature.museumTitle) ]
+            , HH.button
+                [ HP.class_ (HH.ClassName "sidenav-suffix")
+                , HP.style ("--morph-color: " <> colour)
+                , HE.onClick \_ -> navigation.toZoo exhibit.creature.species
+                ]
+                [ HH.text "morphism" ]
+            ]
+    )

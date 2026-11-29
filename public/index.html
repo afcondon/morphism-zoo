@@ -4,12 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Morphism Zoo</title>
-  <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=STIX+Two+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=STIX+Two+Text:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- The libraries' own stylesheets first (copied by `make styles`), then the Zoo's. -->
+  <link rel="stylesheet" href="vendor/specimen.css">
+  <link rel="stylesheet" href="vendor/sigil.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="app"></div>
   <script src="bundle.js"></script>
 </body>
 </html>

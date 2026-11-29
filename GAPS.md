@@ -83,3 +83,79 @@ way (only its algebra's are); if the dyna plate needs them, `ghyloM` with
 matryoshka ships only `CoEnvT`; its own tests define `ListF`. The Zoo
 defines `ListF`, `NaturalF`, `ExpressionF` and `SplitF` in `Zoo.Functor.*`.
 These are base functors, not schemes.
+
+## Hylograph libraries
+
+### Sigil: no identity for a type variable in its layout — gap, logged
+
+**Needed.** §5.3: stepping through a derivation should animate the
+substituted variable turning into its instance (`f` into `ExpressionF`), by
+rendering Sigil's SVG as HATS with keyed marks.
+
+**Found.** `Sigil.Svg.Types.LayoutNode` carries position, text and style but
+no key, and `Sigil.Hats.toTree` emits plain positional `elem`s. Two layouts
+of two steps cannot be matched mark to mark, so there is nothing to key a
+transition on.
+
+**Smallest API.** An optional `key :: Maybe String` on `LText`/`LGroup`
+(for a type variable: its name and occurrence index), and `toTree`
+emitting keyed folds where keys are present.
+
+**Done (fallback, static).** Each Museum step lists what changed, worked out
+by `Zoo.Derivation.changes` from the two compiled signatures as Sigil parses
+them: `f ↦ ExpressionF`, "the synonym Algebra is expanded", "the constraint
+Recursive is discharged", "the argument … is supplied". The signatures are
+set by `Sigil.Html.renderSignature`.
+
+### Sigil: `RenderType` had no `Eq` — fixed upstream
+
+`derive instance Eq RenderType` (purescript-sigil `049b4f0`), so two parsed
+types can be compared. Not yet published; the Zoo builds Sigil from the
+sibling checkout.
+
+### Specimen: no way to typeset a fragment — fixed upstream
+
+`Specimen.Render.renderFragment :: Array Block -> HTML` (specimen
+`b9755bf`): the rows of `renderDocument` without the module header and
+foot. The Zoo sets every code block with it.
+
+### Specimen: its stylesheet styles `html, body` — gap, logged
+
+`public/style.css` sets the font family (Inter), weight (300) and background
+of `html, body`, so any page that embeds Specimen output inherits them.
+The Zoo loads Specimen's stylesheet first and restates its own `body`
+(including `font-weight: 400`). Smallest fix: scope those rules to
+`main#specimen`. Not changed here because it changes Specimen's own site.
+
+The picture-book skin needed nothing else: it is CSS over Specimen's own
+class names and custom properties (`--gutter`, `--accent`, …), in
+`public/style.css` under "The picture-book skin for Specimen".
+
+### HATS: an update transition tweens a numeric `textContent` — gap, logged
+
+`InterpreterTick`'s update phase skips numeric attributes when applying the
+template and interpolates them instead, and `textContent` is treated like
+any other attribute. A label changing from `10` to `8` under a GUP update
+transition would count down through fractions. The plates keep labels in a
+plain `forEach` (no update transition) so they change at once. Smallest
+API: never interpolate `textContent`, or let a `PhaseSpec` name the
+attributes it interpolates.
+
+### hylograph-transitions: a started Coordinator never stops on its own — gap, logged
+
+`Coordinator.runFrame` reschedules itself whether or not any consumer is
+registered ("keep running, consumers may be added later"), so every plate
+keeps a `requestAnimationFrame` loop alive while it is on the page (six on
+a Zoo page). Each plate stops its coordinator when it is finalized. Smallest
+fix: stop scheduling when the consumer list empties and restart in
+`register`. Not changed here: it is a behaviour change in a shared library.
+
+### hylograph-layout: `treeSized` wants placeholder coordinates in its input — minor
+
+`treeSized` takes `Tree { x, y, depth | r }` and overwrites `x`, `y` and
+`depth`, so the caller fills them with `0.0`. Those two literals are the
+only coordinates typed in `Zoo.Plate`; every drawn position comes from the
+layout. It also centres x on `[-width/2, width/2]` for a width the caller
+must choose; the plate sizes it from the leaf count and derives its viewBox
+from the laid-out extents. Smallest API: an entry point
+`Tree a -> Tree { x, y, depth, datum :: a }`.

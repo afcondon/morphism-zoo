@@ -23,6 +23,7 @@ package:
   description: "The Morphism Zoo: recursion schemes (matryoshka) as a picture book
     and an anatomical museum"
   dependencies:
+    - aff
     - arrays
     - control
     - effect
@@ -33,6 +34,7 @@ package:
     - halogen
     - hylograph-layout
     - hylograph-selection
+    - hylograph-transitions
     - integers
     - lists
     - matryoshka
@@ -40,6 +42,7 @@ package:
     - newtype
     - ordered-collections
     - prelude
+    - refs
     - sigil
     - sigil-hats
     - specimen

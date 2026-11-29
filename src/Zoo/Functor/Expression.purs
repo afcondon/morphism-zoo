@@ -11,6 +11,7 @@ module Zoo.Functor.Expression
   , subtract
   , operatorSymbol
   , layerLabel
+  , written
   ) where
 
 import Prelude hiding (add)
@@ -19,7 +20,7 @@ import Data.Eq (class Eq1)
 import Data.Foldable (class Foldable)
 import Data.Functor.Mu (Mu)
 import Data.Traversable (class Traversable)
-import Matryoshka (embed)
+import Matryoshka (Algebra, cata, embed)
 
 data ExpressionF child
   = Literal Int
@@ -59,3 +60,21 @@ operatorSymbol = case _ of
 -- | What a node of the tree is called on a plate: its operator or number.
 layerLabel :: forall child. ExpressionF child -> String
 layerLabel = operatorSymbol
+
+-- | An expression as a reader would write it: every compound operand in
+-- | parentheses, the whole expression without. A fold, of course.
+written :: Expression -> String
+written = _.text <<< cata write
+  where
+  write :: Algebra ExpressionF { text :: String, compound :: Boolean }
+  write layer = case layer of
+    Literal number -> { text: show number, compound: false }
+    Add left right -> joined left right
+    Multiply left right -> joined left right
+    Subtract left right -> joined left right
+    where
+    joined left right =
+      { text: operand left <> " " <> operatorSymbol layer <> " " <> operand right, compound: true }
+    operand child
+      | child.compound = "(" <> child.text <> ")"
+      | otherwise = child.text
