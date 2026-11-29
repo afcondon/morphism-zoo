@@ -21,14 +21,19 @@ mirror, and the way into the Museum) and the anatomy room
 `#/museum/<c>`, their `/play` routes, `#/museum`) are replaced in place by
 the routes they now mean.
 
-Each creature's record has a `portrait` slot (`Zoo.Species.Portrait`): the
-picture's source, description, caption and credit, as data. Nine are John
-Tenniel's *Alice* illustrations (public domain; sources in
-`public/plates/CREDITS.md`), shown as line art multiplied over a wash of
-the creature's colour; para and gapo are `PortraitToCome`, a neutral
-placeholder, until their plates are chosen. The Jabberwock keeps the
-reptile house. The scans are kept in `public/plates/`; the page uses the
-900px copies in `public/plates/web/` (`make plates`).
+Portraits come in two sets, keyed by (artist, species) in `Zoo.Portraits`:
+each is data (source, description, caption, credit, treatment), so a later
+commission replaces a table row, not code. **Tenniel**'s *Alice*
+illustrations (`public/plates/`, nine creatures; para and gapo are still
+to come) are line art multiplied over a wash of the creature's colour.
+**Audubon**'s *Birds of America* plates (`public/plates/audubon/`, all
+eleven, and the Beagle's Galapagos iguana for the reptile house) are
+coloured by hand already, so they are kept as they are in a mat of the
+creature's colour. "Illustrated by: Tenniel · Audubon", under the portrait
+and in the cover's footer, chooses the set; the choice is kept in the
+browser (Tenniel by default). The scans stay as they came; the page uses
+900px copies in each `web/` folder, Audubon's cropped to the birds by the
+fractions in `tools/audubon-crops.tsv` (`make plates`).
 
 Everything on screen is computed or compiled: the plates are frames of an
 observed matryoshka run, drawn by HATS with layout from hylograph-layout;
@@ -64,6 +69,7 @@ src/Zoo/Motion           ticking transitions, or not (prefers-reduced-motion)
 src/Zoo/Route            the routes: cover, anatomy room, creature × view;
                          the old routes parse to the new
 src/Zoo/Navigation       the top bar, the previous / next foot, watch links
+src/Zoo/Portraits        the two sets of portraits, and the switch between them
 src/Zoo/App              the shell: one route, one page, old links replaced
 src/Zoo/Zoo, Museum      the Story and Anatomy views
 src/Zoo/Cover            the mirror cover: layout by tidy, edges from the registry

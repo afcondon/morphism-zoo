@@ -32,7 +32,7 @@ import Zoo.Creature.Cata as Cata
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
-import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..), tenniel)
+import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
 import Zoo.Story (valuesHeld, declaredName, derivation, stepFrames, valueOf)
 import Zoo.Trace.Frame (Memory(..), Frame, activeMarks, foldFrames, marks)
 import Zoo.Trace.Observe (FoldStep, Observed, observeHisto)
@@ -48,7 +48,6 @@ creature =
   , tagline: "Folds with the whole history at hand"
   , colour: Colour "#FFD93D"
   , side: FoldSide
-  , portrait: tenniel "histo" "The Mock Turtle and the Gryphon"
   }
 
 number :: Natural

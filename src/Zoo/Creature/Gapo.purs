@@ -36,7 +36,7 @@ import Zoo.Functor.List (List, ListF(..), cellLabel, toArray)
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
-import Zoo.Species (Colour(..), Creature, Portrait(..), SchemeModule(..), Side(..), Species(..))
+import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
 import Zoo.Story (declaredName, derivation, listed, stepFrames)
 import Zoo.Trace.Frame (Frame, Phase(..), Role(..), mark, replaceSubtree, replay)
 import Zoo.Trace.Observe (GapoSeed(..), GapoStep, Observed, observeGapo)
@@ -52,7 +52,6 @@ creature =
   , tagline: "An unfold that hands over to a helper unfold"
   , colour: Colour "#A3D977"
   , side: UnfoldSide
-  , portrait: PortraitToCome
   }
 
 start :: Int

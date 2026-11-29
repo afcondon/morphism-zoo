@@ -13,7 +13,10 @@ import Prelude
 import Data.Array as Array
 import Data.Foldable (for_)
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Either (Either(..))
+import Effect (Effect)
 import Effect.Aff.Class (class MonadAff)
+import Effect.Exception (try)
 import Foreign (unsafeToForeign)
 import Halogen as H
 import Halogen.HTML as HH
@@ -27,7 +30,8 @@ import Web.HTML.HTMLInputElement as HTMLInputElement
 import Web.HTML.HTMLTextAreaElement as HTMLTextAreaElement
 import Web.HTML.History (DocumentTitle(..), URL(..), replaceState)
 import Web.HTML.Location (hash, setHash)
-import Web.HTML.Window (document, history, location, scroll, toEventTarget)
+import Web.HTML.Window (document, history, localStorage, location, scroll, toEventTarget)
+import Web.Storage.Storage (getItem, setItem)
 import Web.UIEvent.KeyboardEvent (KeyboardEvent)
 import Web.UIEvent.KeyboardEvent as KeyboardEvent
 import Web.UIEvent.KeyboardEvent.EventTypes (keydown)
@@ -38,22 +42,29 @@ import Zoo.HatsView as HatsView
 import Zoo.Museum as Museum
 import Zoo.Navigation (Place(..), neighbours, topBar)
 import Zoo.Playback as Playback
+import Zoo.Portraits (Artist(..), artistFromKey, artistKey, artistSwitch, reptileHouse, vignette)
 import Zoo.Route (Reel(..), Route(..), View(..), parseRoute, printRoute)
 import Zoo.Slots (Slots, drawingSlot, playbackSlot)
 import Zoo.Species (Species(..))
 import Zoo.Transformation (transformationsFor)
 import Zoo.Zoo as Zoo
 
-type State = { route :: Route }
+type State =
+  { route :: Route
+  -- | Whose portraits are on show. The reader's choice is kept in the
+  -- | browser, so it holds across pages and reloads; Tenniel by default.
+  , artist :: Artist
+  }
 
 data Action
   = Initialize
   | LocationChanged
   | KeyPressed KeyboardEvent
+  | ArtistChosen Artist
 
 component :: forall query input output m. MonadAff m => H.Component query input output m
 component = H.mkComponent
-  { initialState: \_ -> { route: Cover }
+  { initialState: \_ -> { route: Cover, artist: Tenniel }
   , render
   , eval: H.mkEval $ H.defaultEval { handleAction = handleAction, initialize = Just Initialize }
   }
@@ -61,6 +72,8 @@ component = H.mkComponent
 handleAction :: forall output m. MonadAff m => Action -> H.HalogenM State Action Slots output m Unit
 handleAction = case _ of
   Initialize -> do
+    remembered <- H.liftEffect rememberedArtist
+    for_ remembered \artist -> H.modify_ _ { artist = artist }
     windowTarget <- H.liftEffect (toEventTarget <$> window)
     void $ H.subscribe $ eventListener hashchange windowTarget (const (Just LocationChanged))
     void $ H.subscribe $ eventListener keydown windowTarget (map KeyPressed <<< KeyboardEvent.fromEvent)
@@ -78,6 +91,9 @@ handleAction = case _ of
     H.modify_ _ { route = route }
     H.liftEffect (window >>= document >>= setTitle (titleOf route))
     when (route /= before) (H.liftEffect (window >>= scroll 0 0))
+  ArtistChosen artist -> do
+    H.modify_ _ { artist = artist }
+    H.liftEffect (rememberArtist artist)
   -- ← and → move between creatures on Story and Anatomy. On Watch they
   -- step the reel instead (`Zoo.Playback` listens for them there).
   KeyPressed event -> do
@@ -95,6 +111,23 @@ handleAction = case _ of
     in
       maybe false (const true) (into >>= HTMLInputElement.fromEventTarget)
         || maybe false (const true) (into >>= HTMLTextAreaElement.fromEventTarget)
+
+artistStorageKey :: String
+artistStorageKey = "morphism-zoo:illustrator"
+
+-- | The reader's earlier choice of portraits, if the browser kept one.
+-- | Storage can be missing or refuse access (a private window, blocked
+-- | site data); the page then shows the default.
+rememberedArtist :: Effect (Maybe Artist)
+rememberedArtist = do
+  stored <- try (window >>= localStorage >>= getItem artistStorageKey)
+  pure case stored of
+    Right (Just key) -> artistFromKey key
+    _ -> Nothing
+
+rememberArtist :: Artist -> Effect Unit
+rememberArtist artist =
+  void (try (window >>= localStorage >>= setItem artistStorageKey (artistKey artist)))
 
 -- | Where ← or → goes from a page, if anywhere.
 creatureStep :: Route -> String -> Maybe Route
@@ -121,10 +154,10 @@ titleOf = case _ of
     Anatomy -> "Anatomy"
 
 render :: forall m. MonadAff m => State -> H.ComponentHTML Action Slots m
-render { route } = case route of
+render { route, artist } = case route of
   Cover ->
     HH.div [ HP.class_ (HH.ClassName "zoo-book") ]
-      [ HH.div [ HP.class_ (HH.ClassName "page-frame") ] [ cover ] ]
+      [ HH.div [ HP.class_ (HH.ClassName "page-frame") ] [ cover artist ] ]
   AnatomyRoom ->
     HH.div [ HP.class_ (HH.ClassName "zoo-book math-mode") ]
       [ topBar InAnatomyRoom, Anatomy.page ]
@@ -134,7 +167,7 @@ render { route } = case route of
       Story ->
         HH.div [ HP.class_ (HH.ClassName "zoo-book view--story") ]
           [ topBar (AtCreature species view)
-          , HH.div [ HP.class_ (HH.ClassName "page-frame") ] [ Zoo.page exhibit ]
+          , HH.div [ HP.class_ (HH.ClassName "page-frame") ] [ Zoo.page { artist, choose: ArtistChosen } exhibit ]
           ]
       Anatomy ->
         HH.div [ HP.class_ (HH.ClassName "zoo-book math-mode view--anatomy") ]
@@ -207,8 +240,8 @@ watch exhibit reel =
 -- | registry (`Zoo.Cover`).
 -- | The Museum's invitation, which used to be a page of its own at the end
 -- | of the book, is folded in here, with the way into the anatomy room.
-cover :: forall m. MonadAff m => H.ComponentHTML Action Slots m
-cover =
+cover :: forall m. MonadAff m => Artist -> H.ComponentHTML Action Slots m
+cover artist =
   HH.div [ HP.class_ (HH.ClassName "book-page cover-page") ]
     [ HH.div [ HP.class_ (HH.ClassName "cover-content") ]
         [ HH.h1 [ HP.class_ (HH.ClassName "cover-title") ] [ HH.text "The Morphism Zoo" ]
@@ -228,12 +261,7 @@ cover =
             ]
         , HH.p [ HP.class_ (HH.ClassName "cover-hint") ] [ HH.text "tap a creature to visit its page" ]
         , HH.aside [ HP.class_ (HH.ClassName "reptile-house") ]
-            [ HH.img
-                [ HP.class_ (HH.ClassName "reptile-house-plate")
-                , HP.src "plates/web/reptile-house.jpg"
-                , HP.alt "John Tenniel's illustration: the Jabberwock"
-                , HP.title "The Jabberwock. Illustration by John Tenniel, public domain"
-                ]
+            [ vignette "reptile-house-plate" (reptileHouse artist)
             , HH.h3_ [ HH.text "The reptile house" ]
             , HH.p_
                 [ HH.text "Not yet open. matryoshka also ships chrono and codyna, prepro and postpro, and the elgot variants. They will live here when the eleven above have earned their keep." ]
@@ -252,5 +280,6 @@ cover =
                 , HH.text "."
                 ]
             ]
+        , HH.footer [ HP.class_ (HH.ClassName "cover-footer") ] [ artistSwitch artist ArtistChosen ]
         ]
     ]

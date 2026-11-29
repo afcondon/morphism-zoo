@@ -487,6 +487,57 @@ await visit("#/cata/story");
   expect(before === "hidden" && onHover === "visible" && onFocus === "visible", `a dot names its creature on hover and on focus (${before}, ${onHover}, ${onFocus})`);
 }
 
+// The portrait on a Story page: whether it loaded, from where, its
+// caption and credit, and how it is set.
+const portraitHere = () => page.$eval(".chapter-header .creature-portrait", (el) => {
+  const image = el.querySelector("img");
+  return {
+    loaded: Boolean(image?.complete && image.naturalWidth > 0),
+    source: image?.getAttribute("src") ?? null,
+    caption: el.querySelector("figcaption")?.textContent ?? "",
+    blend: image ? getComputedStyle(image).mixBlendMode : null,
+    matted: el.classList.contains("creature-portrait--matted"),
+  };
+}).catch(() => ({}));
+const chosenArtist = () => page.$eval(".artist-switch-choice--current", (el) => el.textContent).catch(() => null);
+
+console.log("Illustrated by: Tenniel · Audubon");
+await visit("#/cata/story");
+expect((await page.$$(".chapter-header .artist-switch .artist-switch-choice")).length === 2 && (await chosenArtist()) === "Tenniel",
+  `the switch is under the portrait, and Tenniel is the default (${await chosenArtist()})`);
+expect((await page.$$(".top-bar .artist-switch")).length === 0, "the switch is not in the top bar");
+await page.click(".artist-switch-choice--audubon");
+await settle(500);
+expect((await chosenArtist()) === "Audubon" && (await portraitHere()).source === "plates/audubon/web/cata.jpg", "choosing Audubon changes the portrait in place");
+for (const creature of allCreatures) {
+  await visit(`#/${creature}/story`);
+  const portrait = await portraitHere();
+  expect(portrait.loaded && portrait.source === `plates/audubon/web/${creature}.jpg`
+      && /Illustration by John James Audubon, The Birds of America, public domain/.test(portrait.caption)
+      && portrait.matted && portrait.blend === "normal" && (await chosenArtist()) === "Audubon",
+    `${creature}: the choice holds across pages; its Audubon plate loads, matted not washed, captioned and credited (${portrait.source}, ${portrait.blend})`);
+  if (["cata", "apo", "histo"].includes(creature)) { await settle(300); await shoot(`new-${creature}-story-audubon`); }
+}
+await page.reload({ waitUntil: "networkidle0" });
+await settle();
+expect((await chosenArtist()) === "Audubon", "the choice survives a reload");
+await visit("#/");
+const reptile = async () => page.$eval(".reptile-house-plate", (el) => ({ source: el.getAttribute("src"), title: el.getAttribute("title"), loaded: el.complete && el.naturalWidth > 0 })).catch(() => ({}));
+{
+  const house = await reptile();
+  expect(house.loaded && house.source === "plates/audubon/web/reptile-house.jpg" && /From The Zoology of the Voyage of H\.M\.S\. Beagle, public domain/.test(house.title),
+    `the reptile house shows the Beagle's iguana, credited (${house.source})`);
+  expect((await page.$eval(".cover-footer .artist-switch-choice--current", (el) => el.textContent).catch(() => null)) === "Audubon", "the cover's footer has the switch, showing the choice");
+  await shoot("new-cover-audubon");
+  await page.click(".cover-footer .artist-switch-choice--tenniel");
+  await settle(500);
+  const back = await reptile();
+  expect(back.source === "plates/web/reptile-house.jpg", `choosing Tenniel on the cover brings back the Jabberwock (${back.source})`);
+}
+await visit("#/para/story");
+expect((await chosenArtist()) === "Tenniel" && (await page.$(".chapter-header .creature-portrait--to-come")) !== null,
+  "the choice made on the cover holds on the pages: Tenniel's para is still to come");
+
 for (const creature of creatures) {
   const index = allCreatures.indexOf(creature);
   const previous = allCreatures[index - 1], next = allCreatures[index + 1];
@@ -517,13 +568,9 @@ for (const creature of creatures) {
   if (withoutPlate.includes(creature)) {
     expect(await page.$(".chapter-header .creature-portrait--to-come") !== null, `${creature}: the portrait slot stands beside the title, waiting for its picture`);
   } else {
-    const portrait = await page.$eval(".chapter-header .creature-portrait", (el) => ({
-      loaded: el.querySelector("img")?.complete && el.querySelector("img").naturalWidth > 0,
-      source: el.querySelector("img")?.getAttribute("src"),
-      caption: el.querySelector("figcaption")?.textContent ?? "",
-    })).catch(() => ({}));
-    expect(portrait.loaded && portrait.source === `plates/web/${creature}.jpg` && /Illustration by John Tenniel, public domain/.test(portrait.caption),
-      `${creature}: its Tenniel portrait, web-sized, beside the title, captioned and credited (${portrait.source})`);
+    const portrait = await portraitHere();
+    expect(portrait.loaded && portrait.source === `plates/web/${creature}.jpg` && /Illustration by John Tenniel, public domain/.test(portrait.caption) && portrait.blend === "multiply",
+      `${creature}: its Tenniel portrait, web-sized, beside the title, washed, captioned and credited (${portrait.source}, ${portrait.blend})`);
   }
   expect((await page.$$(".page-frame .playback, .page-frame .playback-controls")).length === 0, `${creature}: nothing plays inline on Story`);
   expect((await page.$eval(".page-foot", (el) => el.textContent).catch(() => "")) === footWords, `${creature}: the foot of Story reads "${footWords}"`);

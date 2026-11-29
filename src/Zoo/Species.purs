@@ -6,8 +6,6 @@ module Zoo.Species
   , SchemeModule(..)
   , moduleName
   , Creature
-  , Portrait(..)
-  , tenniel
   , allSpecies
   , pursuitEntry
   ) where
@@ -89,27 +87,7 @@ type Creature =
   , tagline :: String
   , colour :: Colour
   , side :: Side
-  -- | The creature's picture, beside its title on the Story view.
-  , portrait :: Portrait
   }
-
--- | A creature's portrait. Until the plates are chosen and added, every
--- | creature's is `PortraitToCome`, drawn as a neutral placeholder. A
--- | picture is data: adding one (a Tenniel plate now, a commission later)
--- | changes this value in the creature's record, never the code that
--- | draws it.
-data Portrait
-  = PortraitToCome
-  | Portrait
-      { -- | The image's path, relative to `public/`.
-        source :: String
-      -- | What the picture shows, for the reader who cannot see it.
-      , description :: String
-      -- | The line under it: why this animal is this creature.
-      , caption :: String
-      -- | Who made it, and where it was first published.
-      , credit :: String
-      }
 
 -- | The scheme's entry on Pursuit, at the version the Zoo builds against.
 pursuitEntry :: Creature -> String
@@ -119,13 +97,3 @@ pursuitEntry creature =
     <> "#v:"
     <> creature.scheme
 
--- | One of John Tenniel's *Alice* illustrations (1865, 1871; public
--- | domain), by its file under `public/plates/web/` and the plate's title.
--- | Sources and licences are in `public/plates/CREDITS.md`.
-tenniel :: String -> String -> Portrait
-tenniel file plate = Portrait
-  { source: "plates/web/" <> file <> ".jpg"
-  , description: "John Tenniel's illustration: " <> plate
-  , caption: plate
-  , credit: "Illustration by John Tenniel, public domain"
-  }

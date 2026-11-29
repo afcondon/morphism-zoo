@@ -35,7 +35,7 @@ import Zoo.Functor.Expression (Expression, ExpressionF(..), kindName, layerLabel
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
-import Zoo.Species (Colour(..), Creature, Portrait(..), SchemeModule(..), Side(..), Species(..))
+import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
 import Zoo.Story (declaredName, derivation, listed, previous, valueOf)
 import Zoo.Trace.Frame (Memory(..), Frame, Mark, activeMarks, childrenOf, foldFrames, isLeaf, lastFrame, marks)
 import Zoo.Trace.Observe (FoldStep, Observed, observePara)
@@ -51,7 +51,6 @@ creature =
   , tagline: "Folds, and remembers what each child looked like"
   , colour: Colour "#00B4A0"
   , side: FoldSide
-  , portrait: PortraitToCome
   }
 
 -- | How tightly an operator binds. The derived order is the binding order.

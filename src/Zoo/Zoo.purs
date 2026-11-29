@@ -8,6 +8,7 @@
 -- | link to Watch it. Nothing plays here.
 module Zoo.Zoo
   ( page
+  , Illustration
   ) where
 
 import Prelude
@@ -24,13 +25,17 @@ import Zoo.Register (Panel)
 import Zoo.Navigation (footer, watchLink)
 import Zoo.Route (Reel(..), View(..))
 import Zoo.Slots (Slots, plateSlot)
-import Zoo.Species (Colour(..), Portrait(..))
+import Zoo.Portraits (Artist, artistSwitch, figure, portraitOf)
+import Zoo.Species (Colour(..))
 import Zoo.Typeset (codeBlock)
 
-page :: forall action m. MonadAff m => Exhibit -> H.ComponentHTML action Slots m
-page exhibit =
+-- | Which set of portraits is on show, and how to choose the other.
+type Illustration action = { artist :: Artist, choose :: Artist -> action }
+
+page :: forall action m. MonadAff m => Illustration action -> Exhibit -> H.ComponentHTML action Slots m
+page illustration exhibit =
   HH.div [ HP.class_ (HH.ClassName "book-page chapter-page") ]
-    [ header exhibit
+    [ header illustration exhibit
     , HH.div [ HP.class_ (HH.ClassName "comic-strip") ]
         (Array.mapWithIndex panel exhibit.zoo.panels)
     , HH.div [ HP.class_ (HH.ClassName "comic-panel algebra-panel") ]
@@ -76,10 +81,15 @@ page exhibit =
         ]
       )
 
-header :: forall w i. Exhibit -> HH.HTML w i
-header exhibit =
+header :: forall w action. Illustration action -> Exhibit -> HH.HTML w action
+header { artist, choose } exhibit =
   HH.header [ HP.class_ (HH.ClassName "chapter-header") ]
-    [ portrait exhibit
+    [ HH.div [ HP.class_ (HH.ClassName "chapter-portrait") ]
+        [ figure
+            { name: exhibit.creature.scheme, colour: exhibit.creature.colour, className: "creature-portrait" }
+            (portraitOf artist exhibit.creature.species)
+        , artistSwitch artist choose
+        ]
     , HH.div [ HP.class_ (HH.ClassName "chapter-heading") ]
         [ HH.h2 [ HP.class_ (HH.ClassName "chapter-title"), HP.style ("color: " <> colourOf exhibit) ]
             [ HH.text exhibit.creature.title ]
@@ -89,29 +99,3 @@ header exhibit =
 
 colourOf :: Exhibit -> String
 colourOf { creature: { colour: Colour colour } } = colour
-
--- | The creature's portrait, or, until its picture arrives, a neutral
--- | frame in its colour that says one is coming.
-portrait :: forall w i. Exhibit -> HH.HTML w i
-portrait exhibit = case exhibit.creature.portrait of
-  Portrait picture ->
-    HH.figure [ HP.class_ (HH.ClassName "creature-portrait"), HP.style ("--creature-colour: " <> colourOf exhibit) ]
-      [ -- The line art, multiplied over a flat wash of the creature's
-        -- colour, which also evens out the scans' paper tones.
-        HH.span [ HP.class_ (HH.ClassName "creature-portrait-wash") ]
-          [ HH.img [ HP.src picture.source, HP.alt picture.description, HP.class_ (HH.ClassName "creature-portrait-image") ] ]
-      , HH.figcaption [ HP.class_ (HH.ClassName "creature-portrait-caption") ]
-          [ HH.text picture.caption
-          , HH.span [ HP.class_ (HH.ClassName "creature-portrait-credit") ] [ HH.text picture.credit ]
-          ]
-      ]
-  PortraitToCome ->
-    HH.figure
-      [ HP.class_ (HH.ClassName "creature-portrait creature-portrait--to-come")
-      , HP.style ("--creature-colour: " <> colourOf exhibit)
-      , HP.attr (HH.AttrName "role") "img"
-      , HP.attr (HH.AttrName "aria-label") ("A portrait of " <> exhibit.creature.scheme <> ", to come")
-      ]
-      [ HH.span [ HP.class_ (HH.ClassName "creature-portrait-initial") ] [ HH.text exhibit.creature.scheme ]
-      , HH.figcaption [ HP.class_ (HH.ClassName "creature-portrait-caption") ] [ HH.text "portrait to come" ]
-      ]
