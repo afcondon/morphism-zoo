@@ -1575,10 +1575,6 @@ body {
   filter: grayscale(1) contrast(1.35) brightness(1.12);
 }
 
-/* Audubon: coloured by hand already, so shown plain, on its own paper,
-   with only the comic panels' charcoal outline. */
-.creature-portrait--hand-coloured .portrait-frame { padding: 0; background: none; }
-
 /* No plate yet: the same large frame, dashed, waiting. */
 .creature-portrait--to-come .portrait-frame {
   width: 100%;
@@ -1610,21 +1606,6 @@ body {
   .story-explanation { zoom: 1; }
 }
 
-/* "Illustrated by: Tenniel · Audubon": quiet, under the portrait and in
-   the cover's footer. */
-.artist-switch { margin: 0.4rem 0 0; font-size: 0.75rem; opacity: 0.8; }
-.artist-switch-choice {
-  font: inherit;
-  padding: 0 0.1rem;
-  background: none;
-  border: none;
-  border-bottom: 1px solid transparent;
-  color: inherit;
-  cursor: pointer;
-}
-.artist-switch-choice:hover, .artist-switch-choice:focus-visible { border-bottom-color: currentColor; }
-.artist-switch-choice--current { font-weight: 700; border-bottom-color: currentColor; cursor: default; }
-.cover-footer { margin-top: 2rem; padding-top: 0.75rem; border-top: 1px solid #e6e1d6; }
 
 /* =============================================================================
    Watch: the room between the two wings. Picture-book plates on a quiet
@@ -1722,12 +1703,11 @@ body {
   width: 7rem;
   margin: 0 0 0.5rem 1rem;
 }
-.reptile-house-plate--washed {
+.reptile-house-plate {
   mix-blend-mode: multiply;
   filter: grayscale(1) contrast(1.3) brightness(1.1);
   opacity: 0.75;
 }
-.reptile-house-plate--hand-coloured { border: 1px solid #ccc; padding: 0.25rem; background: #f4efe4; }
 
 /* Phone width: the bar takes two rows, the title and the switch above the
    eleven dots, so nothing runs off the screen. */

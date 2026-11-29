@@ -8,7 +8,6 @@
 -- | with a link to Watch it. Nothing plays here.
 module Zoo.Zoo
   ( page
-  , Illustration
   ) where
 
 import Prelude
@@ -25,17 +24,14 @@ import Zoo.Register (Panel)
 import Zoo.Navigation (footer, watchLink)
 import Zoo.Route (Reel(..), View(..))
 import Zoo.Slots (Slots, plateSlot)
-import Zoo.Portraits (Artist, artistSwitch, figure, portraitOf)
+import Zoo.Portraits (figure, portraitOf)
 import Zoo.Species (Colour(..))
 import Zoo.Typeset (codeBlock)
 
--- | Which set of portraits is on show, and how to choose the other.
-type Illustration action = { artist :: Artist, choose :: Artist -> action }
-
-page :: forall action m. MonadAff m => Illustration action -> Exhibit -> H.ComponentHTML action Slots m
-page illustration exhibit =
+page :: forall action m. MonadAff m => Exhibit -> H.ComponentHTML action Slots m
+page exhibit =
   HH.div [ HP.class_ (HH.ClassName "book-page chapter-page story-split") ]
-    [ header illustration exhibit
+    [ header exhibit
     , HH.div [ HP.class_ (HH.ClassName "story-explanation") ] explanation
     ]
   where
@@ -70,10 +66,10 @@ page illustration exhibit =
       )
 
 -- | The left column: the portrait, large, with the title and tagline
--- | beneath it, then the caption and credit, then the switch. It stays in
+-- | beneath it, then the caption and credit. It stays in
 -- | view while the explanation scrolls beside it.
-header :: forall w action. Illustration action -> Exhibit -> HH.HTML w action
-header { artist, choose } exhibit =
+header :: forall w action. Exhibit -> HH.HTML w action
+header exhibit =
   HH.header [ HP.class_ (HH.ClassName "chapter-header story-portrait-column") ]
     [ figure
         { name: exhibit.creature.scheme, colour: exhibit.creature.colour, className: "creature-portrait" }
@@ -83,8 +79,7 @@ header { artist, choose } exhibit =
             , HH.p [ HP.class_ (HH.ClassName "chapter-tagline") ] [ HH.text exhibit.creature.tagline ]
             ]
         ]
-        (portraitOf artist exhibit.creature.species)
-    , artistSwitch artist choose
+        (portraitOf exhibit.creature.species)
     ]
 
 colourOf :: Exhibit -> String

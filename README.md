@@ -24,19 +24,14 @@ mirror, and the way into the Museum) and the anatomy room
 `#/museum/<c>`, their `/play` routes, `#/museum`) are replaced in place by
 the routes they now mean.
 
-Portraits come in two sets, keyed by (artist, species) in `Zoo.Portraits`:
-each is data (source, description, caption, credit, treatment), so a later
-commission replaces a table row, not code. **Tenniel**'s *Alice*
-illustrations (`public/plates/`, nine creatures; para and gapo are still
-to come) are line art multiplied over a wash of the creature's colour.
-**Audubon**'s *Birds of America* plates (`public/plates/audubon/`, all
-eleven, and the Beagle's Galapagos iguana for the reptile house) are
-coloured by hand already, so they are shown plain, on their own paper,
-with only the comic panels' charcoal outline. "Illustrated by: Tenniel · Audubon", under the portrait
-and in the cover's footer, chooses the set; the choice is kept in the
-browser (Tenniel by default). The scans stay as they came; the page uses
-900px copies in each `web/` folder, Audubon's cropped to the birds by the
-fractions in `tools/audubon-crops.tsv` (`make plates`).
+Portraits are data, one row per species in `Zoo.Portraits` (source,
+description, caption, credit), so a later commission replaces the table,
+not code. They are John Tenniel's *Alice* illustrations (`public/plates/`,
+sources in `public/plates/CREDITS.md`; nine creatures, with para and gapo
+still to come), shown as line art multiplied over a wash of the creature's
+colour; the Jabberwock keeps the reptile house. The scans stay as they
+came; the page uses the 900px copies in `public/plates/web/` (`make
+plates`).
 
 Everything on screen is computed or compiled: the plates are frames of an
 observed matryoshka run, drawn by HATS with layout from hylograph-layout;
