@@ -496,10 +496,65 @@ const portraitHere = () => page.$eval(".chapter-header .creature-portrait", (el)
     source: image?.getAttribute("src") ?? null,
     caption: el.querySelector("figcaption")?.textContent ?? "",
     blend: image ? getComputedStyle(image).mixBlendMode : null,
-    matted: el.classList.contains("creature-portrait--matted"),
+    plain: el.classList.contains("creature-portrait--hand-coloured"),
+    mat: (() => {
+      const frame = getComputedStyle(el.querySelector(".portrait-frame"));
+      return { background: frame.backgroundColor, padding: frame.paddingTop };
+    })(),
   };
 }).catch(() => ({}));
 const chosenArtist = () => page.$eval(".artist-switch-choice--current", (el) => el.textContent).catch(() => null);
+
+console.log("The Story split");
+// Where the two columns of a Story page are, and the portrait in the left.
+const storyLayout = () => page.evaluate(() => {
+  const box = (selector) => {
+    const el = document.querySelector(selector);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width };
+  };
+  return {
+    page: box(".story-split"),
+    picture: box(".story-portrait-column"),
+    frame: box(".story-portrait-column .portrait-frame"),
+    title: box(".story-portrait-column .chapter-title"),
+    explanation: box(".story-explanation"),
+    overflow: document.documentElement.scrollWidth - innerWidth,
+    height: innerHeight,
+  };
+});
+await visit("#/cata/story");
+{
+  const at = await storyLayout();
+  const share = at.picture.width / at.page.width;
+  expect(at.picture.right <= at.explanation.left && Math.abs(at.picture.top - at.explanation.top) < 2 && share > 0.33 && share < 0.45,
+    `desktop: the picture column sits left of the explanation, at ${Math.round(share * 100)}% of the page`);
+  expect(at.frame.width >= 0.9 * at.picture.width, `desktop: the picture fills its column (${Math.round(at.frame.width)} of ${Math.round(at.picture.width)}px)`);
+  await page.evaluate(() => scrollTo(0, 700));
+  await settle(300);
+  const scrolled = await storyLayout();
+  expect(scrolled.explanation.top < -500 && scrolled.picture.top >= 0 && scrolled.title.bottom <= scrolled.height,
+    `desktop: after scrolling the explanation, the picture and title stay in view (picture top ${Math.round(scrolled.picture.top)}, title bottom ${Math.round(scrolled.title.bottom)})`);
+}
+await visit("#/para/story");
+{
+  const at = await storyLayout();
+  expect(at.frame.width >= 0.9 * at.picture.width && (await page.$(".story-portrait-column .creature-portrait--to-come")) !== null,
+    `desktop: para's placeholder holds the column in the same large frame (${Math.round(at.frame.width)} of ${Math.round(at.picture.width)}px)`);
+}
+await page.setViewport({ width: 420, height: 900 });
+await visit("#/cata/story");
+{
+  const at = await storyLayout();
+  expect(at.picture.bottom <= at.explanation.top && at.overflow <= 0,
+    `narrow: the picture and title stack above the explanation, with no sideways scroll (overflow ${at.overflow}px)`);
+  const bar = await page.$$eval(".top-bar .creature-dot, .top-bar .view-switch, .top-bar-title", (els) =>
+    els.every((el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0; }));
+  expect(bar, "narrow: the whole top bar is on screen");
+  if (SAVE) await page.screenshot({ path: join(shots, "new-cata-story-narrow.png") });
+}
+await page.setViewport({ width: 1280, height: 900 });
 
 console.log("Illustrated by: Tenniel · Audubon");
 await visit("#/cata/story");
@@ -514,8 +569,10 @@ for (const creature of allCreatures) {
   const portrait = await portraitHere();
   expect(portrait.loaded && portrait.source === `plates/audubon/web/${creature}.jpg`
       && /Illustration by John James Audubon, The Birds of America, public domain/.test(portrait.caption)
-      && portrait.matted && portrait.blend === "normal" && (await chosenArtist()) === "Audubon",
-    `${creature}: the choice holds across pages; its Audubon plate loads, matted not washed, captioned and credited (${portrait.source}, ${portrait.blend})`);
+      && portrait.plain && portrait.blend === "normal" && (await chosenArtist()) === "Audubon",
+    `${creature}: the choice holds across pages; its Audubon plate loads, plain (not washed), captioned and credited (${portrait.source}, ${portrait.blend})`);
+  expect(portrait.mat && portrait.mat.background === "rgba(0, 0, 0, 0)" && portrait.mat.padding === "0px",
+    `${creature}: no mat around the Audubon plate (background ${portrait.mat?.background}, padding ${portrait.mat?.padding})`);
   if (["cata", "apo", "histo"].includes(creature)) { await settle(300); await shoot(`new-${creature}-story-audubon`); }
 }
 await page.reload({ waitUntil: "networkidle0" });

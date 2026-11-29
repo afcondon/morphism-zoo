@@ -32971,12 +32971,12 @@
     WashedLineArt2.value = new WashedLineArt2();
     return WashedLineArt2;
   })();
-  var Matted = /* @__PURE__ */ (function() {
-    function Matted2() {
+  var HandColoured = /* @__PURE__ */ (function() {
+    function HandColoured2() {
     }
     ;
-    Matted2.value = new Matted2();
-    return Matted2;
+    HandColoured2.value = new HandColoured2();
+    return HandColoured2;
   })();
   var IllustrationBy = /* @__PURE__ */ (function() {
     function IllustrationBy2(value0, value1) {
@@ -33070,49 +33070,51 @@
         description: "The Gal\xE1pagos land iguana, Amblyrhynchus Demarlii, from the Beagle's zoology",
         caption: "Amblyrhynchus Demarlii, the Gal\xE1pagos land iguana (Beagle, Reptiles Pl. 12)",
         credit: new From("The Zoology of the Voyage of H.M.S. Beagle"),
-        treatment: Matted.value
+        treatment: HandColoured.value
       });
     }
     ;
     throw new Error("Failed pattern match at Zoo.Portraits (line 138, column 16 - line 146, column 6): " + [v.constructor.name]);
   };
   var figure2 = function(v) {
-    var treatmentClass = function(v1) {
-      if (v1 instanceof WashedLineArt) {
-        return "washed";
-      }
-      ;
-      if (v1 instanceof Matted) {
-        return "matted";
-      }
-      ;
-      throw new Error("Failed pattern match at Zoo.Portraits (line 175, column 20 - line 177, column 23): " + [v1.constructor.name]);
-    };
-    var credited = function(v1) {
-      if (v1 instanceof IllustrationBy && v1.value1 instanceof Nothing) {
-        return [text5("Illustration by " + (v1.value0 + ", public domain"))];
-      }
-      ;
-      if (v1 instanceof IllustrationBy && v1.value1 instanceof Just) {
-        return [text5("Illustration by " + (v1.value0 + ", ")), i_([text5(v1.value1.value0)]), text5(", public domain")];
-      }
-      ;
-      if (v1 instanceof From) {
-        return [text5("From "), i_([text5(v1.value0)]), text5(", public domain")];
-      }
-      ;
-      throw new Error("Failed pattern match at Zoo.Portraits (line 179, column 14 - line 182, column 88): " + [v1.constructor.name]);
-    };
-    return function(v1) {
-      if (v1 instanceof Portrait) {
-        return figure([class_(v.className + (" " + (v.className + ("--" + treatmentClass(v1.value0.treatment))))), style("--creature-colour: " + v.colour)])([span4([class_("portrait-frame")])([img([src9(v1.value0.source), alt5(v1.value0.description), class_("portrait-image")])]), figcaption([class_("portrait-caption")])([text5(v1.value0.caption), span4([class_("portrait-credit")])(credited(v1.value0.credit))])]);
-      }
-      ;
-      if (v1 instanceof PortraitToCome) {
-        return figure([class_(v.className + (" " + (v.className + "--to-come"))), style("--creature-colour: " + v.colour), attr2("role")("img"), attr2("aria-label")("A portrait of " + (v.name + ", to come"))])([span4([class_("portrait-initial")])([text5(v.name)]), figcaption([class_("portrait-caption")])([text5("portrait to come")])]);
-      }
-      ;
-      throw new Error("Failed pattern match at Zoo.Portraits (line 151, column 53 - line 173, column 8): " + [v1.constructor.name]);
+    return function(between) {
+      var treatmentClass = function(v1) {
+        if (v1 instanceof WashedLineArt) {
+          return "washed";
+        }
+        ;
+        if (v1 instanceof HandColoured) {
+          return "hand-coloured";
+        }
+        ;
+        throw new Error("Failed pattern match at Zoo.Portraits (line 189, column 20 - line 191, column 36): " + [v1.constructor.name]);
+      };
+      var credited = function(v1) {
+        if (v1 instanceof IllustrationBy && v1.value1 instanceof Nothing) {
+          return [text5("Illustration by " + (v1.value0 + ", public domain"))];
+        }
+        ;
+        if (v1 instanceof IllustrationBy && v1.value1 instanceof Just) {
+          return [text5("Illustration by " + (v1.value0 + ", ")), i_([text5(v1.value1.value0)]), text5(", public domain")];
+        }
+        ;
+        if (v1 instanceof From) {
+          return [text5("From "), i_([text5(v1.value0)]), text5(", public domain")];
+        }
+        ;
+        throw new Error("Failed pattern match at Zoo.Portraits (line 193, column 14 - line 196, column 88): " + [v1.constructor.name]);
+      };
+      return function(v1) {
+        if (v1 instanceof Portrait) {
+          return figure([class_(v.className + (" " + (v.className + ("--" + treatmentClass(v1.value0.treatment))))), style("--creature-colour: " + v.colour)])(append110([span4([class_("portrait-frame")])([img([src9(v1.value0.source), alt5(v1.value0.description), class_("portrait-image")])])])(append110(between)([figcaption([class_("portrait-caption")])([text5(v1.value0.caption), span4([class_("portrait-credit")])(credited(v1.value0.credit))])])));
+        }
+        ;
+        if (v1 instanceof PortraitToCome) {
+          return figure([class_(v.className + (" " + (v.className + "--to-come"))), style("--creature-colour: " + v.colour)])(append110([span4([class_("portrait-frame"), attr2("role")("img"), attr2("aria-label")("A portrait of " + (v.name + ", to come"))])([span4([class_("portrait-initial")])([text5(v.name)])])])(append110(between)([figcaption([class_("portrait-caption")])([text5("portrait to come")])])));
+        }
+        ;
+        throw new Error("Failed pattern match at Zoo.Portraits (line 157, column 61 - line 187, column 8): " + [v1.constructor.name]);
+      };
     };
   };
   var creditText = function(v) {
@@ -33128,7 +33130,7 @@
       return "From " + (v.value0 + ", public domain");
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Portraits (line 201, column 14 - line 204, column 52): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Portraits (line 215, column 14 - line 218, column 52): " + [v.constructor.name]);
   };
   var vignette = function(className2) {
     return function(v) {
@@ -33138,11 +33140,11 @@
             return "washed";
           }
           ;
-          if (v.value0.treatment instanceof Matted) {
-            return "matted";
+          if (v.value0.treatment instanceof HandColoured) {
+            return "hand-coloured";
           }
           ;
-          throw new Error("Failed pattern match at Zoo.Portraits (line 190, column 75 - line 192, column 29): " + [v.value0.treatment.constructor.name]);
+          throw new Error("Failed pattern match at Zoo.Portraits (line 204, column 75 - line 206, column 42): " + [v.value0.treatment.constructor.name]);
         })())))), src9(v.value0.source), alt5(v.value0.description), title2(v.value0.caption + (". " + creditText(v.value0.credit)))]);
       }
       ;
@@ -33150,7 +33152,7 @@
         return text5("");
       }
       ;
-      throw new Error("Failed pattern match at Zoo.Portraits (line 187, column 22 - line 197, column 31): " + [v.constructor.name]);
+      throw new Error("Failed pattern match at Zoo.Portraits (line 201, column 22 - line 211, column 31): " + [v.constructor.name]);
     };
   };
   var audubon = function(file) {
@@ -33160,7 +33162,7 @@
         description: "John James Audubon's plate: " + plate2,
         caption: plate2,
         credit: new IllustrationBy("John James Audubon", new Just("The Birds of America")),
-        treatment: Matted.value
+        treatment: HandColoured.value
       });
     };
   };
@@ -33291,15 +33293,15 @@
     return function(choose) {
       var button2 = function(artist) {
         return button([class_("artist-switch-choice artist-switch-choice--" + (artistKey(artist) + (function() {
-          var $57 = eq116(artist)(current);
-          if ($57) {
+          var $58 = eq116(artist)(current);
+          if ($58) {
             return " artist-switch-choice--current";
           }
           ;
           return "";
         })())), attr2("aria-pressed")((function() {
-          var $58 = eq116(artist)(current);
-          if ($58) {
+          var $59 = eq116(artist)(current);
+          if ($59) {
             return "true";
           }
           ;
@@ -33327,11 +33329,11 @@
   };
   var header2 = function(v) {
     return function(exhibit12) {
-      return header([class_("chapter-header")])([div2([class_("chapter-portrait")])([figure2({
+      return header([class_("chapter-header story-portrait-column")])([figure2({
         name: exhibit12.creature.scheme,
         colour: exhibit12.creature.colour,
         className: "creature-portrait"
-      })(portraitOf(v.artist)(exhibit12.creature.species)), artistSwitch(v.artist)(v.choose)]), div2([class_("chapter-heading")])([h2([class_("chapter-title"), style("color: " + colourOf(exhibit12))])([text5(exhibit12.creature.title)]), p([class_("chapter-tagline")])([text5(exhibit12.creature.tagline)])])]);
+      })([div2([class_("chapter-heading")])([h2([class_("chapter-title"), style("color: " + colourOf(exhibit12))])([text5(exhibit12.creature.title)]), p([class_("chapter-tagline")])([text5(exhibit12.creature.tagline)])])])(portraitOf(v.artist)(exhibit12.creature.species)), artistSwitch(v.artist)(v.choose)]);
     };
   };
   var page3 = function(dictMonadAff) {
@@ -33370,9 +33372,10 @@
             return [];
           }
           ;
-          throw new Error("Failed pattern match at Zoo.Zoo (line 55, column 23 - line 66, column 18): " + [v.constructor.name]);
+          throw new Error("Failed pattern match at Zoo.Zoo (line 59, column 23 - line 70, column 18): " + [v.constructor.name]);
         })();
-        return div2([class_("book-page chapter-page")])([header2(illustration)(exhibit12), div2([class_("comic-strip")])(mapWithIndex3(panel)(exhibit12.zoo.panels)), div2([class_("comic-panel algebra-panel")])([codeBlock("picture-book")(exhibit12.zoo.algebra)]), div2([class_("comic-panel flip-book")])(append111([div2([class_("speech-bubble")])([text5(exhibit12.zoo.replay)])])(append111(stillOfFirstFrame)([watchLink(exhibit12.creature.species)(PlateReel.value)("watch this \u2192")]))), footer2(exhibit12.creature.species)(Story.value)]);
+        var explanation = [div2([class_("comic-strip")])(mapWithIndex3(panel)(exhibit12.zoo.panels)), div2([class_("comic-panel algebra-panel")])([codeBlock("picture-book")(exhibit12.zoo.algebra)]), div2([class_("comic-panel flip-book")])(append111([div2([class_("speech-bubble")])([text5(exhibit12.zoo.replay)])])(append111(stillOfFirstFrame)([watchLink(exhibit12.creature.species)(PlateReel.value)("watch this \u2192")]))), footer2(exhibit12.creature.species)(Story.value)];
+        return div2([class_("book-page chapter-page story-split")])([header2(illustration)(exhibit12), div2([class_("story-explanation")])(explanation)]);
       };
     };
   };

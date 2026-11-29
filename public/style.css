@@ -1520,16 +1520,54 @@ body {
    plates arrive, a neutral frame in the creature's colour.
    ============================================================================= */
 
-.chapter-header { display: flex; align-items: center; justify-content: center; gap: 1.75rem; text-align: left; }
-.chapter-portrait { flex: 0 0 auto; width: 14rem; text-align: center; }
+/* -- The Story view: a split. The portrait column on the left, large and
+   sticky; the explanation on the right, the picture book shrunk a little
+   so more of it is in view at once. ------------------------------------- */
+
+.view--story .page-frame { max-width: 1320px; }
+.story-split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 2rem;
+  align-items: start;
+}
+.story-portrait-column {
+  position: sticky;
+  top: calc(3.6rem + 1rem);
+  margin: 0;
+  text-align: center;
+}
+/* The picture book, shrunk rather than restyled: same outlines, shadows,
+   bubbles and lettering, at a smaller scale. */
+.story-explanation { zoom: 0.8; min-width: 0; }
+.story-explanation .page-foot { margin-top: 1.5rem; }
+
 .creature-portrait { margin: 0; }
-.portrait-frame { display: block; border: 3px solid var(--zoo-charcoal); border-radius: 1rem; box-shadow: 4px 4px 0 var(--zoo-charcoal); }
-.portrait-image { display: block; width: 100%; height: auto; max-height: 15rem; object-fit: contain; }
+.creature-portrait .chapter-heading { margin: 1rem 0 0.25rem; }
+.creature-portrait .chapter-title { font-size: 2rem; }
+.portrait-frame {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  border: 3px solid var(--zoo-charcoal);
+  border-radius: 1rem;
+  box-shadow: 4px 4px 0 var(--zoo-charcoal);
+  overflow: hidden;
+}
+/* As wide as the column, unless that would push the title out of view. */
+.portrait-image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100vh - 19rem);
+}
 
 /* Tenniel: black line art multiplied over a wash of the creature's colour.
    The paper is whitened first, so cream and white scans take the same wash. */
 .creature-portrait--washed .portrait-frame {
-  padding: 0.5rem;
+  padding: 0.75rem;
   background: color-mix(in srgb, var(--creature-colour) 30%, white);
   isolation: isolate;
 }
@@ -1538,40 +1576,40 @@ body {
   filter: grayscale(1) contrast(1.35) brightness(1.12);
 }
 
-/* Audubon: coloured by hand already, so kept as it is, in a mat of the
-   creature's colour. */
-.creature-portrait--matted .portrait-frame {
-  padding: 0.45rem;
-  background: color-mix(in srgb, var(--creature-colour) 55%, white);
-}
-.creature-portrait--matted .portrait-image { border: 1px solid rgba(45, 52, 54, 0.35); }
+/* Audubon: coloured by hand already, so shown plain, on its own paper,
+   with only the comic panels' charcoal outline. */
+.creature-portrait--hand-coloured .portrait-frame { padding: 0; background: none; }
 
-.creature-portrait--to-come { position: relative; }
-.creature-portrait--to-come::before {
-  content: "";
-  display: block;
-  width: 12rem;
-  height: 9rem;
-  border: 3px dashed color-mix(in srgb, var(--creature-colour) 70%, var(--zoo-charcoal));
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--creature-colour) 14%, white);
-}
-.portrait-initial {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 12rem;
-  height: 9rem;
+/* No plate yet: the same large frame, dashed, waiting. */
+.creature-portrait--to-come .portrait-frame {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: calc(100vh - 19rem);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.4rem;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--creature-colour) 70%, var(--zoo-charcoal));
+  background: color-mix(in srgb, var(--creature-colour) 14%, white);
+  box-shadow: none;
+}
+.portrait-initial {
+  font-size: 2.4rem;
   font-weight: 700;
   color: color-mix(in srgb, var(--creature-colour) 75%, var(--zoo-charcoal));
 }
-.portrait-caption { margin-top: 0.55rem; font-size: 0.75rem; font-style: italic; opacity: 0.75; line-height: 1.3; }
+.portrait-caption { margin-top: 0.4rem; font-size: 0.8rem; font-style: italic; opacity: 0.75; line-height: 1.35; }
 .portrait-credit { display: block; font-style: normal; opacity: 0.85; }
 .portrait-credit i { font-style: italic; }
+
+/* Narrow screens: the portrait and title above the explanation. */
+@media (max-width: 900px) {
+  .story-split { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .story-portrait-column { position: static; }
+  .portrait-image { max-height: 55vh; }
+  .creature-portrait--to-come .portrait-frame { width: 70%; max-height: 50vh; }
+  .story-explanation { zoom: 1; }
+}
 
 /* "Illustrated by: Tenniel · Audubon": quiet, under the portrait and in
    the cover's footer. */
@@ -1685,4 +1723,20 @@ body {
   filter: grayscale(1) contrast(1.3) brightness(1.1);
   opacity: 0.75;
 }
-.reptile-house-plate--matted { border: 1px solid #ccc; padding: 0.25rem; background: #f4efe4; }
+.reptile-house-plate--hand-coloured { border: 1px solid #ccc; padding: 0.25rem; background: #f4efe4; }
+
+/* Phone width: the bar takes two rows, the title and the switch above the
+   eleven dots, so nothing runs off the screen. */
+@media (max-width: 640px) {
+  .top-bar {
+    height: auto;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "title views" "creatures creatures";
+    row-gap: 0;
+    padding: 0.35rem 0.6rem 0;
+  }
+  .top-bar-title { grid-area: title; }
+  .top-bar-views { grid-area: views; }
+  .top-bar-creatures { grid-area: creatures; justify-content: space-between; }
+  .top-bar-creature { width: auto; flex: 1 1 0; }
+}

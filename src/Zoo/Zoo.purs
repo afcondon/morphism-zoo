@@ -34,9 +34,13 @@ type Illustration action = { artist :: Artist, choose :: Artist -> action }
 
 page :: forall action m. MonadAff m => Illustration action -> Exhibit -> H.ComponentHTML action Slots m
 page illustration exhibit =
-  HH.div [ HP.class_ (HH.ClassName "book-page chapter-page") ]
+  HH.div [ HP.class_ (HH.ClassName "book-page chapter-page story-split") ]
     [ header illustration exhibit
-    , HH.div [ HP.class_ (HH.ClassName "comic-strip") ]
+    , HH.div [ HP.class_ (HH.ClassName "story-explanation") ] explanation
+    ]
+  where
+  explanation =
+    [ HH.div [ HP.class_ (HH.ClassName "comic-strip") ]
         (Array.mapWithIndex panel exhibit.zoo.panels)
     , HH.div [ HP.class_ (HH.ClassName "comic-panel algebra-panel") ]
         [ codeBlock "picture-book" exhibit.zoo.algebra ]
@@ -49,7 +53,7 @@ page illustration exhibit =
         )
     , footer exhibit.creature.species Story
     ]
-  where
+
   container role = "zoo-" <> exhibit.creature.scheme <> "-" <> role
 
   stillOfFirstFrame = case Array.head exhibit.trace of
@@ -81,20 +85,22 @@ page illustration exhibit =
         ]
       )
 
+-- | The left column: the portrait, large, with the title and tagline
+-- | beneath it, then the caption and credit, then the switch. It stays in
+-- | view while the explanation scrolls beside it.
 header :: forall w action. Illustration action -> Exhibit -> HH.HTML w action
 header { artist, choose } exhibit =
-  HH.header [ HP.class_ (HH.ClassName "chapter-header") ]
-    [ HH.div [ HP.class_ (HH.ClassName "chapter-portrait") ]
-        [ figure
-            { name: exhibit.creature.scheme, colour: exhibit.creature.colour, className: "creature-portrait" }
-            (portraitOf artist exhibit.creature.species)
-        , artistSwitch artist choose
+  HH.header [ HP.class_ (HH.ClassName "chapter-header story-portrait-column") ]
+    [ figure
+        { name: exhibit.creature.scheme, colour: exhibit.creature.colour, className: "creature-portrait" }
+        [ HH.div [ HP.class_ (HH.ClassName "chapter-heading") ]
+            [ HH.h2 [ HP.class_ (HH.ClassName "chapter-title"), HP.style ("color: " <> colourOf exhibit) ]
+                [ HH.text exhibit.creature.title ]
+            , HH.p [ HP.class_ (HH.ClassName "chapter-tagline") ] [ HH.text exhibit.creature.tagline ]
+            ]
         ]
-    , HH.div [ HP.class_ (HH.ClassName "chapter-heading") ]
-        [ HH.h2 [ HP.class_ (HH.ClassName "chapter-title"), HP.style ("color: " <> colourOf exhibit) ]
-            [ HH.text exhibit.creature.title ]
-        , HH.p [ HP.class_ (HH.ClassName "chapter-tagline") ] [ HH.text exhibit.creature.tagline ]
-        ]
+        (portraitOf artist exhibit.creature.species)
+    , artistSwitch artist choose
     ]
 
 colourOf :: Exhibit -> String

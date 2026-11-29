@@ -3,8 +3,11 @@
 Recursion schemes, as [matryoshka](https://pursuit.purescript.org/packages/purescript-matryoshka)
 ships them. Every creature has three views, all at the same level:
 
-- **Story** (`#/<creature>/story`), the picture book: a portrait, comic
-  panels, speech bubbles, the algebra in the picture-book skin.
+- **Story** (`#/<creature>/story`), the picture book, in two columns: the
+  portrait, large, with the title, caption and credit beneath it, stays in
+  view on the left while the explanation (comic panels, speech bubbles, the
+  algebra in the picture-book skin) scrolls on the right; on a narrow
+  screen the two stack.
 - **Watch** (`#/<creature>/watch[/<reel>]`), the room between the two
   wings: the creature's run stepped through on a fixed stage, with the
   Museum's law transformations listed under it as further reels.
@@ -28,8 +31,8 @@ illustrations (`public/plates/`, nine creatures; para and gapo are still
 to come) are line art multiplied over a wash of the creature's colour.
 **Audubon**'s *Birds of America* plates (`public/plates/audubon/`, all
 eleven, and the Beagle's Galapagos iguana for the reptile house) are
-coloured by hand already, so they are kept as they are in a mat of the
-creature's colour. "Illustrated by: Tenniel · Audubon", under the portrait
+coloured by hand already, so they are shown plain, on their own paper,
+with only the comic panels' charcoal outline. "Illustrated by: Tenniel · Audubon", under the portrait
 and in the cover's footer, chooses the set; the choice is kept in the
 browser (Tenniel by default). The scans stay as they came; the page uses
 900px copies in each `web/` folder, Audubon's cropped to the birds by the

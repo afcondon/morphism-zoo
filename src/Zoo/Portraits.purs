@@ -62,9 +62,9 @@ data Treatment
   -- | Black line art, multiplied over a flat wash of the creature's colour
   -- | (which also evens out the scans' cream and white papers).
   = WashedLineArt
-  -- | A plate already coloured by hand, kept as it is, in a mat of the
-  -- | creature's colour.
-  | Matted
+  -- | A plate already coloured by hand, shown plain: the cropped plate on
+  -- | its own paper, with the comic panels' thin charcoal outline.
+  | HandColoured
 
 derive instance Eq Treatment
 
@@ -105,7 +105,7 @@ audubon file plate = Portrait
   , description: "John James Audubon's plate: " <> plate
   , caption: plate
   , credit: IllustrationBy "John James Audubon" (Just "The Birds of America")
-  , treatment: Matted
+  , treatment: HandColoured
   }
 
 portraitOf :: Artist -> Species -> Portrait
@@ -142,39 +142,53 @@ reptileHouse = case _ of
     , description: "The Galápagos land iguana, Amblyrhynchus Demarlii, from the Beagle's zoology"
     , caption: "Amblyrhynchus Demarlii, the Galápagos land iguana (Beagle, Reptiles Pl. 12)"
     , credit: From "The Zoology of the Voyage of H.M.S. Beagle"
-    , treatment: Matted
+    , treatment: HandColoured
     }
 
--- | A portrait as a figure: the plate, set by its treatment, with its
--- | caption and credit; or a neutral frame that says one is coming.
-figure :: forall w i. { name :: String, colour :: Colour, className :: String } -> Portrait -> HH.HTML w i
-figure { name, colour: Colour colour, className } = case _ of
+-- | A portrait as a figure: the plate, set by its treatment, then whatever
+-- | the page puts between (the Story view puts its title there), then the
+-- | caption and credit; or a neutral frame that says a plate is coming.
+figure
+  :: forall w i
+   . { name :: String, colour :: Colour, className :: String }
+  -> Array (HH.HTML w i)
+  -> Portrait
+  -> HH.HTML w i
+figure { name, colour: Colour colour, className } between = case _ of
   Portrait picture ->
     HH.figure
       [ HP.class_ (HH.ClassName (className <> " " <> className <> "--" <> treatmentClass picture.treatment))
       , HP.style ("--creature-colour: " <> colour)
       ]
-      [ HH.span [ HP.class_ (HH.ClassName "portrait-frame") ]
-          [ HH.img [ HP.src picture.source, HP.alt picture.description, HP.class_ (HH.ClassName "portrait-image") ] ]
-      , HH.figcaption [ HP.class_ (HH.ClassName "portrait-caption") ]
-          [ HH.text picture.caption
-          , HH.span [ HP.class_ (HH.ClassName "portrait-credit") ] (credited picture.credit)
-          ]
-      ]
+      ( [ HH.span [ HP.class_ (HH.ClassName "portrait-frame") ]
+            [ HH.img [ HP.src picture.source, HP.alt picture.description, HP.class_ (HH.ClassName "portrait-image") ] ]
+        ]
+          <> between
+          <> [ HH.figcaption [ HP.class_ (HH.ClassName "portrait-caption") ]
+                 [ HH.text picture.caption
+                 , HH.span [ HP.class_ (HH.ClassName "portrait-credit") ] (credited picture.credit)
+                 ]
+             ]
+      )
   PortraitToCome ->
     HH.figure
       [ HP.class_ (HH.ClassName (className <> " " <> className <> "--to-come"))
       , HP.style ("--creature-colour: " <> colour)
-      , HP.attr (HH.AttrName "role") "img"
-      , HP.attr (HH.AttrName "aria-label") ("A portrait of " <> name <> ", to come")
       ]
-      [ HH.span [ HP.class_ (HH.ClassName "portrait-initial") ] [ HH.text name ]
-      , HH.figcaption [ HP.class_ (HH.ClassName "portrait-caption") ] [ HH.text "portrait to come" ]
-      ]
+      ( [ HH.span
+            [ HP.class_ (HH.ClassName "portrait-frame")
+            , HP.attr (HH.AttrName "role") "img"
+            , HP.attr (HH.AttrName "aria-label") ("A portrait of " <> name <> ", to come")
+            ]
+            [ HH.span [ HP.class_ (HH.ClassName "portrait-initial") ] [ HH.text name ] ]
+        ]
+          <> between
+          <> [ HH.figcaption [ HP.class_ (HH.ClassName "portrait-caption") ] [ HH.text "portrait to come" ] ]
+      )
   where
   treatmentClass = case _ of
     WashedLineArt -> "washed"
-    Matted -> "matted"
+    HandColoured -> "hand-coloured"
 
   credited = case _ of
     IllustrationBy maker Nothing -> [ HH.text ("Illustration by " <> maker <> ", public domain") ]
@@ -189,7 +203,7 @@ vignette className = case _ of
     HH.img
       [ HP.class_ (HH.ClassName (className <> " " <> className <> "--" <> case picture.treatment of
           WashedLineArt -> "washed"
-          Matted -> "matted"))
+          HandColoured -> "hand-coloured"))
       , HP.src picture.source
       , HP.alt picture.description
       , HP.title (picture.caption <> ". " <> creditText picture.credit)
