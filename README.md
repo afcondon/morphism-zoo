@@ -47,7 +47,7 @@ make              # snippets, build, test, bundle
 make check-snippets   # fails if Generated/Snippets.purs is stale
 make test         # spago test
 make bundle       # public/bundle.js, plus Sigil's and Specimen's stylesheets
-make check        # node check.mjs (serves public/ on :3014, then stops)
+make check        # node check.mjs (serves public/ on 127.0.0.1:4314, then stops)
 ```
 
 Sigil, sigil-hats, HATS (hylograph-selection), hylograph-layout and

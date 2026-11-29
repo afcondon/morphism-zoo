@@ -2,7 +2,8 @@
 //
 //   node check.mjs [port]
 //
-// Serves public/ itself (default port 3014, the Zoo's registered port),
+// Serves public/ itself on 127.0.0.1 (default port 4314: not the Zoo's
+// registered :3014, which `bosun serve` may be holding),
 // drives headless Chrome through puppeteer-core, and stops the server when
 // done. For every page with plates it steps every scrubbed plate through
 // every frame, forward then back, and fails on any console error or page
@@ -19,7 +20,7 @@ import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const port = Number(process.argv[2] || 3014);
+const port = Number(process.argv[2] || 4314);
 const SAVE = process.env.SCREENSHOTS !== "no";
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const require = createRequire(join(process.env.PUPPETEER_FROM || process.env.HOME, "node_modules/"));
@@ -48,7 +49,7 @@ const server = createServer((request, response) => {
   response.writeHead(200, { "content-type": types[extname(path)] || "application/octet-stream" });
   response.end(readFileSync(path));
 });
-await new Promise((resolve) => server.listen(port, resolve));
+await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: "new" });
 const page = await browser.newPage();
@@ -68,7 +69,7 @@ page.on("requestfailed", (request) => errors.push(`request failed: ${request.url
 
 const settle = (ms = 700) => new Promise((resolve) => setTimeout(resolve, ms));
 const visit = async (hash) => {
-  await page.goto(`http://localhost:${port}/${hash}`, { waitUntil: "networkidle0" });
+  await page.goto(`http://127.0.0.1:${port}/${hash}`, { waitUntil: "networkidle0" });
   await settle();
 };
 const shoot = async (name) => { if (SAVE) await page.screenshot({ path: join(shots, `${name}.png`), fullPage: true }); };
