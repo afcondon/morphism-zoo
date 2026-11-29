@@ -531,11 +531,14 @@ await visit("#/cata/story");
   expect(at.picture.right <= at.explanation.left && Math.abs(at.picture.top - at.explanation.top) < 2 && share > 0.33 && share < 0.45,
     `desktop: the picture column sits left of the explanation, at ${Math.round(share * 100)}% of the page`);
   expect(at.frame.width >= 0.9 * at.picture.width, `desktop: the picture fills its column (${Math.round(at.frame.width)} of ${Math.round(at.picture.width)}px)`);
-  await page.evaluate(() => scrollTo(0, 700));
+  // Scroll to the foot: the explanation moves up by the whole scroll, the
+  // picture column stays put.
+  const scrolledBy = await page.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); return scrollY; });
   await settle(300);
   const scrolled = await storyLayout();
-  expect(scrolled.explanation.top < -500 && scrolled.picture.top >= 0 && scrolled.title.bottom <= scrolled.height,
-    `desktop: after scrolling the explanation, the picture and title stay in view (picture top ${Math.round(scrolled.picture.top)}, title bottom ${Math.round(scrolled.title.bottom)})`);
+  const explanationMoved = at.explanation.top - scrolled.explanation.top;
+  expect(scrolledBy > 150 && Math.abs(explanationMoved - scrolledBy) < 2 && scrolled.picture.top >= 0 && scrolled.title.bottom <= scrolled.height,
+    `desktop: after scrolling the explanation ${Math.round(scrolledBy)}px, the picture and title stay in view (picture top ${Math.round(scrolled.picture.top)}, title bottom ${Math.round(scrolled.title.bottom)})`);
 }
 await visit("#/para/story");
 {
@@ -630,6 +633,16 @@ for (const creature of creatures) {
       `${creature}: its Tenniel portrait, web-sized, beside the title, washed, captioned and credited (${portrait.source}, ${portrait.blend})`);
   }
   expect((await page.$$(".page-frame .playback, .page-frame .playback-controls")).length === 0, `${creature}: nothing plays inline on Story`);
+  {
+    const again = await page.$eval(".story-explanation .watch-again", (el) => ({
+      line: el.querySelector(".watch-again-line")?.textContent ?? "",
+      drawings: el.querySelectorAll("svg, .plate-figure").length,
+      href: el.querySelector(".watch-link")?.getAttribute("href"),
+    })).catch(() => null);
+    const plates = await page.$$eval(".story-explanation svg.plate", (els) => els.length);
+    expect(again && again.line.length > 0 && again.drawings === 0 && again.href === `#/${creature}/watch` && plates === 4,
+      `${creature}: the foot of Story is one line and a link to Watch, with no static drawing (${plates} plates on the page: the four panels)`);
+  }
   expect((await page.$eval(".page-foot", (el) => el.textContent).catch(() => "")) === footWords, `${creature}: the foot of Story reads "${footWords}"`);
   await settle(600);
   await shoot(`new-${creature}-story`);

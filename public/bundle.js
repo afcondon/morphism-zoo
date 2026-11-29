@@ -336,7 +336,7 @@
       return function(dictSemigroupRecord) {
         var appendRecord1 = appendRecord(dictSemigroupRecord);
         return function(dictSemigroup) {
-          var append112 = append(dictSemigroup);
+          var append111 = append(dictSemigroup);
           return {
             appendRecord: function(v) {
               return function(ra) {
@@ -345,7 +345,7 @@
                   var key2 = reflectSymbol2($$Proxy.value);
                   var insert11 = unsafeSet(key2);
                   var get6 = unsafeGet(key2);
-                  return insert11(append112(get6(ra))(get6(rb)))(tail3);
+                  return insert11(append111(get6(ra))(get6(rb)))(tail3);
                 };
               };
             }
@@ -5317,7 +5317,7 @@
     },
     foldMap: function(dictMonoid) {
       var mempty2 = mempty(dictMonoid);
-      var append112 = append(dictMonoid.Semigroup0());
+      var append111 = append(dictMonoid.Semigroup0());
       return function(f) {
         var go2 = function(v) {
           if (v instanceof Leaf) {
@@ -5325,7 +5325,7 @@
           }
           ;
           if (v instanceof Node) {
-            return append112(go2(v.value4))(append112(f(v.value3))(go2(v.value5)));
+            return append111(go2(v.value4))(append111(f(v.value3))(go2(v.value5)));
           }
           ;
           throw new Error("Failed pattern match at Data.Map.Internal (line 181, column 10 - line 184, column 28): " + [v.constructor.name]);
@@ -5379,7 +5379,7 @@
     },
     foldMapWithIndex: function(dictMonoid) {
       var mempty2 = mempty(dictMonoid);
-      var append112 = append(dictMonoid.Semigroup0());
+      var append111 = append(dictMonoid.Semigroup0());
       return function(f) {
         var go2 = function(v) {
           if (v instanceof Leaf) {
@@ -5387,7 +5387,7 @@
           }
           ;
           if (v instanceof Node) {
-            return append112(go2(v.value4))(append112(f(v.value2)(v.value3))(go2(v.value5)));
+            return append111(go2(v.value4))(append111(f(v.value2)(v.value3))(go2(v.value5)));
           }
           ;
           throw new Error("Failed pattern match at Data.Map.Internal (line 201, column 10 - line 204, column 30): " + [v.constructor.name]);
@@ -21593,7 +21593,7 @@
     },
     foldMap: function(dictMonoid) {
       var mempty2 = mempty(dictMonoid);
-      var append112 = append(dictMonoid.Semigroup0());
+      var append111 = append(dictMonoid.Semigroup0());
       return function(f) {
         return function(m) {
           if (m instanceof Literal) {
@@ -21601,15 +21601,15 @@
           }
           ;
           if (m instanceof Add) {
-            return append112(f(m.value0))(f(m.value1));
+            return append111(f(m.value0))(f(m.value1));
           }
           ;
           if (m instanceof Multiply) {
-            return append112(f(m.value0))(f(m.value1));
+            return append111(f(m.value0))(f(m.value1));
           }
           ;
           if (m instanceof Subtract) {
-            return append112(f(m.value0))(f(m.value1));
+            return append111(f(m.value0))(f(m.value1));
           }
           ;
           throw new Error("Failed pattern match at Zoo.Functor.Expression (line 0, column 0 - line 0, column 0): " + [m.constructor.name]);
@@ -33323,7 +33323,6 @@
     }
   })(ordString);
   var show28 = /* @__PURE__ */ show(showInt);
-  var append111 = /* @__PURE__ */ append(semigroupArray);
   var colourOf = function(v) {
     return v.creature.colour;
   };
@@ -33355,26 +33354,7 @@
             })]);
           };
         };
-        var stillOfFirstFrame = (function() {
-          var v = head(exhibit12.trace);
-          if (v instanceof Just) {
-            return [slot_3(plateSlot)(container("flip-book"))(component6)({
-              container: container("flip-book"),
-              colour: exhibit12.creature.colour,
-              style: exhibit12.style,
-              sizing: exhibit12.trace,
-              frame: v.value0,
-              caption: Nothing.value
-            })];
-          }
-          ;
-          if (v instanceof Nothing) {
-            return [];
-          }
-          ;
-          throw new Error("Failed pattern match at Zoo.Zoo (line 59, column 23 - line 70, column 18): " + [v.constructor.name]);
-        })();
-        var explanation = [div2([class_("comic-strip")])(mapWithIndex3(panel)(exhibit12.zoo.panels)), div2([class_("comic-panel algebra-panel")])([codeBlock("picture-book")(exhibit12.zoo.algebra)]), div2([class_("comic-panel flip-book")])(append111([div2([class_("speech-bubble")])([text5(exhibit12.zoo.replay)])])(append111(stillOfFirstFrame)([watchLink(exhibit12.creature.species)(PlateReel.value)("watch this \u2192")]))), footer2(exhibit12.creature.species)(Story.value)];
+        var explanation = [div2([class_("comic-strip")])(mapWithIndex3(panel)(exhibit12.zoo.panels)), div2([class_("comic-panel algebra-panel")])([codeBlock("picture-book")(exhibit12.zoo.algebra)]), div2([class_("watch-again")])([p([class_("speech-bubble watch-again-line")])([text5(exhibit12.zoo.replay)]), watchLink(exhibit12.creature.species)(PlateReel.value)("watch this \u2192")]), footer2(exhibit12.creature.species)(Story.value)];
         return div2([class_("book-page chapter-page story-split")])([header2(illustration)(exhibit12), div2([class_("story-explanation")])(explanation)]);
       };
     };

@@ -1064,7 +1064,6 @@ body {
 .scrubber-play { background: var(--zoo-yellow); }
 .scrubber-index { font-size: 0.85rem; margin-left: 0.5rem; color: #555; }
 
-.flip-book { margin-bottom: 2rem; }
 
 /* =============================================================================
    The picture-book skin for Specimen: CSS over Specimen's own class names,
@@ -1673,7 +1672,12 @@ body {
 .watch-unknown { font-style: italic; color: #777; }
 
 /* "watch this →" on Story and Anatomy. */
-.flip-book .watch-link { display: block; width: fit-content; }
+/* The foot of a Story: one line that says what the run does, and the way
+   to Watch it. No drawing: Watch has the plate. */
+.watch-again { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 1rem; margin: 0 0 1.5rem; }
+.watch-again-line { margin: 0; }
+.watch-again-line::before, .watch-again-line::after { display: none; }
+.watch-again .watch-link { margin: 0; white-space: nowrap; }
 
 /* =============================================================================
    The cover: the way into the Museum, folded in from its old page.

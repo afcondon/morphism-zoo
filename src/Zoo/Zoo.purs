@@ -4,8 +4,8 @@
 -- | frame of the creature's trace, drawn by HATS; each speech bubble's
 -- | numbers come from that frame. Below the strip, full width, is the one
 -- | block of code the Zoo shows (the algebra or coalgebra), set by Specimen
--- | in the picture-book skin, and then the run's first frame, still, with a
--- | link to Watch it. Nothing plays here.
+-- | in the picture-book skin, and then one line that says what the run does,
+-- | with a link to Watch it. Nothing plays here.
 module Zoo.Zoo
   ( page
   , Illustration
@@ -44,30 +44,14 @@ page illustration exhibit =
         (Array.mapWithIndex panel exhibit.zoo.panels)
     , HH.div [ HP.class_ (HH.ClassName "comic-panel algebra-panel") ]
         [ codeBlock "picture-book" exhibit.zoo.algebra ]
-    , HH.div [ HP.class_ (HH.ClassName "comic-panel flip-book") ]
-        ( [ HH.div [ HP.class_ (HH.ClassName "speech-bubble") ]
-              [ HH.text exhibit.zoo.replay ]
-          ]
-            <> stillOfFirstFrame
-            <> [ watchLink exhibit.creature.species PlateReel "watch this →" ]
-        )
+    , HH.div [ HP.class_ (HH.ClassName "watch-again") ]
+        [ HH.p [ HP.class_ (HH.ClassName "speech-bubble watch-again-line") ] [ HH.text exhibit.zoo.replay ]
+        , watchLink exhibit.creature.species PlateReel "watch this →"
+        ]
     , footer exhibit.creature.species Story
     ]
 
   container role = "zoo-" <> exhibit.creature.scheme <> "-" <> role
-
-  stillOfFirstFrame = case Array.head exhibit.trace of
-    Just frame ->
-      [ HH.slot_ plateSlot (container "flip-book") PlateView.component
-          { container: container "flip-book"
-          , colour: exhibit.creature.colour
-          , style: exhibit.style
-          , sizing: exhibit.trace
-          , frame
-          , caption: Nothing
-          }
-      ]
-    Nothing -> []
 
   panel :: Int -> Panel -> H.ComponentHTML action Slots m
   panel index { frame, speech } =
