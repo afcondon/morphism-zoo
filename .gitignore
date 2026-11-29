@@ -9,3 +9,7 @@ node_modules/
 # Lock file
 spago.lock
 .direnv/
+
+# Reference papers by other authors: kept locally, never committed
+Papers on recursion schemes/
+.DS_Store

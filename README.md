@@ -102,10 +102,27 @@ Specimen are built from their sibling checkouts (`spago.yaml`), so the Zoo
 needs `purescript-hylograph-libs/` and `code-typography/specimen/` beside
 `purescript-hylograph-showcases/`.
 
+Those dependencies are local paths rather than registry packages, so a
+fresh clone of this repository builds only with those checkouts beside it.
+
 ## Serve
 
-Entirely static: `npx serve public -p 3014`, or `make check` to look and
-leave nothing running. Deploying is Andrew's call.
+It is entirely static: run `npx serve public -p 3014`, or `make check` to
+look at it and leave nothing running. It is live at
+[zoo.hylograph.net](https://zoo.hylograph.net), deployed from
+`cloudflare-sites/zoo/`.
 
-The Hylograph paper that used to live here (`Zoo.Paper`) moved to
-`docs/kb/research/hylographic-approach-draft.md`.
+## Pictures
+
+The portraits are John Tenniel's illustrations for the *Alice* books
+(1865, 1871) and for Thomas James's Aesop (1848). All are public domain.
+Sources for each are in [`public/plates/CREDITS.md`](public/plates/CREDITS.md).
+
+## Further reading
+
+- Tim Williams, *Recursion Schemes by Example*, a talk to the London
+  Haskell User Group, March 2013. [Slides and code](https://github.com/willtim/recursion-schemes).
+- Minh Nguyen, *Modelling Neural Networks with Recursion Schemes*, a
+  master's thesis at the University of Bristol.
+- [matryoshka on Pursuit](https://pursuit.purescript.org/packages/purescript-matryoshka),
+  the library every scheme on these pages is taken from.
