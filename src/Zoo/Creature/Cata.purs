@@ -28,7 +28,7 @@ import Data.String (joinWith)
 import Matryoshka (class Recursive, Algebra, cata)
 import Zoo.Functor.Expression (Expression, ExpressionF(..), add, layerLabel, literal, multiply, subtract, written)
 import Zoo.Generated.Snippets (snippets)
-import Zoo.Plate (Orientation(..), Values(..))
+import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, Panel, ZooRegister)
 import Zoo.Story (declaredName, derivation, listed, valueOf)
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
@@ -80,7 +80,7 @@ trace :: Array Frame
 trace = foldFrames { label: const layerLabel, value: show, recalled: const [] } expression observed.steps
 
 exhibit :: Exhibit
-exhibit = { creature, trace, style: { orientation: Downward, values: InDisc }, zoo, museum }
+exhibit = { creature, trace, style: { orientation: Downward, values: InDisc, family: Folding }, zoo, museum }
 
 -- -----------------------------------------------------------------------------
 -- The derivation. Each step is a binding whose type is that step's

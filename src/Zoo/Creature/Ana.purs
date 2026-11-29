@@ -27,7 +27,7 @@ import Data.List as List
 import Matryoshka (class Corecursive, Coalgebra, ana)
 import Zoo.Functor.List (List, ListF(..), cellLabel, toArray)
 import Zoo.Generated.Snippets (snippets)
-import Zoo.Plate (Orientation(..), Values(..))
+import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
 import Zoo.Story (declaredName, derivation, listed, stepFrames)
@@ -143,4 +143,4 @@ museum =
   }
 
 exhibit :: Exhibit
-exhibit = { creature, trace, style: { orientation: Rightward, values: InDisc }, zoo, museum }
+exhibit = { creature, trace, style: { orientation: Rightward, values: InDisc, family: Unfolding }, zoo, museum }

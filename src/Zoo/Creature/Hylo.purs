@@ -37,7 +37,7 @@ import Data.Unfoldable (unfoldr)
 import Matryoshka (Algebra, Coalgebra, hylo)
 import Zoo.Functor.Split (SplitF(..), splitLabel)
 import Zoo.Generated.Snippets (snippets)
-import Zoo.Plate (Orientation(..), Values(..))
+import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
 import Zoo.Story (derivation, stepFrames)
@@ -219,4 +219,4 @@ museum =
   }
 
 exhibit :: Exhibit
-exhibit = { creature, trace, style: { orientation: Downward, values: InDisc }, zoo, museum }
+exhibit = { creature, trace, style: { orientation: Downward, values: InDisc, family: Folding }, zoo, museum }

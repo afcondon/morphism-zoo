@@ -80,6 +80,47 @@ const visit = async (hash) => {
 };
 const shoot = async (name) => { if (SAVE) await page.screenshot({ path: join(shots, `${name}.png`), fullPage: true }); };
 
+// Lettering must not collide: every caption and note, in SVG units, against
+// every other caption and note, every disc, and every edge. Returns the
+// clashes found in one figure, as words.
+const clashesIn = (figure) => figure.evaluate((el) => {
+  const svg = el.querySelector("svg.plate");
+  if (!svg) return [];
+  const inset = 1;
+  const box = (node) => {
+    const b = node.getBBox();
+    return { x0: b.x + inset, y0: b.y + inset, x1: b.x + b.width - inset, y1: b.y + b.height - inset, text: node.textContent };
+  };
+  const letters = [...svg.querySelectorAll(".plate-caption-text, .plate-note")].filter((n) => n.textContent !== "").map(box);
+  const discs = [...svg.querySelectorAll(".plate-node")].map((n) => {
+    const cx = Number(n.getAttribute("cx")), cy = Number(n.getAttribute("cy")), r = Number(n.getAttribute("r"));
+    return { x0: cx - r + inset, y0: cy - r + inset, x1: cx + r - inset, y1: cy + r - inset, text: "disc " + n.getAttribute("data-key") };
+  });
+  const edges = [...svg.querySelectorAll(".plate-edge")].map((n) => ({
+    ax: Number(n.getAttribute("x1")), ay: Number(n.getAttribute("y1")), bx: Number(n.getAttribute("x2")), by: Number(n.getAttribute("y2")),
+  }));
+  const overlap = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  // Liang-Barsky: does the segment enter the rectangle?
+  const crosses = (e, r) => {
+    let t0 = 0, t1 = 1;
+    const dx = e.bx - e.ax, dy = e.by - e.ay;
+    for (const [p, q] of [[-dx, e.ax - r.x0], [dx, r.x1 - e.ax], [-dy, e.ay - r.y0], [dy, r.y1 - e.ay]]) {
+      if (p === 0) { if (q < 0) return false; continue; }
+      const t = q / p;
+      if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+      else { if (t < t0) return false; if (t < t1) t1 = t; }
+    }
+    return t0 < t1;
+  };
+  const found = [];
+  letters.forEach((a, i) => {
+    letters.slice(i + 1).forEach((b) => { if (overlap(a, b)) found.push(`"${a.text}" overlaps "${b.text}"`); });
+    discs.forEach((d) => { if (overlap(a, d)) found.push(`"${a.text}" overlaps ${d.text}`); });
+    edges.forEach((e) => { if (crosses(e, a)) found.push(`"${a.text}" is crossed by an edge`); });
+  });
+  return found;
+});
+
 // Step every scrubbed plate on the page through every frame, forward and
 // back, checking the step counter and the marks at each frame. `atFrame`
 // runs creature-specific checks with the figure at each frame, after the
@@ -98,13 +139,17 @@ const scrubAll = async (label, atFrame) => {
       await settle(560);
       const nodes = await figure.$$eval(".plate-node", (els) => els.length);
       const active = await figure.$$eval(".plate-node--active", (els) => els.length);
-      seen.push({ step, nodes, active, text: await counter() });
+      seen.push({ step, nodes, active, text: await counter(), clashes: await clashesIn(figure) });
       if (atFrame) await atFrame(figure, step, total, memory);
       if (step < total) await (await figure.$(".scrubber-forward")).click();
     }
     expect(seen.every((s, i) => s.text === `step ${i} of ${total}`), `${label}: scrubber counts 0..${total}`);
     expect(seen.every((s) => s.nodes > 0), `${label}: every frame draws its marks`);
     expect(seen[0].active === 0 && seen.slice(1).every((s) => s.active >= 1), `${label}: something is active at every step after the first frame`);
+    const clashing = seen.filter((s) => s.clashes.length > 0);
+    expect(clashing.length === 0,
+      `${label}: no caption or note collides with another, a disc or an edge, at any frame` +
+        (clashing.length ? ` (step ${clashing[0].step}: ${clashing[0].clashes.slice(0, 3).join("; ")})` : ""));
     for (let step = total; step > 0; step--) { await (await figure.$(".scrubber-back")).click(); await settle(30); }
     expect((await counter()) === `step 0 of ${total}`, `${label}: steps back to the start`);
   }
@@ -153,7 +198,10 @@ const special = {
   },
 };
 
-const creatures = ["cata", "ana", "para", "apo", "histo", "futu", "zygo", "gapo", "mutu", "hylo", "dyna"];
+// `node check.mjs 4314 zygo hylo` checks only those creatures.
+const allCreatures = ["cata", "ana", "para", "apo", "histo", "futu", "zygo", "gapo", "mutu", "hylo", "dyna"];
+const chosen = process.argv.slice(3);
+const creatures = chosen.length ? allCreatures.filter((c) => chosen.includes(c)) : allCreatures;
 
 console.log("Cover");
 await visit("#/");
@@ -166,6 +214,10 @@ for (const creature of creatures) {
     els.map((el) => ({ speech: el.querySelector(".speech-bubble")?.textContent ?? "", nodes: el.querySelectorAll(".plate-node").length })));
   expect(panels.length === 4 && panels.every((p) => p.nodes > 0 && p.speech.length > 0),
     `${creature}: four panels, each drawn and spoken (${panels.map((p) => p.nodes)})`);
+  const panelClashes = [];
+  for (const panel of await page.$$(".page-current .comic-strip .comic-panel")) panelClashes.push(...(await clashesIn(panel)));
+  expect(panelClashes.length === 0,
+    `${creature}: no lettering collides in the four panels` + (panelClashes.length ? ` (${panelClashes.slice(0, 3).join("; ")})` : ""));
   expect(await page.$(".page-current .algebra-panel .specimen-doc.picture-book .row") !== null,
     `${creature}: the (co)algebra, full width below the strip, set by Specimen in the picture-book skin`);
   await settle(600);

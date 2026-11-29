@@ -28,20 +28,20 @@ import Prelude hiding (add)
 import Data.Array as Array
 import Data.Foldable (foldl)
 import Data.Functor.Mu (Mu)
-import Data.Maybe (Maybe(..))
+import Data.Maybe (Maybe(..), maybe)
 import Data.String (Pattern(..), contains)
 import Data.Tuple (Tuple(..))
 import Matryoshka (class Recursive, Algebra, GAlgebra, cata, zygo)
 import Zoo.Creature.Cata (evaluate)
 import Zoo.Functor.Expression (Expression, ExpressionF(..), add, layerLabel, literal, multiply, subtract, written)
 import Zoo.Generated.Snippets (snippets)
-import Zoo.Plate (Orientation(..), Values(..))
+import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
-import Zoo.Story (declaredName, derivation, listed, stepFrames, valueOf)
-import Zoo.Trace.Frame (Frame, Phase(..), childrenOf, editPath, isLeaf, lastFrame, replay, structureOf)
+import Zoo.Story (declaredName, derivation, listed, stepFrames)
+import Zoo.Trace.Frame (Frame, Phase(..), childrenOf, editPath, lastFrame, replay, structureOf)
 import Zoo.Trace.Observe (Observed, ZygoStep, observeZygo)
-import Zoo.Trace.Path (child, root)
+import Zoo.Trace.Path (child, root, subtreeAt)
 
 creature :: Creature
 creature =
@@ -184,10 +184,14 @@ zoo =
   helped frame step =
     listed
       ( Array.zipWith
-          (\current helper -> (if isLeaf current frame then valueOf current else "(" <> valueOf current <> ")") <> " comes to " <> show helper)
+          (\current helper -> sourceOf current <> " comes to " <> show helper)
           (childrenOf step.path frame)
           step.helpers
       )
+
+  -- A subtree is named by its source expression, never by what the main
+  -- fold printed for it.
+  sourceOf current = maybe current.label written (subtreeAt current.path expression)
 
 museum :: MuseumRegister
 museum =
@@ -200,4 +204,4 @@ museum =
   }
 
 exhibit :: Exhibit
-exhibit = { creature, trace, style: { orientation: Downward, values: InDisc }, zoo, museum }
+exhibit = { creature, trace, style: { orientation: Downward, values: InDisc, family: Folding }, zoo, museum }

@@ -25,20 +25,21 @@ import Prelude hiding (add)
 
 import Data.Array as Array
 import Data.Functor.Mu (Mu)
+import Data.Maybe (Maybe(..))
 import Data.String (Pattern(..), contains)
 import Data.String as String
 import Data.Tuple (Tuple(..))
 import Matryoshka (class Recursive, GAlgebra, para, project)
 import Zoo.Creature.Cata (expression)
-import Zoo.Functor.Expression (Expression, ExpressionF(..), layerLabel, written)
+import Zoo.Functor.Expression (Expression, ExpressionF(..), kindName, layerLabel, written)
 import Zoo.Generated.Snippets (snippets)
-import Zoo.Plate (Orientation(..), Values(..))
+import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
 import Zoo.Story (declaredName, derivation, listed, valueOf)
 import Zoo.Trace.Frame (Frame, Mark, activeMarks, childrenOf, foldFrames, isLeaf, lastFrame, marks)
 import Zoo.Trace.Observe (FoldStep, Observed, observePara)
-import Zoo.Trace.Path (Path, child, root)
+import Zoo.Trace.Path (Path, child, root, subtreeAt)
 
 creature :: Creature
 creature =
@@ -172,7 +173,9 @@ zoo =
     let
       children = childrenOf working.path frame
       wrapped current = contains (Pattern ("(" <> valueOf current <> ")")) (valueOf working)
-      described current = (if isLeaf current frame then "the number " else "the " <> current.label <> " ") <> valueOf current
+      described current = case subtreeAt current.path expression of
+        Just original -> "the " <> kindName (project original) <> " " <> written original
+        Nothing -> current.label
     in
       case Array.partition wrapped children of
         { yes: [], no } -> "Its children, " <> listed (described <$> no) <> ", need no parentheses."
@@ -195,4 +198,4 @@ museum =
   }
 
 exhibit :: Exhibit
-exhibit = { creature, trace, style: { orientation: Downward, values: InDisc }, zoo, museum }
+exhibit = { creature, trace, style: { orientation: Downward, values: InDisc, family: Folding }, zoo, museum }

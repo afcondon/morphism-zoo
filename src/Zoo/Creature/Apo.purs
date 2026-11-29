@@ -35,7 +35,7 @@ import Data.Tuple (Tuple(..))
 import Matryoshka (class Corecursive, GCoalgebra, apo, embed, project)
 import Zoo.Functor.List (List, ListF(..), cellLabel, fromArray, toArray)
 import Zoo.Generated.Snippets (snippets)
-import Zoo.Plate (Orientation(..), Values(..))
+import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
 import Zoo.Story (derivation, stepFrames)
@@ -204,4 +204,4 @@ museum =
   sharedLabels _ = _.label <$> Array.filter (\current -> current.phase == Reused && current.label /= "Nil") finalMarks
 
 exhibit :: Exhibit
-exhibit = { creature, trace, style: { orientation: Rightward, values: InDisc }, zoo, museum }
+exhibit = { creature, trace, style: { orientation: Rightward, values: InDisc, family: Unfolding }, zoo, museum }

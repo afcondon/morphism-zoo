@@ -12,6 +12,7 @@ module Zoo.Trace.Path
   , numberChildren
   , withPaths
   , forgetPaths
+  , subtreeAt
   ) where
 
 import Prelude
@@ -20,11 +21,12 @@ import Control.Comonad.Cofree (Cofree, mkCofree)
 import Control.Comonad.Env.Trans (EnvT, runEnvT)
 import Control.Monad.State (evalState, get, put)
 import Data.Array as Array
+import Data.Foldable (class Foldable)
 import Data.Maybe (Maybe)
 import Data.String (joinWith)
 import Data.Tuple (snd)
 import Data.Traversable (class Traversable, traverse)
-import Matryoshka (class Corecursive, class Recursive, Algebra, cata, embed)
+import Matryoshka (class Corecursive, class Recursive, Algebra, cata, embed, project)
 
 -- | The child indices from the root down. The root is the empty path.
 newtype Path = Path (Array Int)
@@ -84,3 +86,9 @@ forgetPaths = cata strip
   where
   strip :: Algebra (EnvT Path f) t
   strip = embed <<< snd <<< runEnvT
+
+-- | The subtree at a path, if there is one: what a node was in the input.
+subtreeAt :: forall t f. Recursive t f => Foldable f => Path -> t -> Maybe t
+subtreeAt (Path steps) structure = Array.foldM down structure steps
+  where
+  down current index = Array.index (Array.fromFoldable (project current)) index

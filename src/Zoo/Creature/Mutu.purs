@@ -32,7 +32,7 @@ import Data.Tuple (Tuple(..))
 import Matryoshka (class Recursive, GAlgebra, mutu)
 import Zoo.Functor.Natural (Natural, NaturalF(..), fromInt, toInt)
 import Zoo.Generated.Snippets (snippets)
-import Zoo.Plate (Orientation(..), Values(..))
+import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
 import Zoo.Story (derivation, stepFrames)
@@ -196,4 +196,4 @@ museum =
   }
 
 exhibit :: Exhibit
-exhibit = { creature, trace, style: { orientation: Rightward, values: BelowDisc }, zoo, museum }
+exhibit = { creature, trace, style: { orientation: Rightward, values: BelowDisc, family: Folding }, zoo, museum }

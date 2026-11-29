@@ -12,6 +12,7 @@ module Zoo.Functor.Expression
   , operatorSymbol
   , layerLabel
   , written
+  , kindName
   ) where
 
 import Prelude hiding (add)
@@ -78,3 +79,11 @@ written = _.text <<< cata write
     operand child
       | child.compound = "(" <> child.text <> ")"
       | otherwise = child.text
+
+-- | What a layer is called in a sentence: "the sum (2 × 3) + 1".
+kindName :: forall child. ExpressionF child -> String
+kindName = case _ of
+  Literal _ -> "number"
+  Add _ _ -> "sum"
+  Multiply _ _ -> "product"
+  Subtract _ _ -> "difference"

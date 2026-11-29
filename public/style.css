@@ -1385,7 +1385,6 @@ body {
   font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive;
   font-weight: 700;
   font-size: 18px;
-  text-anchor: middle;
   dominant-baseline: central;
   fill: var(--zoo-charcoal);
 }
@@ -1394,7 +1393,7 @@ body {
 .plate-note {
   font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive;
   font-size: 16px;
-  text-anchor: middle;
+  dominant-baseline: central;
   fill: var(--zoo-purple);
   font-weight: 700;
 }
@@ -1444,3 +1443,18 @@ body {
   color: var(--accent);
 }
 .museum-code { --accent: #555; }
+
+/* The unfolds' family: grown cells settle into blue-greys, never the folds'
+   computed pink. The creature's own colour marks the cell being grown. */
+.plate--unfolding .plate-node--branch,
+.plate--unfolding .plate-node--leaf { fill: #c9d3e6; }
+.plate--unfolding .plate-node--active.plate-node--branch,
+.plate--unfolding .plate-node--active.plate-node--leaf { fill: var(--creature); }
+.plate--unfolding .plate-node--done.plate-node--branch { fill: #8ea3c8; }
+.plate--unfolding .plate-node--done.plate-node--leaf { fill: #5f7398; }
+.plate--unfolding .plate-node--seed { fill: var(--zoo-warm-white); }
+.plate--unfolding .plate-node--reused { fill: var(--zoo-yellow); }
+.plate--unfolding .plate-node--input.plate-node--pending { fill: #c9d3e6; }
+.plate--unfolding .plate-node--done.plate-node--main { fill: #8ea3c8; }
+.plate--unfolding .plate-node--done.plate-node--helper { fill: #7d9a86; }
+.plate--unfolding .plate-node--active.plate-node--helper { fill: #7a9e5c; }

@@ -42,6 +42,7 @@ page toAnatomy exhibit =
             { container: container "flip-book"
             , colour: exhibit.creature.colour
             , style: exhibit.style
+            , sizing: exhibit.trace
             , frames: exhibit.trace
             , controls: Scrubber
             , caption: Nothing
@@ -64,6 +65,7 @@ page toAnatomy exhibit =
             { container: container ("panel-" <> show index)
             , colour: exhibit.creature.colour
             , style: exhibit.style
+            , sizing: exhibit.trace
             , frames: [ frame ]
             , controls: StillFrame
             , caption: Nothing

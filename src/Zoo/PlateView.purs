@@ -30,7 +30,7 @@ import Hylograph.HATS.InterpreterTick (rerender)
 import Hylograph.HATS.Transitions (HATSTransitions, TransitionResult(..), tickTransitions)
 import Hylograph.Transition.Coordinator (Coordinator, TickResult(..))
 import Hylograph.Transition.Coordinator as Coordinator
-import Zoo.Plate (Style, plate)
+import Zoo.Plate (Style, plate, roomFor)
 import Zoo.Species (Colour)
 import Zoo.Trace.Frame (Frame)
 
@@ -45,6 +45,9 @@ type Input =
   , colour :: Colour
   , style :: Style
   , frames :: Array Frame
+  -- | Every frame the marks may appear in, for sizing the layout (a still
+  -- | panel is sized by its creature's whole trace).
+  , sizing :: Array Frame
   , controls :: Controls
   , caption :: Maybe String
   }
@@ -174,7 +177,7 @@ draw :: forall output m. MonadAff m => H.HalogenM State Action () output m Unit
 draw = do
   state <- H.get
   for_ (Array.index state.input.frames state.index) \frame -> H.liftEffect do
-    result <- rerender ("#" <> state.input.container) (plate state.input.style state.input.colour frame)
+    result <- rerender ("#" <> state.input.container) (plate state.input.style (roomFor state.input.style state.input.sizing) state.input.colour frame)
     for_ state.coordinator \coordinator -> for_ result.transitions (animate coordinator)
 
 animate :: Coordinator -> HATSTransitions -> Effect Unit

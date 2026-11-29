@@ -59,6 +59,7 @@ page navigation exhibits exhibit =
             { container: plateContainer
             , colour: exhibit.creature.colour
             , style: exhibit.style
+            , sizing: exhibit.trace
             , frames: exhibit.trace
             , controls: Scrubber
             , caption: Just exhibit.museum.plateCaption

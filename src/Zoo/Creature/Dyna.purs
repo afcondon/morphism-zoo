@@ -32,7 +32,7 @@ import Data.Maybe (Maybe(..), fromMaybe)
 import Data.Tuple (Tuple(..))
 import Matryoshka (Coalgebra, GAlgebra, ana, dyna)
 import Zoo.Generated.Snippets (snippets)
-import Zoo.Plate (Orientation(..), Values(..))
+import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
 import Zoo.Story (declaredName, derivation, listed, stepFrames, valueOf)
 import Zoo.Trace.Frame (Frame, activeMarks, foldFrames, marks)
@@ -202,4 +202,4 @@ museum =
   }
 
 exhibit :: Exhibit
-exhibit = { creature, trace, style: { orientation: Rightward, values: BelowDisc }, zoo, museum }
+exhibit = { creature, trace, style: { orientation: Rightward, values: BelowDisc, family: Folding }, zoo, museum }

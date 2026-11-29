@@ -9,7 +9,10 @@
 module Zoo.Plate
   ( Orientation(..)
   , Values(..)
+  , Family(..)
   , Style
+  , Room
+  , roomFor
   , plate
   ) where
 
@@ -20,7 +23,9 @@ import Data.Array as Array
 import Data.Foldable (maximum, minimum)
 import Data.Int (toNumber)
 import Data.List as List
-import Data.Maybe (Maybe(..), fromMaybe, isJust)
+import Data.Array.NonEmpty as NonEmptyArray
+import Data.Map as Map
+import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.Number (max) as Number
 import Data.String as String
 import Data.Time.Duration (Milliseconds(..))
@@ -50,7 +55,16 @@ data Values
 
 derive instance Eq Values
 
-type Style = { orientation :: Orientation, values :: Values }
+-- | Folds and unfolds are coloured as two families, so the mirror reads:
+-- | a fold's computed nodes turn the folds' pink, an unfold's grown cells
+-- | the unfolds' blue-greys.
+data Family
+  = Folding
+  | Unfolding
+
+derive instance Eq Family
+
+type Style = { orientation :: Orientation, values :: Values, family :: Family }
 
 -- | A mark with the position the layout gave it.
 type Placed =
@@ -75,18 +89,65 @@ lettering values current = case current.value of
     | shortText current.label -> { disc: current.label, caption: Nothing }
     | otherwise -> { disc: "", caption: Just current.label }
 
--- | The box a node needs: its disc, widened and deepened for a caption.
-boxOf :: Placed -> { width :: Number, height :: Number }
-boxOf at = case at.caption of
-  Just caption ->
-    { width: Number.max (2.0 * nodeRadius) (toNumber (String.length caption) * characterWidth)
-    , height: 2.0 * nodeRadius + captionHeight
-    }
-  Nothing -> { width: 2.0 * nodeRadius, height: 2.0 * nodeRadius }
+-- | Where a node's caption and note go, as offsets from its centre. On a
+-- | downward tree both sit beneath the disc, caption first, and the edges to
+-- | the children leave from beneath them, so lettering never crosses an
+-- | edge. On a rightward chain, whose edges run through the discs' sides,
+-- | the caption sits beneath and the note above.
+type Lettered = { dx :: Number, dy :: Number, anchor :: String }
 
--- | Lay a frame's structure out as a tidy tree.
-place :: Style -> Frame -> Rose.Tree Placed
-place { orientation, values } frame = exchange (treeSized config size unplaced)
+captionPlace :: Lettered
+captionPlace = { dx: 0.0, dy: nodeRadius + captionGap, anchor: "middle" }
+
+notePlace :: Orientation -> Maybe String -> Lettered
+notePlace orientation caption = case orientation of
+  Downward -> { dx: 0.0, dy: nodeRadius + captionGap + maybe 0.0 (const captionHeight) caption, anchor: "middle" }
+  Rightward -> { dx: 0.0, dy: -noteRise, anchor: "middle" }
+
+textWidth :: String -> Number
+textWidth text = toNumber (String.length text) * characterWidth
+
+-- | How far below its centre a node's drawing reaches: the disc, and on a
+-- | downward tree whatever is lettered beneath it.
+reachBelow :: Orientation -> Maybe String -> Maybe String -> Number
+reachBelow orientation caption note =
+  let
+    lines = Array.length (Array.catMaybes [ caption, if orientation == Downward then note else Nothing ])
+  in
+    if lines == 0 then nodeRadius
+    else nodeRadius + captionGap + toNumber (lines - 1) * captionHeight + captionHeight / 2.0
+
+-- | The box a node needs, centred on it, in drawing axes.
+boxOf :: Orientation -> Maybe String -> Maybe String -> { width :: Number, height :: Number }
+boxOf orientation caption note =
+  let
+    widest = Array.foldl Number.max (2.0 * nodeRadius) (textWidth <$> Array.catMaybes [ caption, note ])
+    above = case orientation of
+      Downward -> nodeRadius
+      Rightward -> maybe nodeRadius (const (noteRise + captionHeight / 2.0)) note
+  in
+    { width: widest, height: 2.0 * Number.max above (reachBelow orientation caption note) }
+
+-- | The room each mark needs, taken over every frame it appears in, so the
+-- | layout does not shift as captions and notes come and go.
+type Room = Map.Map String { width :: Number, height :: Number }
+
+roomFor :: Style -> Array Frame -> Room
+roomFor style frames = Array.foldl widen Map.empty (Array.concatMap (Array.fromFoldable <<< _.structure) frames)
+  where
+  widen room current =
+    let
+      box = boxOf style.orientation (lettering style.values current).caption current.note
+      larger old = { width: Number.max old.width box.width, height: Number.max old.height box.height }
+    in
+      Map.alter (Just <<< maybe box larger) current.key room
+
+-- | Lay a frame's structure out as a tidy tree. `treeSized` scales its x
+-- | axis to the width it is given, so the plate lays out twice: once at unit
+-- | width, to learn where the layout puts each node relative to the others,
+-- | then at the narrowest width at which no two neighbours' boxes touch.
+place :: Style -> Room -> Frame -> Rose.Tree Placed
+place { orientation, values } room frame = exchange (layoutAt (fitted (layoutAt 1.0)))
   where
   unplaced = start frame.structure
   start node =
@@ -96,16 +157,36 @@ place { orientation, values } frame = exchange (treeSized config size unplaced)
     in
       mkTree { x: 0.0, y: 0.0, depth: 0, mark: current, leaf: List.null (tail node), disc, caption } (map start (tail node))
 
-  size at = case orientation of
-    Downward -> boxOf at
-    Rightward -> let box = boxOf at in { width: box.height, height: box.width }
+  drawnBox at = fromMaybe (boxOf orientation at.caption at.mark.note) (Map.lookup at.mark.key room)
 
-  breadth = Array.length (Array.filter _.leaf (Array.fromFoldable unplaced))
-  widest = fromMaybe (2.0 * nodeRadius) (maximum ((_.width <<< size) <$> Array.fromFoldable unplaced))
-  config = defaultTreeConfig
-    { size = { width: toNumber (max 0 (breadth - 1)) * (widest + siblingGap), height: 0.0 }
+  -- In layout axes: a rightward chain is laid out downward and exchanged.
+  size at = case orientation of
+    Downward -> drawnBox at
+    Rightward -> let box = drawnBox at in { width: box.height, height: box.width }
+
+  layoutAt width = treeSized (config width) size unplaced
+
+  config width = defaultTreeConfig
+    { size = { width, height: 0.0 }
     , layerSeparation = Just layerGap
     }
+
+  -- The width at which every pair of neighbours on a layer is just far
+  -- enough apart for their boxes and a gap.
+  fitted unit =
+    let
+      nodes = Array.fromFoldable unit
+      layers = Array.groupAllBy (comparing _.depth) nodes
+      needed layer =
+        let ordered = Array.sortWith _.x (NonEmptyArray.toArray layer)
+        in Array.zipWith
+            (\left right -> ((size left).width / 2.0 + (size right).width / 2.0 + siblingGap) / Number.max smallest (right.x - left.x))
+            ordered
+            (Array.drop 1 ordered)
+    in
+      Array.foldl Number.max 0.0 (Array.concatMap needed layers)
+
+  smallest = 1.0e-6
 
   exchange = case orientation of
     Downward -> identity
@@ -124,21 +205,21 @@ visible :: Placed -> Boolean
 visible at = at.mark.role /= Stage
 
 -- | The plate for one frame, in one creature's colour.
-plate :: Style -> Colour -> Frame -> HATS.Tree
-plate style (Colour colour) frame =
+plate :: Style -> Room -> Colour -> Frame -> HATS.Tree
+plate style room (Colour colour) frame =
   HATS.elem SVG
     [ HATS.staticStr "viewBox" viewBox
     -- Drawn at one pixel per unit, so a small structure is drawn small;
     -- CSS shrinks a wide one to fit (max-width: 100%).
     , HATS.staticNum "width" (right - left)
-    , HATS.staticStr "class" ("plate plate--" <> orientationName style.orientation <> if frame.step > 0 then " plate--running" else "")
+    , HATS.staticStr "class" ("plate plate--" <> orientationName style.orientation <> " plate--" <> familyName style.family <> if frame.step > 0 then " plate--running" else "")
     , HATS.staticStr "style" ("--creature: " <> colour)
     , HATS.staticStr "preserveAspectRatio" "xMidYMid meet"
     ]
     [ HATS.forEachWithGUP "edges" Line edges _.key
         ( \edge -> HATS.elem Line
             [ HATS.thunkedNum "x1" edge.from.x
-            , HATS.thunkedNum "y1" edge.from.y
+            , HATS.thunkedNum "y1" (edge.from.y + if style.orientation == Downward then reachBelow Downward edge.from.caption edge.from.mark.note else 0.0)
             , HATS.thunkedNum "x2" edge.to.x
             , HATS.thunkedNum "y2" edge.to.y
             , HATS.thunkedStr "class" ("plate-edge plate-edge--" <> phaseName edge.to.mark.phase <> roleClass "plate-edge" edge.to.mark)
@@ -181,8 +262,9 @@ plate style (Colour colour) frame =
         { enter: Nothing, update: Just { attrs: [], transition: Just moving }, exit: Nothing }
     , HATS.forEachWithGUP "captions" Text (Array.filter (isJust <<< _.caption) placed) key
         ( \at -> HATS.elem Text
-            [ HATS.thunkedNum "x" at.x
-            , HATS.thunkedNum "y" (at.y + nodeRadius + captionGap)
+            [ HATS.thunkedNum "x" (at.x + captionPlace.dx)
+            , HATS.thunkedNum "y" (at.y + captionPlace.dy)
+            , HATS.thunkedStr "text-anchor" captionPlace.anchor
             , HATS.thunkedStr "class" ("plate-caption-text plate-caption-text--" <> phaseName at.mark.phase <> roleClass "plate-caption-text" at.mark)
             , HATS.thunkedStr "textContent" (fromMaybe "" at.caption)
             ]
@@ -191,8 +273,9 @@ plate style (Colour colour) frame =
         { enter: Nothing, update: Just { attrs: [], transition: Just moving }, exit: Nothing }
     , HATS.forEachWithGUP "notes" Text (Array.filter (isJust <<< _.mark.note) placed) key
         ( \at -> HATS.elem Text
-            [ HATS.thunkedNum "x" at.x
-            , HATS.thunkedNum "y" (at.y - noteRise)
+            [ HATS.thunkedNum "x" (at.x + (notePlace style.orientation at.caption).dx)
+            , HATS.thunkedNum "y" (at.y + (notePlace style.orientation at.caption).dy)
+            , HATS.thunkedStr "text-anchor" (notePlace style.orientation at.caption).anchor
             , HATS.staticStr "class" "plate-note"
             , HATS.thunkedStr "textContent" (fromMaybe "" at.mark.note)
             ]
@@ -201,16 +284,17 @@ plate style (Colour colour) frame =
         { enter: Nothing, update: Just { attrs: [], transition: Just moving }, exit: Nothing }
     ]
   where
-  laidOut = place style frame
+  laidOut = place style room frame
   placed = Array.filter visible (Array.fromFoldable laidOut)
   edges = edgesOf laidOut
   key at = at.mark.key
 
   reach = haloRadius + margin
-  left = fromMaybe 0.0 (minimum ((\at -> at.x - (boxOf at).width / 2.0) <$> placed)) - reach
-  right = fromMaybe 0.0 (maximum ((\at -> at.x + (boxOf at).width / 2.0) <$> placed)) + reach
-  top = fromMaybe 0.0 (minimum (_.y <$> placed)) - reach - (if Array.any (isJust <<< _.mark.note) placed then noteRise else 0.0)
-  bottom = fromMaybe 0.0 (maximum ((\at -> at.y + (boxOf at).height - nodeRadius) <$> placed)) + reach
+  drawn at = fromMaybe (boxOf style.orientation at.caption at.mark.note) (Map.lookup at.mark.key room)
+  left = fromMaybe 0.0 (minimum ((\at -> at.x - (drawn at).width / 2.0) <$> placed)) - reach
+  right = fromMaybe 0.0 (maximum ((\at -> at.x + (drawn at).width / 2.0) <$> placed)) + reach
+  top = fromMaybe 0.0 (minimum ((\at -> at.y - (drawn at).height / 2.0) <$> placed)) - reach
+  bottom = fromMaybe 0.0 (maximum ((\at -> at.y + (drawn at).height / 2.0) <$> placed)) + reach
   viewBox = Array.intercalate " " (show <$> [ left, top, right - left, bottom - top ])
 
 nodeClasses :: Placed -> String
@@ -229,6 +313,11 @@ roleClass base current = case current.role of
   Seed -> " " <> base <> "--seed"
   Cell -> ""
   Stage -> ""
+
+familyName :: Family -> String
+familyName = case _ of
+  Folding -> "folding"
+  Unfolding -> "unfolding"
 
 orientationName :: Orientation -> String
 orientationName = case _ of

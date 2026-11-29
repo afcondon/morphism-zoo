@@ -368,11 +368,11 @@
 
   // output/Data.Ord/foreign.js
   var unsafeCompareImpl = function(lt) {
-    return function(eq27) {
+    return function(eq28) {
       return function(gt) {
         return function(x) {
           return function(y) {
-            return x < y ? lt : x === y ? eq27 : gt;
+            return x < y ? lt : x === y ? eq28 : gt;
           };
         };
       };
@@ -814,7 +814,7 @@
     };
   };
   var eqMaybe = function(dictEq) {
-    var eq27 = eq(dictEq);
+    var eq28 = eq(dictEq);
     return {
       eq: function(x) {
         return function(y) {
@@ -823,7 +823,7 @@
           }
           ;
           if (x instanceof Just && y instanceof Just) {
-            return eq27(x.value0)(y.value0);
+            return eq28(x.value0)(y.value0);
           }
           ;
           return false;
@@ -875,6 +875,14 @@
       }
     };
   })();
+  var monadMaybe = {
+    Applicative0: function() {
+      return applicativeMaybe;
+    },
+    Bind1: function() {
+      return bindMaybe;
+    }
+  };
 
   // output/Effect.Aff/foreign.js
   var Aff = (function() {
@@ -2500,13 +2508,13 @@
     }
   };
   var eqTuple = function(dictEq) {
-    var eq27 = eq(dictEq);
+    var eq28 = eq(dictEq);
     return function(dictEq1) {
-      var eq113 = eq(dictEq1);
+      var eq114 = eq(dictEq1);
       return {
         eq: function(x) {
           return function(y) {
-            return eq27(x.value0)(y.value0) && eq113(x.value1)(y.value1);
+            return eq28(x.value0)(y.value0) && eq114(x.value1)(y.value1);
           };
         }
       };
@@ -5899,6 +5907,7 @@
   var fromJust4 = /* @__PURE__ */ fromJust();
   var when2 = /* @__PURE__ */ when(applicativeST);
   var notEq2 = /* @__PURE__ */ notEq(eqOrdering);
+  var eq13 = /* @__PURE__ */ eq(eqOrdering);
   var foldMap12 = /* @__PURE__ */ foldMap(foldableArray);
   var append2 = /* @__PURE__ */ append(semigroupArray);
   var zipWith2 = /* @__PURE__ */ runFn3(zipWithImpl);
@@ -5937,9 +5946,9 @@
     });
   };
   var sortWith = function(dictOrd) {
-    var comparing2 = comparing(dictOrd);
+    var comparing3 = comparing(dictOrd);
     return function(f) {
-      return sortBy(comparing2(f));
+      return sortBy(comparing3(f));
     };
   };
   var sortWith1 = /* @__PURE__ */ sortWith(ordInt);
@@ -6158,6 +6167,17 @@
       })();
     };
   };
+  var groupAllBy = function(cmp) {
+    var $186 = groupBy(function(x) {
+      return function(y) {
+        return eq13(cmp(x)(y))(EQ.value);
+      };
+    });
+    var $187 = sortBy(cmp);
+    return function($188) {
+      return $186($187($188));
+    };
+  };
   var fromFoldable3 = function(dictFoldable) {
     return runFn2(fromFoldableImpl)(foldr(dictFoldable));
   };
@@ -6199,10 +6219,10 @@
   };
   var filter2 = /* @__PURE__ */ runFn2(filterImpl);
   var elemIndex = function(dictEq) {
-    var eq27 = eq(dictEq);
+    var eq28 = eq(dictEq);
     return function(x) {
       return findIndex(function(v) {
-        return eq27(v)(x);
+        return eq28(v)(x);
       });
     };
   };
@@ -6261,7 +6281,7 @@
   };
   var catMaybes = /* @__PURE__ */ mapMaybe2(/* @__PURE__ */ identity(categoryFn));
   var any2 = /* @__PURE__ */ runFn2(anyImpl);
-  var nubByEq = function(eq27) {
+  var nubByEq = function(eq28) {
     return function(xs) {
       return (function __do3() {
         var arr = newSTArray();
@@ -6269,7 +6289,7 @@
           return function __do4() {
             var e = map22((function() {
               var $194 = any2(function(v) {
-                return eq27(v)(x);
+                return eq28(v)(x);
               });
               return function($195) {
                 return !$194($195);
@@ -11295,6 +11315,40 @@
     }
   };
 
+  // output/Data.Array.NonEmpty.Internal/index.js
+  var NonEmptyArray = function(x) {
+    return x;
+  };
+
+  // output/Data.Array.NonEmpty/index.js
+  var fromJust5 = /* @__PURE__ */ fromJust();
+  var unsafeFromArray = NonEmptyArray;
+  var toArray2 = function(v) {
+    return v;
+  };
+  var fromArray2 = function(xs) {
+    if (length4(xs) > 0) {
+      return new Just(unsafeFromArray(xs));
+    }
+    ;
+    if (otherwise) {
+      return Nothing.value;
+    }
+    ;
+    throw new Error("Failed pattern match at Data.Array.NonEmpty (line 161, column 1 - line 161, column 58): " + [xs.constructor.name]);
+  };
+  var cons$prime = function(x) {
+    return function(xs) {
+      return unsafeFromArray(cons(x)(xs));
+    };
+  };
+  var adaptMaybe = function(f) {
+    return function($126) {
+      return fromJust5(f(toArray2($126)));
+    };
+  };
+  var head4 = /* @__PURE__ */ adaptMaybe(head);
+
   // output/Data.String.CodePoints/foreign.js
   var hasArrayFrom = typeof Array.from === "function";
   var hasStringIterator = typeof Symbol !== "undefined" && Symbol != null && typeof Symbol.iterator !== "undefined" && typeof String.prototype[Symbol.iterator] === "function";
@@ -11470,7 +11524,7 @@
     };
   };
   var take4 = /* @__PURE__ */ _take(takeFallback);
-  var splitAt2 = function(i2) {
+  var splitAt3 = function(i2) {
     return function(s) {
       var before = take4(i2)(s);
       return {
@@ -11556,7 +11610,7 @@
   var maximum1 = /* @__PURE__ */ maximum(ordInt)(foldableArray);
   var lookup6 = /* @__PURE__ */ lookup(ordInt);
   var add2 = /* @__PURE__ */ add(semiringNumber);
-  var insert5 = /* @__PURE__ */ insert(ordInt);
+  var insert6 = /* @__PURE__ */ insert(ordInt);
   var scanl3 = /* @__PURE__ */ scanl(traversableList);
   var max6 = /* @__PURE__ */ max(ordNumber);
   var Contours = /* @__PURE__ */ (function() {
@@ -11612,7 +11666,7 @@
                 ;
                 return prevY + prevHeight + layerGap2;
               })();
-              return insert5(d)(thisY)(acc);
+              return insert6(d)(thisY)(acc);
             };
           })(empty2)(range2(0)(maxDepth));
           var getY = function(depth2) {
@@ -11972,7 +12026,7 @@
           var size6 = getSize(val);
           var currentMax = fromMaybe(0)(lookup6(val.depth)(acc));
           var newMax = max6(currentMax)(size6.height);
-          var updatedAcc = insert5(val.depth)(newMax)(acc);
+          var updatedAcc = insert6(val.depth)(newMax)(acc);
           var children2 = tail(subtree);
           return foldl4(go2)(updatedAcc)(fromFoldable4(children2));
         };
@@ -12537,7 +12591,7 @@
   var intersection2 = function(dictOrd) {
     return coerce4(intersection(dictOrd));
   };
-  var insert6 = function(dictOrd) {
+  var insert7 = function(dictOrd) {
     var insert13 = insert(dictOrd);
     return function(a2) {
       return function(v) {
@@ -12549,7 +12603,7 @@
   var fromFoldable5 = function(dictFoldable) {
     var foldl22 = foldl(dictFoldable);
     return function(dictOrd) {
-      var insert13 = insert6(dictOrd);
+      var insert13 = insert7(dictOrd);
       return foldl22(function(m) {
         return function(a2) {
           return insert13(a2)(m);
@@ -12557,7 +12611,7 @@
       })(empty7);
     };
   };
-  var difference2 = function(dictOrd) {
+  var difference3 = function(dictOrd) {
     return coerce4(difference(dictOrd));
   };
 
@@ -13189,6 +13243,7 @@
 
   // output/Zoo.Trace.Path/index.js
   var eq3 = /* @__PURE__ */ eq(/* @__PURE__ */ eqArray(eqInt));
+  var foldM3 = /* @__PURE__ */ foldM(monadMaybe);
   var map28 = /* @__PURE__ */ map(functorArray);
   var show3 = /* @__PURE__ */ show(showInt);
   var map112 = /* @__PURE__ */ map(functorMaybe);
@@ -13210,23 +13265,39 @@
       };
     }
   };
+  var subtreeAt = function(dictRecursive) {
+    var project4 = project(dictRecursive);
+    return function(dictFoldable) {
+      var fromFoldable16 = fromFoldable3(dictFoldable);
+      return function(v) {
+        return function(structure) {
+          var down = function(current2) {
+            return function(index4) {
+              return index2(fromFoldable16(project4(current2)))(index4);
+            };
+          };
+          return foldM3(down)(structure)(v);
+        };
+      };
+    };
+  };
   var root = [];
   var pathKey = function(v) {
     return joinWith(".")(cons("r")(map28(show3)(v)));
   };
   var parent2 = function(v) {
-    return map112(function($57) {
+    return map112(function($65) {
       return Path2((function(v1) {
         return v1.init;
-      })($57));
+      })($65));
     })(unsnoc(v));
   };
   var forgetPaths = function(dictCorecursive) {
     var embed7 = embed2(dictCorecursive);
     var cata3 = cata(recursiveCofree(dictCorecursive.Functor0()));
     return function(dictTraversable) {
-      var strip = function($58) {
-        return embed7(snd(runEnvT($58)));
+      var strip = function($66) {
+        return embed7(snd(runEnvT($66)));
       };
       return cata3(strip);
     };
@@ -13280,7 +13351,7 @@
   var map113 = /* @__PURE__ */ map(functorList);
   var elem4 = /* @__PURE__ */ elem2(eqString);
   var fromFoldable6 = /* @__PURE__ */ fromFoldable3(/* @__PURE__ */ foldableCofree(foldableList));
-  var eq13 = /* @__PURE__ */ eq(eqPath);
+  var eq14 = /* @__PURE__ */ eq(eqPath);
   var fromFoldable1 = /* @__PURE__ */ fromFoldable(foldableArray);
   var map210 = /* @__PURE__ */ map(functorArray);
   var eq22 = /* @__PURE__ */ eq(/* @__PURE__ */ eqMaybe(eqPath));
@@ -13574,7 +13645,7 @@
   var editPath = function(path) {
     return function(change2) {
       return map29(function(current2) {
-        var $66 = eq13(current2.path)(path);
+        var $66 = eq14(current2.path)(path);
         if ($66) {
           return change2(current2);
         }
@@ -13660,22 +13731,25 @@
 
   // output/Zoo.Plate/index.js
   var notEq3 = /* @__PURE__ */ notEq(eqRole);
-  var eq4 = /* @__PURE__ */ eq(eqPath);
-  var eq14 = /* @__PURE__ */ eq(eqRole);
+  var eq15 = /* @__PURE__ */ eq(eqPath);
+  var eq23 = /* @__PURE__ */ eq(eqRole);
   var foldMap3 = /* @__PURE__ */ foldMap2(monoidString);
   var append12 = /* @__PURE__ */ append(semigroupArray);
   var fromFoldable7 = /* @__PURE__ */ fromFoldable3(foldableList);
-  var map30 = /* @__PURE__ */ map(functorList);
-  var maximum3 = /* @__PURE__ */ maximum(ordNumber)(foldableArray);
-  var map114 = /* @__PURE__ */ map(functorArray);
-  var fromFoldable12 = /* @__PURE__ */ fromFoldable3(/* @__PURE__ */ foldableCofree(foldableList));
+  var map30 = /* @__PURE__ */ map(functorArray);
+  var map114 = /* @__PURE__ */ map(functorList);
   var identity16 = /* @__PURE__ */ identity(categoryFn);
   var map211 = /* @__PURE__ */ map(/* @__PURE__ */ functorCofree(functorList));
-  var max7 = /* @__PURE__ */ max(ordInt);
+  var lookup7 = /* @__PURE__ */ lookup(ordString);
+  var fromFoldable12 = /* @__PURE__ */ fromFoldable3(/* @__PURE__ */ foldableCofree(foldableList));
+  var sortWith2 = /* @__PURE__ */ sortWith(ordNumber);
+  var comparing2 = /* @__PURE__ */ comparing(ordInt);
   var minimum3 = /* @__PURE__ */ minimum(ordNumber)(foldableArray);
-  var intercalate4 = /* @__PURE__ */ intercalate2(monoidString);
+  var maximum3 = /* @__PURE__ */ maximum(ordNumber)(foldableArray);
+  var intercalate5 = /* @__PURE__ */ intercalate2(monoidString);
   var show4 = /* @__PURE__ */ show(showNumber);
-  var eq23 = /* @__PURE__ */ eq(eqPhase);
+  var eq33 = /* @__PURE__ */ eq(eqPhase);
+  var alter3 = /* @__PURE__ */ alter(ordString);
   var InDisc = /* @__PURE__ */ (function() {
     function InDisc2() {
     }
@@ -13704,6 +13778,20 @@
     Rightward2.value = new Rightward2();
     return Rightward2;
   })();
+  var Folding = /* @__PURE__ */ (function() {
+    function Folding2() {
+    }
+    ;
+    Folding2.value = new Folding2();
+    return Folding2;
+  })();
+  var Unfolding = /* @__PURE__ */ (function() {
+    function Unfolding2() {
+    }
+    ;
+    Unfolding2.value = new Unfolding2();
+    return Unfolding2;
+  })();
   var eqValues = {
     eq: function(x) {
       return function(y) {
@@ -13719,9 +13807,28 @@
       };
     }
   };
-  var eq33 = /* @__PURE__ */ eq(eqValues);
+  var eq4 = /* @__PURE__ */ eq(eqValues);
+  var eqOrientation = {
+    eq: function(x) {
+      return function(y) {
+        if (x instanceof Downward && y instanceof Downward) {
+          return true;
+        }
+        ;
+        if (x instanceof Rightward && y instanceof Rightward) {
+          return true;
+        }
+        ;
+        return false;
+      };
+    }
+  };
+  var eq5 = /* @__PURE__ */ eq(eqOrientation);
   var visible = function(at) {
     return notEq3(at.mark.role)(Stage.value);
+  };
+  var textWidth = function(text6) {
+    return toNumber(length8(text6)) * characterWidth;
   };
   var roleClass = function(base2) {
     return function(current2) {
@@ -13737,7 +13844,27 @@
         return "";
       }
       ;
-      throw new Error("Failed pattern match at Zoo.Plate (line 228, column 26 - line 231, column 14): " + [current2.role.constructor.name]);
+      throw new Error("Failed pattern match at Zoo.Plate (line 312, column 26 - line 315, column 14): " + [current2.role.constructor.name]);
+    };
+  };
+  var reachBelow = function(orientation) {
+    return function(caption2) {
+      return function(note) {
+        var lines = length4(catMaybes([caption2, (function() {
+          var $67 = eq5(orientation)(Downward.value);
+          if ($67) {
+            return note;
+          }
+          ;
+          return Nothing.value;
+        })()]));
+        var $68 = lines === 0;
+        if ($68) {
+          return nodeRadius;
+        }
+        ;
+        return nodeRadius + captionGap + toNumber(lines - 1 | 0) * captionHeight + captionHeight / 2;
+      };
     };
   };
   var phaseName = function(v) {
@@ -13761,7 +13888,7 @@
       return "discarded";
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Plate (line 239, column 13 - line 244, column 27): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Plate (line 328, column 13 - line 333, column 27): " + [v.constructor.name]);
   };
   var orientationName = function(v) {
     if (v instanceof Downward) {
@@ -13772,7 +13899,28 @@
       return "rightward";
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Plate (line 234, column 19 - line 236, column 27): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Plate (line 323, column 19 - line 325, column 27): " + [v.constructor.name]);
+  };
+  var notePlace = function(orientation) {
+    return function(caption2) {
+      if (orientation instanceof Downward) {
+        return {
+          dx: 0,
+          dy: nodeRadius + captionGap + maybe(0)($$const(captionHeight))(caption2),
+          anchor: "middle"
+        };
+      }
+      ;
+      if (orientation instanceof Rightward) {
+        return {
+          dx: 0,
+          dy: -noteRise,
+          anchor: "middle"
+        };
+      }
+      ;
+      throw new Error("Failed pattern match at Zoo.Plate (line 103, column 33 - line 105, column 60): " + [orientation.constructor.name]);
+    };
   };
   var moving = /* @__PURE__ */ (function() {
     return {
@@ -13785,7 +13933,7 @@
   var lettering = function(values2) {
     return function(current2) {
       if (current2.value instanceof Just) {
-        if (shortText(current2.value.value0) && eq33(values2)(InDisc.value)) {
+        if (shortText(current2.value.value0) && eq4(values2)(InDisc.value)) {
           return {
             disc: current2.value.value0,
             caption: Nothing.value
@@ -13795,8 +13943,8 @@
         if (otherwise) {
           return {
             disc: (function() {
-              var $59 = shortText(current2.label);
-              if ($59) {
+              var $73 = shortText(current2.label);
+              if ($73) {
                 return current2.label;
               }
               ;
@@ -13825,7 +13973,7 @@
         ;
       }
       ;
-      throw new Error("Failed pattern match at Zoo.Plate (line 70, column 28 - line 76, column 61): " + [current2.value.constructor.name]);
+      throw new Error("Failed pattern match at Zoo.Plate (line 84, column 28 - line 90, column 61): " + [current2.value.constructor.name]);
     };
   };
   var leafClass = function(base2) {
@@ -13839,8 +13987,8 @@
   };
   var nodeClasses = function(at) {
     return "plate-node plate-node--" + (phaseName(at.mark.phase) + (leafClass("plate-node")(at) + (roleClass("plate-node")(at.mark) + ((function() {
-      var $62 = eq4(at.mark.path)(root) && eq14(at.mark.role)(Cell.value);
-      if ($62) {
+      var $76 = eq15(at.mark.path)(root) && eq23(at.mark.role)(Cell.value);
+      if ($76) {
         return " plate-node--root";
       }
       ;
@@ -13849,11 +13997,22 @@
       return " plate-node--" + tone;
     })(at.mark.tones)))));
   };
+  var familyName = function(v) {
+    if (v instanceof Folding) {
+      return "folding";
+    }
+    ;
+    if (v instanceof Unfolding) {
+      return "unfolding";
+    }
+    ;
+    throw new Error("Failed pattern match at Zoo.Plate (line 318, column 14 - line 320, column 27): " + [v.constructor.name]);
+  };
   var edgesOf = function(node) {
     return concatMap(function(child2) {
       return append12((function() {
-        var $63 = visible(head3(node)) && visible(head3(child2));
-        if ($63) {
+        var $78 = visible(head3(node)) && visible(head3(child2));
+        if ($78) {
           return [{
             key: head3(child2).mark.key,
             from: head3(node),
@@ -13865,219 +14024,277 @@
       })())(edgesOf(child2));
     })(fromFoldable7(tail(node)));
   };
-  var boxOf = function(at) {
-    if (at.caption instanceof Just) {
-      return {
-        width: max5(2 * nodeRadius)(toNumber(length8(at.caption.value0)) * characterWidth),
-        height: 2 * nodeRadius + captionHeight
+  var captionPlace = /* @__PURE__ */ (function() {
+    return {
+      dx: 0,
+      dy: nodeRadius + captionGap,
+      anchor: "middle"
+    };
+  })();
+  var boxOf = function(orientation) {
+    return function(caption2) {
+      return function(note) {
+        var widest = foldl4(max5)(2 * nodeRadius)(map30(textWidth)(catMaybes([caption2, note])));
+        var above = (function() {
+          if (orientation instanceof Downward) {
+            return nodeRadius;
+          }
+          ;
+          if (orientation instanceof Rightward) {
+            return maybe(nodeRadius)($$const(noteRise + captionHeight / 2))(note);
+          }
+          ;
+          throw new Error("Failed pattern match at Zoo.Plate (line 125, column 13 - line 127, column 82): " + [orientation.constructor.name]);
+        })();
+        return {
+          width: widest,
+          height: 2 * max5(above)(reachBelow(orientation)(caption2)(note))
+        };
       };
-    }
-    ;
-    if (at.caption instanceof Nothing) {
-      return {
-        width: 2 * nodeRadius,
-        height: 2 * nodeRadius
-      };
-    }
-    ;
-    throw new Error("Failed pattern match at Zoo.Plate (line 80, column 12 - line 85, column 67): " + [at.caption.constructor.name]);
+    };
   };
   var place = function(v) {
-    return function(frame) {
-      var start4 = function(node) {
-        var current2 = head3(node);
-        var v1 = lettering(v.values)(current2);
-        return mkTree({
-          x: 0,
-          y: 0,
-          depth: 0,
-          mark: current2,
-          leaf: $$null(tail(node)),
-          disc: v1.disc,
-          caption: v1.caption
-        })(map30(start4)(tail(node)));
-      };
-      var unplaced = start4(frame.structure);
-      var size6 = function(at) {
-        if (v.orientation instanceof Downward) {
-          return boxOf(at);
-        }
-        ;
-        if (v.orientation instanceof Rightward) {
-          var box = boxOf(at);
-          return {
-            width: box.height,
-            height: box.width
-          };
-        }
-        ;
-        throw new Error("Failed pattern match at Zoo.Plate (line 99, column 13 - line 101, column 80): " + [v.orientation.constructor.name]);
-      };
-      var widest = fromMaybe(2 * nodeRadius)(maximum3(map114(function($80) {
-        return (function(v1) {
-          return v1.width;
-        })(size6($80));
-      })(fromFoldable12(unplaced))));
-      var exchange = (function() {
-        if (v.orientation instanceof Downward) {
-          return identity16;
-        }
-        ;
-        if (v.orientation instanceof Rightward) {
-          return map211(function(at) {
+    return function(room) {
+      return function(frame) {
+        var start4 = function(node) {
+          var current2 = head3(node);
+          var v1 = lettering(v.values)(current2);
+          return mkTree({
+            x: 0,
+            y: 0,
+            depth: 0,
+            mark: current2,
+            leaf: $$null(tail(node)),
+            disc: v1.disc,
+            caption: v1.caption
+          })(map114(start4)(tail(node)));
+        };
+        var unplaced = start4(frame.structure);
+        var exchange = (function() {
+          if (v.orientation instanceof Downward) {
+            return identity16;
+          }
+          ;
+          if (v.orientation instanceof Rightward) {
+            return map211(function(at) {
+              return {
+                caption: at.caption,
+                depth: at.depth,
+                disc: at.disc,
+                leaf: at.leaf,
+                mark: at.mark,
+                x: at.y,
+                y: at.x
+              };
+            });
+          }
+          ;
+          throw new Error("Failed pattern match at Zoo.Plate (line 191, column 14 - line 193, column 54): " + [v.orientation.constructor.name]);
+        })();
+        var drawnBox = function(at) {
+          return fromMaybe(boxOf(v.orientation)(at.caption)(at.mark.note))(lookup7(at.mark.key)(room));
+        };
+        var size6 = function(at) {
+          if (v.orientation instanceof Downward) {
+            return drawnBox(at);
+          }
+          ;
+          if (v.orientation instanceof Rightward) {
+            var box = drawnBox(at);
             return {
-              caption: at.caption,
-              depth: at.depth,
-              disc: at.disc,
-              leaf: at.leaf,
-              mark: at.mark,
-              x: at.y,
-              y: at.x
+              width: box.height,
+              height: box.width
             };
-          });
-        }
-        ;
-        throw new Error("Failed pattern match at Zoo.Plate (line 110, column 14 - line 112, column 54): " + [v.orientation.constructor.name]);
-      })();
-      var breadth = length4(filter2(function(v1) {
-        return v1.leaf;
-      })(fromFoldable12(unplaced)));
-      var config = {
-        layerScale: defaultTreeConfig.layerScale,
-        minSeparation: defaultTreeConfig.minSeparation,
-        separation: defaultTreeConfig.separation,
-        size: {
-          width: toNumber(max7(0)(breadth - 1 | 0)) * (widest + siblingGap),
-          height: 0
-        },
-        layerSeparation: new Just(layerGap)
+          }
+          ;
+          throw new Error("Failed pattern match at Zoo.Plate (line 163, column 13 - line 165, column 83): " + [v.orientation.constructor.name]);
+        };
+        var fitted = function(unit2) {
+          var nodes = fromFoldable12(unit2);
+          var needed = function(layer) {
+            var ordered = sortWith2(function(v1) {
+              return v1.x;
+            })(toArray2(layer));
+            return zipWith2(function(left) {
+              return function(right) {
+                return (size6(left).width / 2 + size6(right).width / 2 + siblingGap) / max5(1e-6)(right.x - left.x);
+              };
+            })(ordered)(drop(1)(ordered));
+          };
+          var layers = groupAllBy(comparing2(function(v1) {
+            return v1.depth;
+          }))(nodes);
+          return foldl4(max5)(0)(concatMap(needed)(layers));
+        };
+        var config = function(width8) {
+          return {
+            layerScale: defaultTreeConfig.layerScale,
+            minSeparation: defaultTreeConfig.minSeparation,
+            separation: defaultTreeConfig.separation,
+            size: {
+              width: width8,
+              height: 0
+            },
+            layerSeparation: new Just(layerGap)
+          };
+        };
+        var layoutAt = function(width8) {
+          return treeSized(config(width8))(size6)(unplaced);
+        };
+        return exchange(layoutAt(fitted(layoutAt(1))));
       };
-      return exchange(treeSized(config)(size6)(unplaced));
     };
   };
   var plate = function(style3) {
-    return function(v) {
-      return function(frame) {
-        var reach = haloRadius + margin;
-        var laidOut = place(style3)(frame);
-        var placed = filter2(visible)(fromFoldable12(laidOut));
-        var left = fromMaybe(0)(minimum3(map114(function(at) {
-          return at.x - boxOf(at).width / 2;
-        })(placed))) - reach;
-        var right = fromMaybe(0)(maximum3(map114(function(at) {
-          return at.x + boxOf(at).width / 2;
-        })(placed))) + reach;
-        var top2 = fromMaybe(0)(minimum3(map114(function(v1) {
-          return v1.y;
-        })(placed))) - reach - (function() {
-          var $78 = any2(function($81) {
+    return function(room) {
+      return function(v) {
+        return function(frame) {
+          var reach = haloRadius + margin;
+          var laidOut = place(style3)(room)(frame);
+          var placed = filter2(visible)(fromFoldable12(laidOut));
+          var key = function(at) {
+            return at.mark.key;
+          };
+          var edges = edgesOf(laidOut);
+          var drawn = function(at) {
+            return fromMaybe(boxOf(style3.orientation)(at.caption)(at.mark.note))(lookup7(at.mark.key)(room));
+          };
+          var left = fromMaybe(0)(minimum3(map30(function(at) {
+            return at.x - drawn(at).width / 2;
+          })(placed))) - reach;
+          var right = fromMaybe(0)(maximum3(map30(function(at) {
+            return at.x + drawn(at).width / 2;
+          })(placed))) + reach;
+          var top2 = fromMaybe(0)(minimum3(map30(function(at) {
+            return at.y - drawn(at).height / 2;
+          })(placed))) - reach;
+          var bottom2 = fromMaybe(0)(maximum3(map30(function(at) {
+            return at.y + drawn(at).height / 2;
+          })(placed))) + reach;
+          var viewBox = intercalate5(" ")(map30(show4)([left, top2, right - left, bottom2 - top2]));
+          return elem3(SVG.value)([staticStr("viewBox")(viewBox), staticNum("width")(right - left), staticStr("class")("plate plate--" + (orientationName(style3.orientation) + (" plate--" + (familyName(style3.family) + (function() {
+            var $94 = frame.step > 0;
+            if ($94) {
+              return " plate--running";
+            }
+            ;
+            return "";
+          })())))), staticStr("style")("--creature: " + v), staticStr("preserveAspectRatio")("xMidYMid meet")])([forEachWithGUP("edges")(Line.value)(edges)(function(v1) {
+            return v1.key;
+          })(function(edge) {
+            return elem3(Line.value)([thunkedNum("x1")(edge.from.x), thunkedNum("y1")(edge.from.y + (function() {
+              var $95 = eq5(style3.orientation)(Downward.value);
+              if ($95) {
+                return reachBelow(Downward.value)(edge.from.caption)(edge.from.mark.note);
+              }
+              ;
+              return 0;
+            })()), thunkedNum("x2")(edge.to.x), thunkedNum("y2")(edge.to.y), thunkedStr("class")("plate-edge plate-edge--" + (phaseName(edge.to.mark.phase) + roleClass("plate-edge")(edge.to.mark)))])([]);
+          })({
+            enter: Nothing.value,
+            update: new Just({
+              attrs: [],
+              transition: new Just(moving)
+            }),
+            exit: Nothing.value
+          }), forEachWithGUP("halos")(Circle.value)(filter2(function(at) {
+            return eq33(at.mark.phase)(Active.value);
+          })(placed))(key)(function(at) {
+            return elem3(Circle.value)([thunkedNum("cx")(at.x), thunkedNum("cy")(at.y), thunkedNum("r")(haloRadius), staticStr("class")("plate-halo")])([]);
+          })({
+            enter: new Just({
+              attrs: [staticStr("r")("0")],
+              transition: new Just(moving)
+            }),
+            update: new Just({
+              attrs: [],
+              transition: new Just(moving)
+            }),
+            exit: new Just({
+              attrs: [staticStr("r")("0")],
+              transition: new Just(moving)
+            })
+          }), forEachWithGUP("nodes")(Circle.value)(placed)(key)(function(at) {
+            return elem3(Circle.value)([thunkedNum("cx")(at.x), thunkedNum("cy")(at.y), thunkedNum("r")(nodeRadius), thunkedStr("class")(nodeClasses(at)), thunkedStr("data-key")(at.mark.key)])([]);
+          })({
+            enter: new Just({
+              attrs: [staticStr("r")("0")],
+              transition: new Just(moving)
+            }),
+            update: new Just({
+              attrs: [],
+              transition: new Just(moving)
+            }),
+            exit: new Just({
+              attrs: [staticStr("r")("0")],
+              transition: new Just(moving)
+            })
+          }), forEachWithGUP("labels")(Text2.value)(placed)(key)(function(at) {
+            return elem3(Text2.value)([thunkedNum("x")(at.x), thunkedNum("y")(at.y), thunkedStr("class")("plate-label plate-label--" + (phaseName(at.mark.phase) + (leafClass("plate-label")(at) + (roleClass("plate-label")(at.mark) + foldMap3(function(tone) {
+              return " plate-label--" + tone;
+            })(at.mark.tones))))), thunkedStr("textContent")(at.disc)])([]);
+          })({
+            enter: Nothing.value,
+            update: new Just({
+              attrs: [],
+              transition: new Just(moving)
+            }),
+            exit: Nothing.value
+          }), forEachWithGUP("captions")(Text2.value)(filter2(function($96) {
+            return isJust((function(v1) {
+              return v1.caption;
+            })($96));
+          })(placed))(key)(function(at) {
+            return elem3(Text2.value)([thunkedNum("x")(at.x + captionPlace.dx), thunkedNum("y")(at.y + captionPlace.dy), thunkedStr("text-anchor")(captionPlace.anchor), thunkedStr("class")("plate-caption-text plate-caption-text--" + (phaseName(at.mark.phase) + roleClass("plate-caption-text")(at.mark))), thunkedStr("textContent")(fromMaybe("")(at.caption))])([]);
+          })({
+            enter: Nothing.value,
+            update: new Just({
+              attrs: [],
+              transition: new Just(moving)
+            }),
+            exit: Nothing.value
+          }), forEachWithGUP("notes")(Text2.value)(filter2(function($97) {
             return isJust((function(v1) {
               return v1.mark.note;
-            })($81));
-          })(placed);
-          if ($78) {
-            return noteRise;
-          }
-          ;
-          return 0;
-        })();
-        var key = function(at) {
-          return at.mark.key;
+            })($97));
+          })(placed))(key)(function(at) {
+            return elem3(Text2.value)([thunkedNum("x")(at.x + notePlace(style3.orientation)(at.caption).dx), thunkedNum("y")(at.y + notePlace(style3.orientation)(at.caption).dy), thunkedStr("text-anchor")(notePlace(style3.orientation)(at.caption).anchor), staticStr("class")("plate-note"), thunkedStr("textContent")(fromMaybe("")(at.mark.note))])([]);
+          })({
+            enter: Nothing.value,
+            update: new Just({
+              attrs: [],
+              transition: new Just(moving)
+            }),
+            exit: Nothing.value
+          })]);
         };
-        var edges = edgesOf(laidOut);
-        var bottom2 = fromMaybe(0)(maximum3(map114(function(at) {
-          return at.y + boxOf(at).height - nodeRadius;
-        })(placed))) + reach;
-        var viewBox = intercalate4(" ")(map114(show4)([left, top2, right - left, bottom2 - top2]));
-        return elem3(SVG.value)([staticStr("viewBox")(viewBox), staticNum("width")(right - left), staticStr("class")("plate plate--" + (orientationName(style3.orientation) + (function() {
-          var $79 = frame.step > 0;
-          if ($79) {
-            return " plate--running";
-          }
-          ;
-          return "";
-        })())), staticStr("style")("--creature: " + v), staticStr("preserveAspectRatio")("xMidYMid meet")])([forEachWithGUP("edges")(Line.value)(edges)(function(v1) {
-          return v1.key;
-        })(function(edge) {
-          return elem3(Line.value)([thunkedNum("x1")(edge.from.x), thunkedNum("y1")(edge.from.y), thunkedNum("x2")(edge.to.x), thunkedNum("y2")(edge.to.y), thunkedStr("class")("plate-edge plate-edge--" + (phaseName(edge.to.mark.phase) + roleClass("plate-edge")(edge.to.mark)))])([]);
-        })({
-          enter: Nothing.value,
-          update: new Just({
-            attrs: [],
-            transition: new Just(moving)
-          }),
-          exit: Nothing.value
-        }), forEachWithGUP("halos")(Circle.value)(filter2(function(at) {
-          return eq23(at.mark.phase)(Active.value);
-        })(placed))(key)(function(at) {
-          return elem3(Circle.value)([thunkedNum("cx")(at.x), thunkedNum("cy")(at.y), thunkedNum("r")(haloRadius), staticStr("class")("plate-halo")])([]);
-        })({
-          enter: new Just({
-            attrs: [staticStr("r")("0")],
-            transition: new Just(moving)
-          }),
-          update: new Just({
-            attrs: [],
-            transition: new Just(moving)
-          }),
-          exit: new Just({
-            attrs: [staticStr("r")("0")],
-            transition: new Just(moving)
-          })
-        }), forEachWithGUP("nodes")(Circle.value)(placed)(key)(function(at) {
-          return elem3(Circle.value)([thunkedNum("cx")(at.x), thunkedNum("cy")(at.y), thunkedNum("r")(nodeRadius), thunkedStr("class")(nodeClasses(at)), thunkedStr("data-key")(at.mark.key)])([]);
-        })({
-          enter: new Just({
-            attrs: [staticStr("r")("0")],
-            transition: new Just(moving)
-          }),
-          update: new Just({
-            attrs: [],
-            transition: new Just(moving)
-          }),
-          exit: new Just({
-            attrs: [staticStr("r")("0")],
-            transition: new Just(moving)
-          })
-        }), forEachWithGUP("labels")(Text2.value)(placed)(key)(function(at) {
-          return elem3(Text2.value)([thunkedNum("x")(at.x), thunkedNum("y")(at.y), thunkedStr("class")("plate-label plate-label--" + (phaseName(at.mark.phase) + (leafClass("plate-label")(at) + (roleClass("plate-label")(at.mark) + foldMap3(function(tone) {
-            return " plate-label--" + tone;
-          })(at.mark.tones))))), thunkedStr("textContent")(at.disc)])([]);
-        })({
-          enter: Nothing.value,
-          update: new Just({
-            attrs: [],
-            transition: new Just(moving)
-          }),
-          exit: Nothing.value
-        }), forEachWithGUP("captions")(Text2.value)(filter2(function($82) {
-          return isJust((function(v1) {
-            return v1.caption;
-          })($82));
-        })(placed))(key)(function(at) {
-          return elem3(Text2.value)([thunkedNum("x")(at.x), thunkedNum("y")(at.y + nodeRadius + captionGap), thunkedStr("class")("plate-caption-text plate-caption-text--" + (phaseName(at.mark.phase) + roleClass("plate-caption-text")(at.mark))), thunkedStr("textContent")(fromMaybe("")(at.caption))])([]);
-        })({
-          enter: Nothing.value,
-          update: new Just({
-            attrs: [],
-            transition: new Just(moving)
-          }),
-          exit: Nothing.value
-        }), forEachWithGUP("notes")(Text2.value)(filter2(function($83) {
-          return isJust((function(v1) {
-            return v1.mark.note;
-          })($83));
-        })(placed))(key)(function(at) {
-          return elem3(Text2.value)([thunkedNum("x")(at.x), thunkedNum("y")(at.y - noteRise), staticStr("class")("plate-note"), thunkedStr("textContent")(fromMaybe("")(at.mark.note))])([]);
-        })({
-          enter: Nothing.value,
-          update: new Just({
-            attrs: [],
-            transition: new Just(moving)
-          }),
-          exit: Nothing.value
-        })]);
       };
+    };
+  };
+  var roomFor = function(style3) {
+    return function(frames) {
+      var widen = function(room) {
+        return function(current2) {
+          var box = boxOf(style3.orientation)(lettering(style3.values)(current2).caption)(current2.note);
+          var larger = function(old) {
+            return {
+              width: max5(old.width)(box.width),
+              height: max5(old.height)(box.height)
+            };
+          };
+          return alter3((function() {
+            var $98 = maybe(box)(larger);
+            return function($99) {
+              return Just.create($98($99));
+            };
+          })())(current2.key)(room);
+        };
+      };
+      return foldl4(widen)(empty2)(concatMap(function($100) {
+        return fromFoldable12((function(v) {
+          return v.structure;
+        })($100));
+      })(frames));
     };
   };
 
@@ -15032,7 +15249,7 @@
   var show1 = /* @__PURE__ */ show(/* @__PURE__ */ showArray(showInt));
   var map33 = /* @__PURE__ */ map(functorArray);
   var mapFlipped2 = /* @__PURE__ */ mapFlipped(functorMaybe);
-  var eq5 = /* @__PURE__ */ eq(eqRole);
+  var eq6 = /* @__PURE__ */ eq(eqRole);
   var seed = 4;
   var creature = /* @__PURE__ */ (function() {
     return {
@@ -15104,7 +15321,7 @@
       };
     });
     var isCell = function(current2) {
-      return eq5(current2.role)(Cell.value) && current2.label !== "Nil";
+      return eq6(current2.role)(Cell.value) && current2.label !== "Nil";
     };
     var $$finally2 = mapFlipped2(last(steps))(function(v) {
       return {
@@ -15152,7 +15369,8 @@
       trace,
       style: {
         orientation: Rightward.value,
-        values: InDisc.value
+        values: InDisc.value,
+        family: Unfolding.value
       },
       zoo,
       museum
@@ -15170,7 +15388,7 @@
   var show6 = /* @__PURE__ */ show(showInt);
   var map116 = /* @__PURE__ */ map(functorArray);
   var show12 = /* @__PURE__ */ show(/* @__PURE__ */ showArray(showInt));
-  var eq15 = /* @__PURE__ */ eq(eqPhase);
+  var eq16 = /* @__PURE__ */ eq(eqPhase);
   var bind7 = /* @__PURE__ */ bind(bindMaybe);
   var subtreeKeyed = function(key) {
     return function(node) {
@@ -15187,7 +15405,7 @@
   };
   var sorted = /* @__PURE__ */ fromArray([2, 4, 7, 9]);
   var newcomer = 5;
-  var insert7 = function(element3) {
+  var insert8 = function(element3) {
     return function(remaining) {
       var v = project2(remaining);
       if (v instanceof Nil2) {
@@ -15208,8 +15426,8 @@
       throw new Error("Failed pattern match at Zoo.Creature.Apo (line 68, column 28 - line 72, column 43): " + [v.constructor.name]);
     };
   };
-  var inserted = /* @__PURE__ */ toArray(/* @__PURE__ */ apo(corecursiveMu3)(/* @__PURE__ */ insert7(newcomer))(sorted));
-  var observed2 = /* @__PURE__ */ observeApo(corecursiveMu3)(traversableListF)(/* @__PURE__ */ insert7(newcomer))(sorted);
+  var inserted = /* @__PURE__ */ toArray(/* @__PURE__ */ apo(corecursiveMu3)(/* @__PURE__ */ insert8(newcomer))(sorted));
+  var observed2 = /* @__PURE__ */ observeApo(corecursiveMu3)(traversableListF)(/* @__PURE__ */ insert8(newcomer))(sorted);
   var trace2 = /* @__PURE__ */ (function() {
     var outputKey = function(path) {
       return "out." + pathKey(path);
@@ -15393,7 +15611,7 @@
       throw new Error("Failed pattern match at Zoo.Creature.Apo (line 183, column 12 - line 185, column 18): " + [v.constructor.name]);
     };
     var reusedCount = length4(filter2(function(current2) {
-      return eq15(current2.phase)(Reused.value) && current2.label !== "Nil";
+      return eq16(current2.phase)(Reused.value) && current2.label !== "Nil";
     })(maybe$prime3(last(trace2))));
     var isHandOver = function(v) {
       if (v.value1.layer instanceof Cons2 && v.value1.layer.value1 instanceof Left) {
@@ -15438,14 +15656,14 @@
     })();
     var sharedCells = function(v) {
       return length4(filter2(function(current2) {
-        return eq15(current2.phase)(Reused.value);
+        return eq16(current2.phase)(Reused.value);
       })(finalMarks));
     };
     var sharedLabels = function(v) {
       return map116(function(v1) {
         return v1.label;
       })(filter2(function(current2) {
-        return eq15(current2.phase)(Reused.value) && current2.label !== "Nil";
+        return eq16(current2.phase)(Reused.value) && current2.label !== "Nil";
       })(finalMarks));
     };
     return {
@@ -15463,7 +15681,8 @@
       trace: trace2,
       style: {
         orientation: Rightward.value,
-        values: InDisc.value
+        values: InDisc.value,
+        family: Unfolding.value
       },
       zoo: zoo2,
       museum: museum2
@@ -15693,7 +15912,7 @@
       return "\u2212";
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Functor.Expression (line 54, column 18 - line 58, column 22): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Functor.Expression (line 55, column 18 - line 59, column 22): " + [v.constructor.name]);
   };
   var written = /* @__PURE__ */ (function() {
     var write3 = function(layer) {
@@ -15706,7 +15925,7 @@
           return child2.text;
         }
         ;
-        throw new Error("Failed pattern match at Zoo.Functor.Expression (line 78, column 5 - line 80, column 31): " + [child2.constructor.name]);
+        throw new Error("Failed pattern match at Zoo.Functor.Expression (line 79, column 5 - line 81, column 31): " + [child2.constructor.name]);
       };
       var joined = function(left) {
         return function(right) {
@@ -15735,13 +15954,13 @@
         return joined(layer.value0)(layer.value1);
       }
       ;
-      throw new Error("Failed pattern match at Zoo.Functor.Expression (line 70, column 17 - line 74, column 45): " + [layer.constructor.name]);
+      throw new Error("Failed pattern match at Zoo.Functor.Expression (line 71, column 17 - line 75, column 45): " + [layer.constructor.name]);
     };
-    var $176 = cata(recursiveMu(functorExpressionF))(write3);
-    return function($177) {
+    var $185 = cata(recursiveMu(functorExpressionF))(write3);
+    return function($186) {
       return (function(v) {
         return v.text;
-      })($176($177));
+      })($185($186));
     };
   })();
   var multiply = function(left) {
@@ -15749,10 +15968,29 @@
       return embed5(new Multiply(left, right));
     };
   };
-  var literal = function($178) {
-    return embed5(Literal.create($178));
+  var literal = function($187) {
+    return embed5(Literal.create($187));
   };
   var layerLabel = operatorSymbol;
+  var kindName = function(v) {
+    if (v instanceof Literal) {
+      return "number";
+    }
+    ;
+    if (v instanceof Add) {
+      return "sum";
+    }
+    ;
+    if (v instanceof Multiply) {
+      return "product";
+    }
+    ;
+    if (v instanceof Subtract) {
+      return "difference";
+    }
+    ;
+    throw new Error("Failed pattern match at Zoo.Functor.Expression (line 85, column 12 - line 89, column 31): " + [v.constructor.name]);
+  };
   var add3 = function(left) {
     return function(right) {
       return embed5(new Add(left, right));
@@ -15764,9 +16002,9 @@
   var show8 = /* @__PURE__ */ show(showInt);
   var map35 = /* @__PURE__ */ map(functorArray);
   var bind8 = /* @__PURE__ */ bind(bindMaybe);
-  var eq6 = /* @__PURE__ */ eq(eqPath);
+  var eq7 = /* @__PURE__ */ eq(eqPath);
   var pure14 = /* @__PURE__ */ pure(applicativeMaybe);
-  var eq16 = /* @__PURE__ */ eq(eqPhase);
+  var eq17 = /* @__PURE__ */ eq(eqPhase);
   var firstFrameWhere2 = /* @__PURE__ */ firstFrameWhere(foldableArray);
   var notEq4 = /* @__PURE__ */ notEq(eqPath);
   var expression = /* @__PURE__ */ add3(/* @__PURE__ */ multiply(/* @__PURE__ */ literal(2))(/* @__PURE__ */ literal(3)))(/* @__PURE__ */ subtract(/* @__PURE__ */ literal(10))(/* @__PURE__ */ literal(2)));
@@ -15837,7 +16075,7 @@
     });
     var $$finally2 = bind8(lastFrame(trace3))(function(frame) {
       return bind8(find2(function(mark3) {
-        return eq6(mark3.path)(root);
+        return eq7(mark3.path)(root);
       })(marks(frame)))(function(top2) {
         return pure14({
           frame,
@@ -15847,7 +16085,7 @@
     });
     var active = function(frame) {
       return find2(function(mark3) {
-        return eq16(mark3.phase)(Active.value);
+        return eq17(mark3.phase)(Active.value);
       })(marks(frame));
     };
     var operatorActive = function(wanted) {
@@ -15898,7 +16136,8 @@
       trace: trace3,
       style: {
         orientation: Downward.value,
-        values: InDisc.value
+        values: InDisc.value,
+        family: Folding.value
       },
       zoo: zoo3,
       museum: museum3
@@ -16243,7 +16482,8 @@
       trace: trace4,
       style: {
         orientation: Rightward.value,
-        values: BelowDisc.value
+        values: BelowDisc.value,
+        family: Folding.value
       },
       zoo: zoo4,
       museum: museum4
@@ -16256,7 +16496,7 @@
   var show10 = /* @__PURE__ */ show(showInt);
   var pure16 = /* @__PURE__ */ pure(freeApplicative);
   var resume2 = /* @__PURE__ */ resume(functorListF);
-  var eq7 = /* @__PURE__ */ eq(eqRole);
+  var eq8 = /* @__PURE__ */ eq(eqRole);
   var runs = [{
     count: 3,
     letter: "a"
@@ -16380,7 +16620,7 @@
   var zoo5 = /* @__PURE__ */ (function() {
     var told = function(v) {
       var emitted = filter2(function(current2) {
-        return eq7(current2.role)(Cell.value) && current2.label !== "Nil";
+        return eq8(current2.role)(Cell.value) && current2.label !== "Nil";
       })(activeMarks(v.value0));
       var letters = joinWith(" ")(map37(function(v1) {
         return v1.label;
@@ -16454,7 +16694,8 @@
       trace: trace5,
       style: {
         orientation: Rightward.value,
-        values: InDisc.value
+        values: InDisc.value,
+        family: Unfolding.value
       },
       zoo: zoo5,
       museum: museum5
@@ -16634,7 +16875,8 @@
       trace: trace6,
       style: {
         orientation: Rightward.value,
-        values: InDisc.value
+        values: InDisc.value,
+        family: Unfolding.value
       },
       zoo: zoo6,
       museum: museum6
@@ -16759,7 +17001,8 @@
       trace: trace7,
       style: {
         orientation: Rightward.value,
-        values: BelowDisc.value
+        values: BelowDisc.value,
+        family: Folding.value
       },
       zoo: zoo7,
       museum: museum7
@@ -16942,9 +17185,9 @@
   var fromFoldable10 = /* @__PURE__ */ fromFoldable(foldableSplitF);
   var numberChildren3 = /* @__PURE__ */ numberChildren(traversableSplitF);
   var map40 = /* @__PURE__ */ map(functorArray);
-  var eq8 = /* @__PURE__ */ eq(eqRole);
+  var eq9 = /* @__PURE__ */ eq(eqRole);
   var bind11 = /* @__PURE__ */ bind(bindMaybe);
-  var eq17 = /* @__PURE__ */ eq(eqPath);
+  var eq18 = /* @__PURE__ */ eq(eqPath);
   var mapFlipped6 = /* @__PURE__ */ mapFlipped(functorMaybe);
   var notEq5 = /* @__PURE__ */ notEq(/* @__PURE__ */ eqMaybe(eqString));
   var show17 = /* @__PURE__ */ show(showInt);
@@ -17091,7 +17334,7 @@
   var mostAlive = /* @__PURE__ */ (function() {
     var alive = function(frame) {
       return length4(filter2(function(current2) {
-        return eq8(current2.role)(Cell.value);
+        return eq9(current2.role)(Cell.value);
       })(marks(frame)));
     };
     return fromMaybe(0)(maximum(ordInt)(foldableArray)(map40(alive)(trace8)));
@@ -17115,7 +17358,7 @@
     var valueAt = function(path) {
       return function(frame) {
         var v = bind11(find2(function(current2) {
-          return eq17(current2.path)(path);
+          return eq18(current2.path)(path);
         })(marks(frame)))(function(v1) {
           return v1.value;
         });
@@ -17139,9 +17382,9 @@
     });
     var leftDoneRightWaiting = function(frame) {
       return any2(function(current2) {
-        return eq17(current2.path)(child(root)(0)) && notEq5(current2.value)(Nothing.value);
+        return eq18(current2.path)(child(root)(0)) && notEq5(current2.value)(Nothing.value);
       })(marks(frame)) && any2(function(current2) {
-        return eq17(current2.path)(child(root)(1)) && eq8(current2.role)(Seed.value);
+        return eq18(current2.path)(child(root)(1)) && eq9(current2.role)(Seed.value);
       })(marks(frame));
     };
     var halfway = mapFlipped6(find2(function(v) {
@@ -17215,7 +17458,8 @@
       trace: trace8,
       style: {
         orientation: Downward.value,
-        values: InDisc.value
+        values: InDisc.value,
+        family: Folding.value
       },
       zoo: zoo8,
       museum: museum8
@@ -17224,7 +17468,7 @@
 
   // output/Zoo.Creature.Mutu/index.js
   var recursiveMu5 = /* @__PURE__ */ recursiveMu(functorNaturalF);
-  var eq9 = /* @__PURE__ */ eq(eqPath);
+  var eq10 = /* @__PURE__ */ eq(eqPath);
   var show18 = /* @__PURE__ */ show(showInt);
   var mapFlipped7 = /* @__PURE__ */ mapFlipped(functorMaybe);
   var bind15 = /* @__PURE__ */ bind(bindMaybe);
@@ -17232,11 +17476,11 @@
   var sameAs = function(v) {
     return function(v1) {
       if (v instanceof FirstAlgebra && v1 instanceof FirstAlgebra) {
-        return eq9(v.value0.path)(v1.value0.path);
+        return eq10(v.value0.path)(v1.value0.path);
       }
       ;
       if (v instanceof SecondAlgebra && v1 instanceof SecondAlgebra) {
-        return eq9(v.value0.path)(v1.value0.path);
+        return eq10(v.value0.path)(v1.value0.path);
       }
       ;
       return false;
@@ -17403,7 +17647,8 @@
       trace: trace9,
       style: {
         orientation: Rightward.value,
-        values: BelowDisc.value
+        values: BelowDisc.value,
+        family: Folding.value
       },
       zoo: zoo9,
       museum: museum9
@@ -17415,9 +17660,10 @@
   var project3 = /* @__PURE__ */ project(recursiveMu6);
   var show19 = /* @__PURE__ */ show(showInt);
   var mapFlipped8 = /* @__PURE__ */ mapFlipped(functorMaybe);
+  var subtreeAt2 = /* @__PURE__ */ subtreeAt(recursiveMu6)(foldableExpressionF);
   var map41 = /* @__PURE__ */ map(functorArray);
   var bind16 = /* @__PURE__ */ bind(bindMaybe);
-  var eq18 = /* @__PURE__ */ eq(eqPath);
+  var eq19 = /* @__PURE__ */ eq(eqPath);
   var pure19 = /* @__PURE__ */ pure(applicativeMaybe);
   var Additive2 = /* @__PURE__ */ (function() {
     function Additive3() {
@@ -17517,7 +17763,7 @@
       return Multiplicative2.value;
     }
     ;
-    throw new Error("Failed pattern match at Zoo.Creature.Para (line 87, column 25 - line 91, column 33): " + [v.constructor.name]);
+    throw new Error("Failed pattern match at Zoo.Creature.Para (line 88, column 25 - line 92, column 33): " + [v.constructor.name]);
   };
   var print6 = /* @__PURE__ */ (function() {
     var wrapWhen = function(needed) {
@@ -17530,7 +17776,7 @@
           return text6;
         }
         ;
-        throw new Error("Failed pattern match at Zoo.Creature.Para (line 81, column 3 - line 83, column 23): " + [needed.constructor.name, text6.constructor.name]);
+        throw new Error("Failed pattern match at Zoo.Creature.Para (line 82, column 3 - line 84, column 23): " + [needed.constructor.name, text6.constructor.name]);
       };
     };
     var operands = function(parent3) {
@@ -17559,7 +17805,7 @@
         return operands(Multiplicative2.value)(" \xD7 ")(v.value0)(v.value1);
       }
       ;
-      throw new Error("Failed pattern match at Zoo.Creature.Para (line 70, column 9 - line 74, column 66): " + [v.constructor.name]);
+      throw new Error("Failed pattern match at Zoo.Creature.Para (line 71, column 9 - line 75, column 66): " + [v.constructor.name]);
     };
   })();
   var printed = /* @__PURE__ */ para(recursiveMu6)(print6)(expression);
@@ -17581,8 +17827,8 @@
       })(activeMarks(frame));
     })(trace10);
     var needs = function(group4) {
-      var $70 = length4(group4) === 1;
-      if ($70) {
+      var $73 = length4(group4) === 1;
+      if ($73) {
         return " needs";
       }
       ;
@@ -17595,7 +17841,7 @@
       };
     });
     var capitalised = function(text6) {
-      var v = splitAt2(1)(text6);
+      var v = splitAt3(1)(text6);
       return toUpper(v.before) + v.after;
     };
     var verdicts = function(frame) {
@@ -17604,14 +17850,16 @@
           return contains("(" + (valueOf(current2) + ")"))(valueOf(working));
         };
         var described = function(current2) {
-          return (function() {
-            var $74 = isLeaf(current2)(frame);
-            if ($74) {
-              return "the number ";
-            }
-            ;
-            return "the " + (current2.label + " ");
-          })() + valueOf(current2);
+          var v2 = subtreeAt2(current2.path)(expression);
+          if (v2 instanceof Just) {
+            return "the " + (kindName(project3(v2.value0)) + (" " + written(v2.value0)));
+          }
+          ;
+          if (v2 instanceof Nothing) {
+            return current2.label;
+          }
+          ;
+          throw new Error("Failed pattern match at Zoo.Creature.Para (line 176, column 27 - line 178, column 33): " + [v2.constructor.name]);
         };
         var children2 = childrenOf(working.path)(frame);
         var v = partition(wrapped2)(children2);
@@ -17628,7 +17876,7 @@
     };
     var $$finally2 = bind16(lastFrame(trace10))(function(frame) {
       return bind16(find2(function(current2) {
-        return eq18(current2.path)(root);
+        return eq19(current2.path)(root);
       })(marks(frame)))(function(top2) {
         return pure19({
           frame,
@@ -17680,7 +17928,8 @@
       trace: trace10,
       style: {
         orientation: Downward.value,
-        values: InDisc.value
+        values: InDisc.value,
+        family: Folding.value
       },
       zoo: zoo10,
       museum: museum10
@@ -17691,12 +17940,13 @@
   var recursiveMu7 = /* @__PURE__ */ recursiveMu(functorExpressionF);
   var show20 = /* @__PURE__ */ show(showInt);
   var foldl5 = /* @__PURE__ */ foldl(foldableArray);
+  var subtreeAt3 = /* @__PURE__ */ subtreeAt(recursiveMu7)(foldableExpressionF);
   var mapFlipped9 = /* @__PURE__ */ mapFlipped(functorMaybe);
   var bind17 = /* @__PURE__ */ bind(bindMaybe);
   var elem8 = /* @__PURE__ */ elem2(eqInt);
   var notEq6 = /* @__PURE__ */ notEq(eqPath);
   var pure20 = /* @__PURE__ */ pure(applicativeMaybe);
-  var eq10 = /* @__PURE__ */ eq(eqPath);
+  var eq11 = /* @__PURE__ */ eq(eqPath);
   var cata2 = /* @__PURE__ */ cata(recursiveMu7);
   var printNonZero = /* @__PURE__ */ (function() {
     var operand = function(text6) {
@@ -17800,6 +18050,9 @@
   })();
   var zoo11 = /* @__PURE__ */ (function() {
     var steps = stepFrames(trace11)(observed11.steps);
+    var sourceOf = function(current2) {
+      return maybe(current2.label)(written)(subtreeAt3(current2.path)(expression2));
+    };
     var meet = mapFlipped9(head(trace11))(function(frame) {
       return {
         frame,
@@ -17810,14 +18063,7 @@
       return function(step4) {
         return listed(zipWith2(function(current2) {
           return function(helper) {
-            return (function() {
-              var $91 = isLeaf(current2)(frame);
-              if ($91) {
-                return valueOf(current2);
-              }
-              ;
-              return "(" + (valueOf(current2) + ")");
-            })() + (" comes to " + show20(helper));
+            return sourceOf(current2) + (" comes to " + show20(helper));
           };
         })(childrenOf(step4.path)(frame))(step4.helpers));
       };
@@ -17850,7 +18096,7 @@
     });
     var $$finally2 = bind17(lastFrame(trace11))(function(frame) {
       return bind17(framed(function(step4) {
-        return eq10(step4.path)(root);
+        return eq11(step4.path)(root);
       }))(function(v) {
         return pure20({
           frame,
@@ -17892,7 +18138,8 @@
       trace: trace11,
       style: {
         orientation: Downward.value,
-        values: InDisc.value
+        values: InDisc.value,
+        family: Folding.value
       },
       zoo: zoo11,
       museum: museum11
@@ -17900,47 +18147,13 @@
   })();
 
   // output/Zoo.Exhibit/index.js
-  var eq11 = /* @__PURE__ */ eq(eqSpecies);
+  var eq20 = /* @__PURE__ */ eq(eqSpecies);
   var exhibits = [exhibit3, exhibit, exhibit10, exhibit2, exhibit7, exhibit5, exhibit11, exhibit6, exhibit9, exhibit8, exhibit4];
   var exhibitOf = function(species) {
     return find2(function(exhibit12) {
-      return eq11(exhibit12.creature.species)(species);
+      return eq20(exhibit12.creature.species)(species);
     })(exhibits);
   };
-
-  // output/Data.Array.NonEmpty.Internal/index.js
-  var NonEmptyArray = function(x) {
-    return x;
-  };
-
-  // output/Data.Array.NonEmpty/index.js
-  var fromJust5 = /* @__PURE__ */ fromJust();
-  var unsafeFromArray = NonEmptyArray;
-  var toArray2 = function(v) {
-    return v;
-  };
-  var fromArray2 = function(xs) {
-    if (length4(xs) > 0) {
-      return new Just(unsafeFromArray(xs));
-    }
-    ;
-    if (otherwise) {
-      return Nothing.value;
-    }
-    ;
-    throw new Error("Failed pattern match at Data.Array.NonEmpty (line 161, column 1 - line 161, column 58): " + [xs.constructor.name]);
-  };
-  var cons$prime = function(x) {
-    return function(xs) {
-      return unsafeFromArray(cons(x)(xs));
-    };
-  };
-  var adaptMaybe = function(f) {
-    return function($126) {
-      return fromJust5(f(toArray2($126)));
-    };
-  };
-  var head4 = /* @__PURE__ */ adaptMaybe(head);
 
   // output/Data.Char/index.js
   var toCharCode2 = /* @__PURE__ */ fromEnum(boundedEnumChar);
@@ -19082,7 +19295,7 @@
       };
     }
   };
-  var eq19 = /* @__PURE__ */ eq(eqLayoutDelim);
+  var eq110 = /* @__PURE__ */ eq(eqLayoutDelim);
   var insertLayout = function(v) {
     return function(nextPos) {
       return function(stack) {
@@ -19215,7 +19428,7 @@
             }
             ;
             return popStack(function(v32) {
-              return eq19(v32)(LytProperty.value);
+              return eq110(v32)(LytProperty.value);
             })(v2);
           }
           ;
@@ -19226,7 +19439,7 @@
             }
             ;
             return popStack(function(v32) {
-              return eq19(v32)(LytProperty.value);
+              return eq110(v32)(LytProperty.value);
             })(v2);
           }
           ;
@@ -19275,7 +19488,7 @@
             }
             ;
             return popStack(function(v32) {
-              return eq19(v32)(LytProperty.value);
+              return eq110(v32)(LytProperty.value);
             })(insertDefault(v1));
           }
           ;
@@ -19313,7 +19526,7 @@
             }
             ;
             return popStack(function(v32) {
-              return eq19(v32)(LytProperty.value);
+              return eq110(v32)(LytProperty.value);
             })(insertDefault(v2));
           }
           ;
@@ -19328,7 +19541,7 @@
             }
             ;
             return popStack(function(v32) {
-              return eq19(v32)(LytProperty.value);
+              return eq110(v32)(LytProperty.value);
             })(insertDefault(v1));
           }
           ;
@@ -19344,7 +19557,7 @@
             }
             ;
             return popStack(function(v4) {
-              return eq19(v4)(LytProperty.value);
+              return eq110(v4)(LytProperty.value);
             })(insertToken(v)(insertSep(v3)));
           }
           ;
@@ -19476,33 +19689,33 @@
           ;
           if (v.value instanceof TokRightParen) {
             return insertToken(v)(popStack(function(v22) {
-              return eq19(v22)(LytParen.value);
+              return eq110(v22)(LytParen.value);
             })(collapse(indentedP)(v1)));
           }
           ;
           if (v.value instanceof TokRightBrace) {
             return insertToken(v)(popStack(function(v22) {
-              return eq19(v22)(LytBrace.value);
+              return eq110(v22)(LytBrace.value);
             })(popStack(function(v22) {
-              return eq19(v22)(LytProperty.value);
+              return eq110(v22)(LytProperty.value);
             })(collapse(indentedP)(v1))));
           }
           ;
           if (v.value instanceof TokRightSquare) {
             return insertToken(v)(popStack(function(v22) {
-              return eq19(v22)(LytSquare.value);
+              return eq110(v22)(LytSquare.value);
             })(collapse(indentedP)(v1)));
           }
           ;
           if (v.value instanceof TokString) {
             return popStack(function(v22) {
-              return eq19(v22)(LytProperty.value);
+              return eq110(v22)(LytProperty.value);
             })(insertDefault(v1));
           }
           ;
           if (v.value instanceof TokLowerName && v.value.value0 instanceof Nothing) {
             return popStack(function(v22) {
-              return eq19(v22)(LytProperty.value);
+              return eq110(v22)(LytProperty.value);
             })(insertDefault(v1));
           }
           ;
@@ -21622,7 +21835,7 @@
       return "args";
     }
   });
-  var eq110 = /* @__PURE__ */ eq(/* @__PURE__ */ eqArray(eqString));
+  var eq111 = /* @__PURE__ */ eq(/* @__PURE__ */ eqArray(eqString));
   var eqRowCons22 = /* @__PURE__ */ eqRowCons2({
     reflectSymbol: function() {
       return "value";
@@ -21812,7 +22025,7 @@
         }
         ;
         if (x instanceof TForall && y instanceof TForall) {
-          return eq110(x.value0)(y.value0) && eq(eqRenderType)(x.value1)(y.value1);
+          return eq111(x.value0)(y.value0) && eq(eqRenderType)(x.value1)(y.value1);
         }
         ;
         if (x instanceof TRecord && y instanceof TRecord) {
@@ -21850,7 +22063,7 @@
 
   // output/Sigil.Text/index.js
   var union4 = /* @__PURE__ */ union3(ordString);
-  var insert9 = /* @__PURE__ */ insert6(ordString);
+  var insert9 = /* @__PURE__ */ insert7(ordString);
   var fieldVars = function(fields) {
     return function(tail3) {
       var fv = foldl4(function(acc) {
@@ -22146,7 +22359,7 @@
   };
 
   // output/Zoo.Derivation/index.js
-  var eq111 = /* @__PURE__ */ eq(eqRenderType);
+  var eq112 = /* @__PURE__ */ eq(eqRenderType);
   var append7 = /* @__PURE__ */ append(semigroupArray);
   var map46 = /* @__PURE__ */ map(functorArray);
   var mod3 = /* @__PURE__ */ mod(euclideanRingInt);
@@ -22198,7 +22411,7 @@
     eq: function(x) {
       return function(y) {
         if (x instanceof Substituted && y instanceof Substituted) {
-          return x.value0 === y.value0 && eq111(x.value1)(y.value1);
+          return x.value0 === y.value0 && eq112(x.value1)(y.value1);
         }
         ;
         if (x instanceof Expanded && y instanceof Expanded) {
@@ -22210,7 +22423,7 @@
         }
         ;
         if (x instanceof Supplied && y instanceof Supplied) {
-          return eq111(x.value0)(y.value0);
+          return eq112(x.value0)(y.value0);
         }
         ;
         return false;
@@ -22354,7 +22567,7 @@
   };
   var match2 = function(before) {
     return function(after) {
-      if (eq111(before)(after)) {
+      if (eq112(before)(after)) {
         return [];
       }
       ;
@@ -22448,7 +22661,7 @@
         })(constraintsOf(after)));
       })(constraintsOf(before)));
       var v = body2(before);
-      if (v instanceof TArrow && eq111(v.value1)(body2(after))) {
+      if (v instanceof TArrow && eq112(v.value1)(body2(after))) {
         return [new Supplied(v.value0)];
       }
       ;
@@ -22457,7 +22670,7 @@
   };
 
   // output/Zoo.Law/index.js
-  var eq20 = /* @__PURE__ */ eq(eqSpecies);
+  var eq21 = /* @__PURE__ */ eq(eqSpecies);
   var compare3 = /* @__PURE__ */ compare(ordSpecies);
   var findMap3 = /* @__PURE__ */ findMap(foldableArray);
   var CoverRoom = /* @__PURE__ */ (function() {
@@ -22673,11 +22886,11 @@
     eq: function(x) {
       return function(y) {
         if (x instanceof Specialises && y instanceof Specialises) {
-          return eq20(x.value0.general)(y.value0.general) && eq20(x.value0.simpler)(y.value0.simpler);
+          return eq21(x.value0.general)(y.value0.general) && eq21(x.value0.simpler)(y.value0.simpler);
         }
         ;
         if (x instanceof Duality && y instanceof Duality) {
-          return eq20(x.value0.fold)(y.value0.fold) && eq20(x.value0.unfold)(y.value0.unfold);
+          return eq21(x.value0.fold)(y.value0.fold) && eq21(x.value0.unfold)(y.value0.unfold);
         }
         ;
         return false;
@@ -22853,11 +23066,11 @@
   var dualOf = function(species) {
     var facing = function(v) {
       if (v instanceof Duality) {
-        if (eq20(v.value0.fold)(species)) {
+        if (eq21(v.value0.fold)(species)) {
           return new Just(v.value0.unfold);
         }
         ;
-        if (eq20(v.value0.unfold)(species)) {
+        if (eq21(v.value0.unfold)(species)) {
           return new Just(v.value0.fold);
         }
         ;
@@ -24256,7 +24469,7 @@
   };
 
   // output/Hylograph.HATS.Transitions/index.js
-  var max8 = /* @__PURE__ */ max(ordNumber);
+  var max7 = /* @__PURE__ */ max(ordNumber);
   var min5 = /* @__PURE__ */ min(ordNumber);
   var all4 = /* @__PURE__ */ all(foldableArray)(heytingAlgebraBoolean);
   var show21 = /* @__PURE__ */ show(showNumber);
@@ -24436,7 +24649,7 @@
     };
   };
   var currentAttrValue = function(attr3) {
-    var effectiveElapsed = max8(0)(attr3.elapsed - attr3.delay);
+    var effectiveElapsed = max7(0)(attr3.elapsed - attr3.delay);
     var rawProgress = (function() {
       var $25 = attr3.duration <= 0;
       if ($25) {
@@ -24815,13 +25028,13 @@
   var traverse_8 = /* @__PURE__ */ traverse_(applicativeEffect)(foldableArray);
   var traverseWithIndex2 = /* @__PURE__ */ traverseWithIndex(traversableWithIndexArray)(applicativeEffect);
   var insert10 = /* @__PURE__ */ insert(ordString);
-  var foldM3 = /* @__PURE__ */ foldM(monadEffect);
+  var foldM4 = /* @__PURE__ */ foldM(monadEffect);
   var fromFoldable11 = /* @__PURE__ */ fromFoldable5(foldableArray)(ordString);
-  var difference4 = /* @__PURE__ */ difference2(ordString);
+  var difference4 = /* @__PURE__ */ difference3(ordString);
   var intersection3 = /* @__PURE__ */ intersection2(ordString);
   var member4 = /* @__PURE__ */ member2(ordString);
   var fromFoldable13 = /* @__PURE__ */ fromFoldable2(ordString)(foldableArray);
-  var lookup7 = /* @__PURE__ */ lookup(ordString);
+  var lookup8 = /* @__PURE__ */ lookup(ordString);
   var tooltipTriggerToInt = function(v) {
     if (v instanceof OnHover) {
       return 0;
@@ -25716,7 +25929,7 @@
               };
             };
             return function __do3() {
-              var v = foldM3(processChild)({
+              var v = foldM4(processChild)({
                 result: emptyResult,
                 domIdx: 0
               })(children2)();
@@ -25925,7 +26138,7 @@
                       };
                     })(enterItems)(enterResults)));
                     var inDataOrder = mapMaybe2(function(d) {
-                      return lookup7(spec.keyFn(d))(elementByKey);
+                      return lookup8(spec.keyFn(d))(elementByKey);
                     })(items2);
                     placeInDataOrder(p2)(inDataOrder)(anchor)();
                     var lingering = length4(catMaybes(exitTransitions));
@@ -26211,9 +26424,9 @@
       return val;
     };
   };
-  var max9 = /* @__PURE__ */ max(ordInt);
+  var max8 = /* @__PURE__ */ max(ordInt);
   var eqMaybe2 = /* @__PURE__ */ eqMaybe(eqForkId);
-  var eq112 = /* @__PURE__ */ eq(eqMaybe2);
+  var eq113 = /* @__PURE__ */ eq(eqMaybe2);
   var show22 = /* @__PURE__ */ show(showInt);
   var append14 = /* @__PURE__ */ append(semigroupArray);
   var $$void10 = /* @__PURE__ */ $$void(functorEffect);
@@ -26303,7 +26516,7 @@
     return Rewound2;
   })();
   var lastIndex = function(state3) {
-    return max9(0)(length4(state3.input.frames) - 1 | 0);
+    return max8(0)(length4(state3.input.frames) - 1 | 0);
   };
   var render = function(state3) {
     var caption2 = (function() {
@@ -26315,7 +26528,7 @@
         return [];
       }
       ;
-      throw new Error("Failed pattern match at Zoo.PlateView (line 119, column 13 - line 121, column 18): " + [state3.input.caption.constructor.name]);
+      throw new Error("Failed pattern match at Zoo.PlateView (line 122, column 13 - line 124, column 18): " + [state3.input.caption.constructor.name]);
     })();
     var button2 = function(name15) {
       return function(glyph) {
@@ -26337,14 +26550,14 @@
       ;
       if (state3.input.controls instanceof Scrubber) {
         return [div2([class_("scrubber")])([button2("scrubber-rewind")("\xAB")("Back to the start")(Rewound.value)(state3.index === 0), button2("scrubber-back")("\u2039")("One step back")(SteppedBack.value)(state3.index === 0), button2("scrubber-play")((function() {
-          var $67 = eq112(state3.playing)(Nothing.value);
+          var $67 = eq113(state3.playing)(Nothing.value);
           if ($67) {
             return "\u25B6";
           }
           ;
           return "\u275A\u275A";
         })())((function() {
-          var $68 = eq112(state3.playing)(Nothing.value);
+          var $68 = eq113(state3.playing)(Nothing.value);
           if ($68) {
             return "Play";
           }
@@ -26353,7 +26566,7 @@
         })())(PlayToggled.value)(false), button2("scrubber-forward")("\u203A")("One step forward")(SteppedForward.value)(state3.index >= lastIndex(state3)), span4([class_("scrubber-index")])([text5("step " + (show22(state3.index) + (" of " + show22(lastIndex(state3)))))])])];
       }
       ;
-      throw new Error("Failed pattern match at Zoo.PlateView (line 94, column 14 - line 108, column 8): " + [state3.input.controls.constructor.name]);
+      throw new Error("Failed pattern match at Zoo.PlateView (line 97, column 14 - line 111, column 8): " + [state3.input.controls.constructor.name]);
     })();
     return figure([class_("plate-figure")])(append14([div2([id2(state3.input.container), class_("plate-container")])([])])(append14(scrubber)(caption2)));
   };
@@ -26374,7 +26587,7 @@
                 return voidLeft4(write(v.value0)(current2))(StillRunning.value)();
               }
               ;
-              throw new Error("Failed pattern match at Zoo.PlateView (line 186, column 45 - line 188, column 65): " + [v.constructor.name]);
+              throw new Error("Failed pattern match at Zoo.PlateView (line 189, column 45 - line 191, column 65): " + [v.constructor.name]);
             };
           },
           onComplete: pure25(unit)
@@ -26387,7 +26600,7 @@
     return bind110(get3)(function(state3) {
       return for_4(index2(state3.input.frames)(state3.index))(function(frame) {
         return liftEffect8(function __do3() {
-          var result = rerender("#" + state3.input.container)(plate(state3.input.style)(state3.input.colour)(frame))();
+          var result = rerender("#" + state3.input.container)(plate(state3.input.style)(roomFor(state3.input.style)(state3.input.sizing))(state3.input.colour)(frame))();
           return for_12(state3.coordinator)(function(coordinator) {
             return for_12(result.transitions)(animate(coordinator));
           })();
@@ -26427,12 +26640,12 @@
           return bind110(gets2(function(v) {
             return v.playing;
           }))(function(playing) {
-            return when6(notEq12(playing)(Nothing.value))($lazy_ticking(161));
+            return when6(notEq12(playing)(Nothing.value))($lazy_ticking(164));
           });
         });
       });
     });
-    var ticking = $lazy_ticking(157);
+    var ticking = $lazy_ticking(160);
     return function(v) {
       if (v instanceof Initialize2) {
         return bind110(liftEffect8(create4))(function(coordinator) {
@@ -26543,7 +26756,7 @@
             });
           }
           ;
-          throw new Error("Failed pattern match at Zoo.PlateView (line 144, column 5 - line 151, column 46): " + [state3.playing.constructor.name]);
+          throw new Error("Failed pattern match at Zoo.PlateView (line 147, column 5 - line 154, column 46): " + [state3.playing.constructor.name]);
         });
       }
       ;
@@ -26569,7 +26782,7 @@
         });
       }
       ;
-      throw new Error("Failed pattern match at Zoo.PlateView (line 124, column 16 - line 155, column 34): " + [v.constructor.name]);
+      throw new Error("Failed pattern match at Zoo.PlateView (line 127, column 16 - line 158, column 34): " + [v.constructor.name]);
     };
   };
   var component = function(dictMonadAff) {
@@ -26628,8 +26841,8 @@
   var append15 = /* @__PURE__ */ append(semigroupArray);
   var intercalate6 = /* @__PURE__ */ intercalate2(monoidString);
   var mapFlipped10 = /* @__PURE__ */ mapFlipped(functorArray);
-  var lookup8 = /* @__PURE__ */ lookup(ordString);
-  var eq21 = /* @__PURE__ */ eq(/* @__PURE__ */ eqMaybe(eqString));
+  var lookup9 = /* @__PURE__ */ lookup(ordString);
+  var eq25 = /* @__PURE__ */ eq(/* @__PURE__ */ eqMaybe(eqString));
   var toUnfoldable6 = /* @__PURE__ */ toUnfoldable3(unfoldableArray);
   var nub4 = /* @__PURE__ */ nub(ordString);
   var peelSignature = function(v) {
@@ -26724,7 +26937,7 @@
   };
   var varPill = function(ctx) {
     return function(name15) {
-      var color = fromMaybe("#0369a1")(lookup8(name15)(ctx.varColors));
+      var color = fromMaybe("#0369a1")(lookup9(name15)(ctx.varColors));
       return '<var class="sig-var" style="--vc:' + (color + ('">' + (escapeHtml(name15) + "</var>")));
     };
   };
@@ -26834,7 +27047,7 @@
             ;
             throw new Error("Failed pattern match at Sigil.Html (line 601, column 17 - line 603, column 30): " + [tail3.constructor.name]);
           })();
-          var $146 = $$null3(fields) && eq21(tail3)(Nothing.value);
+          var $146 = $$null3(fields) && eq25(tail3)(Nothing.value);
           if ($146) {
             return '<code class="sig-con">' + (escapeHtml((function() {
               if (isRow) {
@@ -28757,7 +28970,7 @@
   // output/Specimen.Html/index.js
   var map50 = /* @__PURE__ */ map(functorArray);
   var bind22 = /* @__PURE__ */ bind(bindMaybe);
-  var lookup9 = /* @__PURE__ */ lookup(ordString);
+  var lookup10 = /* @__PURE__ */ lookup(ordString);
   var eq42 = /* @__PURE__ */ eq(/* @__PURE__ */ eqMaybe(eqString));
   var Plain = /* @__PURE__ */ (function() {
     function Plain2(value0) {
@@ -28866,7 +29079,7 @@
           return new Plain(v.value1);
         };
         if (v.value0) {
-          var $66 = lookup9(v.value1)(colors);
+          var $66 = lookup10(v.value1)(colors);
           if ($66 instanceof Just) {
             return new Var2($66.value0, v.value1);
           }
@@ -29521,7 +29734,7 @@
   var append17 = /* @__PURE__ */ append(semigroupArray);
   var pure28 = /* @__PURE__ */ pure(applicativeMaybe);
   var map52 = /* @__PURE__ */ map(functorArray);
-  var lookup10 = /* @__PURE__ */ lookup(ordString);
+  var lookup11 = /* @__PURE__ */ lookup(ordString);
   var map119 = /* @__PURE__ */ map(functorMaybe);
   var eq34 = /* @__PURE__ */ eq(eqMaybe3);
   var foldMap4 = /* @__PURE__ */ foldMap(foldableMaybe)(monoidArray);
@@ -29995,7 +30208,7 @@
         }
         ;
         if (otherwise) {
-          var v = lookup10(key)(notes);
+          var v = lookup11(key)(notes);
           if (v instanceof Just && !$$null3(v.value0)) {
             return renderNoteCards(moduleSlug)(key)(v.value0);
           }
@@ -30471,7 +30684,7 @@
 
   // output/Zoo.Museum/index.js
   var mapFlipped11 = /* @__PURE__ */ mapFlipped(functorArray);
-  var eq25 = /* @__PURE__ */ eq(eqSpecies);
+  var eq26 = /* @__PURE__ */ eq(eqSpecies);
   var mod6 = /* @__PURE__ */ mod(euclideanRingInt);
   var map53 = /* @__PURE__ */ map(functorArray);
   var show24 = /* @__PURE__ */ show(showInt);
@@ -30488,7 +30701,7 @@
         return nav([class_("museum-sidenav")])(mapFlipped11(exhibits2)(function(exhibit12) {
           var prefix = head(split("morphism")(exhibit12.creature.museumTitle));
           return div2([class_("sidenav-entry" + (function() {
-            var $34 = eq25(exhibit12.creature.species)(current2.creature.species);
+            var $34 = eq26(exhibit12.creature.species)(current2.creature.species);
             if ($34) {
               return " active";
             }
@@ -30505,7 +30718,7 @@
               return exhibit12.creature.museumTitle;
             }
             ;
-            throw new Error("Failed pattern match at Zoo.Museum (line 202, column 28 - line 204, column 60): " + [prefix.constructor.name]);
+            throw new Error("Failed pattern match at Zoo.Museum (line 203, column 28 - line 205, column 60): " + [prefix.constructor.name]);
           })())]), button([class_("sidenav-suffix"), style("--morph-color: " + exhibit12.creature.colour), onClick(function(v) {
             return navigation.toZoo(exhibit12.creature.species);
           })])([text5("morphism")])]);
@@ -30524,7 +30737,7 @@
           return text5(part);
         }
         ;
-        throw new Error("Failed pattern match at Zoo.Museum (line 183, column 3 - line 185, column 31): " + [index4.constructor.name, part.constructor.name]);
+        throw new Error("Failed pattern match at Zoo.Museum (line 184, column 3 - line 186, column 31): " + [index4.constructor.name, part.constructor.name]);
       };
     };
     return mapWithIndex3(piece)(split("`")(text6));
@@ -30548,7 +30761,7 @@
           return li([class_("step-change step-change--supplied")])([text5("the argument "), renderedType(v3.value0), text5(" is supplied")]);
         }
         ;
-        throw new Error("Failed pattern match at Zoo.Museum (line 165, column 14 - line 177, column 83): " + [v3.constructor.name]);
+        throw new Error("Failed pattern match at Zoo.Museum (line 166, column 14 - line 178, column 83): " + [v3.constructor.name]);
       };
       var v = parseToRenderType(current2.signature);
       if (previous instanceof Just && v instanceof Just) {
@@ -30567,7 +30780,7 @@
           return [];
         }
         ;
-        throw new Error("Failed pattern match at Zoo.Museum (line 156, column 30 - line 162, column 18): " + [v2.constructor.name]);
+        throw new Error("Failed pattern match at Zoo.Museum (line 157, column 30 - line 163, column 18): " + [v2.constructor.name]);
       }
       ;
       return [];
@@ -30586,14 +30799,14 @@
           var relatives = (function() {
             var mentionsThis = function(v) {
               if (v instanceof Specialises) {
-                return eq25(v.value0.simpler)(exhibit12.creature.species) || eq25(v.value0.general)(exhibit12.creature.species);
+                return eq26(v.value0.simpler)(exhibit12.creature.species) || eq26(v.value0.general)(exhibit12.creature.species);
               }
               ;
               if (v instanceof Duality) {
                 return false;
               }
               ;
-              throw new Error("Failed pattern match at Zoo.Museum (line 104, column 22 - line 106, column 27): " + [v.constructor.name]);
+              throw new Error("Failed pattern match at Zoo.Museum (line 105, column 22 - line 107, column 27): " + [v.constructor.name]);
             };
             var related = filter2(function(law) {
               return any2(mentionsThis)(law.edges);
@@ -30615,7 +30828,7 @@
           var plateContainer = "museum-" + (exhibit12.creature.scheme + "-plate");
           var nameOf = function(species) {
             var v = find2(function(other) {
-              return eq25(other.creature.species)(species);
+              return eq26(other.creature.species)(species);
             })(exhibits2);
             if (v instanceof Just) {
               return v.value0.creature.scheme;
@@ -30625,19 +30838,19 @@
               return show110(species);
             }
             ;
-            throw new Error("Failed pattern match at Zoo.Museum (line 138, column 20 - line 140, column 28): " + [v.constructor.name]);
+            throw new Error("Failed pattern match at Zoo.Museum (line 139, column 20 - line 141, column 28): " + [v.constructor.name]);
           };
           var isDualityWith = function(dual) {
             return function(v) {
               if (v instanceof Duality) {
-                return eq25(v.value0.fold)(dual) && eq25(v.value0.unfold)(exhibit12.creature.species) || eq25(v.value0.unfold)(dual) && eq25(v.value0.fold)(exhibit12.creature.species);
+                return eq26(v.value0.fold)(dual) && eq26(v.value0.unfold)(exhibit12.creature.species) || eq26(v.value0.unfold)(dual) && eq26(v.value0.fold)(exhibit12.creature.species);
               }
               ;
               if (v instanceof Specialises) {
                 return false;
               }
               ;
-              throw new Error("Failed pattern match at Zoo.Museum (line 134, column 24 - line 136, column 27): " + [v.constructor.name]);
+              throw new Error("Failed pattern match at Zoo.Museum (line 135, column 24 - line 137, column 27): " + [v.constructor.name]);
             };
           };
           var general = (function() {
@@ -30650,7 +30863,7 @@
               return [];
             }
             ;
-            throw new Error("Failed pattern match at Zoo.Museum (line 83, column 13 - line 85, column 18): " + [v.constructor.name]);
+            throw new Error("Failed pattern match at Zoo.Museum (line 84, column 13 - line 86, column 18): " + [v.constructor.name]);
           })();
           var duality2 = (function() {
             var v = dualOf(exhibit12.creature.species);
@@ -30672,13 +30885,14 @@
               })())(licensing)));
             }
             ;
-            throw new Error("Failed pattern match at Zoo.Museum (line 116, column 13 - line 132, column 12): " + [v.constructor.name]);
+            throw new Error("Failed pattern match at Zoo.Museum (line 117, column 13 - line 133, column 12): " + [v.constructor.name]);
           })();
           var colophon = footer([class_("museum-colophon")])([p_([text5("Every scheme on these pages is "), a([href4("https://pursuit.purescript.org/packages/purescript-matryoshka")])([text5("matryoshka")]), text5("'s own (SlamData, Apache-2.0, now maintained in purescript-contrib), run as it ships. "), a([href4(pursuitEntry(exhibit12.creature))])([text5(exhibit12.creature.scheme + " on Pursuit")]), text5(".")])]);
           return main([class_("chapter math-chapter")])([div2([class_("museum-header")])([span4([class_("museum-label")])([text5("The Anatomical Museum")])]), sidenav(navigation)(exhibits2)(exhibit12), div2([class_("math-page")])([header([class_("math-header")])([h2([class_("math-title")])([text5(exhibit12.creature.museumTitle)]), p([class_("math-tagline")])([text5(exhibit12.creature.tagline)]), div2([class_("math-general")])(general)]), div2([class_("math-section")])(map53(codeBlock("museum-code"))(exhibit12.museum.code)), hr([class_("math-rule")]), slot_2(plateSlot)(plateContainer)(component4)({
             container: plateContainer,
             colour: exhibit12.creature.colour,
             style: exhibit12.style,
+            sizing: exhibit12.trace,
             frames: exhibit12.trace,
             controls: Scrubber.value,
             caption: new Just(exhibit12.museum.plateCaption)
@@ -30691,7 +30905,7 @@
   };
 
   // output/Zoo.Route/index.js
-  var eq26 = /* @__PURE__ */ eq(eqSpecies);
+  var eq27 = /* @__PURE__ */ eq(eqSpecies);
   var bind25 = /* @__PURE__ */ bind(bindMaybe);
   var map54 = /* @__PURE__ */ map(functorMaybe);
   var Cover = /* @__PURE__ */ (function() {
@@ -30736,7 +30950,7 @@
         }
         ;
         if (x instanceof ZooPage && y instanceof ZooPage) {
-          return eq26(x.value0)(y.value0);
+          return eq27(x.value0)(y.value0);
         }
         ;
         if (x instanceof MuseumInvite && y instanceof MuseumInvite) {
@@ -30744,7 +30958,7 @@
         }
         ;
         if (x instanceof MuseumPage && y instanceof MuseumPage) {
-          return eq26(x.value0)(y.value0);
+          return eq27(x.value0)(y.value0);
         }
         ;
         return false;
@@ -30835,6 +31049,7 @@
               container: container("panel-" + show25(index4)),
               colour: exhibit12.creature.colour,
               style: exhibit12.style,
+              sizing: exhibit12.trace,
               frames: [v.frame],
               controls: StillFrame.value,
               caption: Nothing.value
@@ -30845,6 +31060,7 @@
           container: container("flip-book"),
           colour: exhibit12.creature.colour,
           style: exhibit12.style,
+          sizing: exhibit12.trace,
           frames: exhibit12.trace,
           controls: Scrubber.value,
           caption: Nothing.value
