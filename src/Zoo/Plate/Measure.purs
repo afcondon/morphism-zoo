@@ -12,6 +12,7 @@ module Zoo.Plate.Measure
   , characterWidth
   , noteRise
   , shortText
+  , coverLayerGap
   ) where
 
 import Prelude
@@ -57,3 +58,7 @@ noteRise = 44.0
 -- | Text that fits inside a disc.
 shortText :: String -> Boolean
 shortText text = String.length text <= 3
+
+-- | Space between the cover's rows, room for the arcs between duals.
+coverLayerGap :: Number
+coverLayerGap = 90.0

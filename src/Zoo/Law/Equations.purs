@@ -36,10 +36,14 @@ module Zoo.Law.Equations
   , apoIsGana
   , gapoIsGana
   , futuIsGana
+  -- The machines themselves
+  , generalisedFold
+  , generalisedUnfold
   ) where
 
 import Prelude
 
+import Control.Comonad (class Comonad)
 import Control.Comonad.Cofree (Cofree, head)
 import Control.Monad.Free (Free)
 import Data.Either (Either(..))
@@ -47,7 +51,7 @@ import Data.Functor.Mu (Mu)
 import Data.Identity (Identity(..))
 import Data.Newtype (unwrap)
 import Data.Tuple (Tuple, fst, snd)
-import Matryoshka (class Corecursive, class Recursive, Algebra, Coalgebra, GAlgebra, GCoalgebra, ana, apo, cata, distAna, distApo, distCata, distFutu, distGApo, distHisto, distPara, distZygo, dyna, embed, futu, gana, gapo, gcata, histo, hylo, mutu, para, project, zygo)
+import Matryoshka (class Corecursive, class Recursive, Algebra, Coalgebra, DistributiveLaw, GAlgebra, GCoalgebra, ana, apo, cata, distAna, distApo, distCata, distFutu, distGApo, distHisto, distPara, distZygo, dyna, embed, futu, gana, gapo, gcata, histo, hylo, mutu, para, project, zygo)
 
 -- | Two expressions the law says are equal.
 newtype Equation a = Equation { left :: a, right :: a }
@@ -266,3 +270,23 @@ futuIsGana g = Equation
   , right: gana distFutu g
   }
 -- snippet:end law-futu-is-gana
+
+-- -----------------------------------------------------------------------------
+-- The machines. Every generalised fold is `gcata` with a distributive law,
+-- every generalised unfold `gana` with one.
+
+-- snippet:begin anatomy-machines
+-- | The one machine for folds. A comonad `w` carries extra context to each
+-- | layer (the original, a helper's value, the whole history); the
+-- | distributive law swaps a layer of `f` past `w`, so the context can be
+-- | built one layer at a time; the algebra reads it.
+generalisedFold :: forall t f w a. Recursive t f => Comonad w => DistributiveLaw f w -> GAlgebra w f a -> t -> a
+generalisedFold = gcata
+
+-- | The one machine for unfolds, its mirror image. A monad `n` carries what
+-- | a coalgebra may emit besides a seed (a finished rest, a helper's seed,
+-- | several layers at once); the distributive law swaps `n` past a layer
+-- | of `f`.
+generalisedUnfold :: forall t f n a. Corecursive t f => Monad n => DistributiveLaw n f -> GCoalgebra n f a -> a -> t
+generalisedUnfold = gana
+-- snippet:end anatomy-machines

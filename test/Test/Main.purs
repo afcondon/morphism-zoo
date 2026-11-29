@@ -15,7 +15,10 @@ import Data.Set as Set
 import Data.String.CodeUnits (fromCharArray)
 import Effect (Effect)
 import Effect.Console (log)
-import Effect.Exception (throw)
+import Effect.Exception (throw, try)
+import Data.Either (isLeft)
+import Data.Functor.Nu (Nu)
+import Zoo.Lazy as Lazy
 import Effect.Ref as Ref
 import Data.Identity (Identity(..))
 import Data.Newtype (unwrap)
@@ -35,7 +38,7 @@ import Zoo.Creature.Mutu as Mutu
 import Zoo.Creature.Para as Para
 import Zoo.Creature.Zygo as Zygo
 import Zoo.Functor.Expression (Expression, add, literal, multiply, subtract)
-import Zoo.Functor.List (List, fromArray, toArray)
+import Zoo.Functor.List (List, ListF, fromArray, toArray)
 import Zoo.Functor.Natural (Natural, fromInt, toInt)
 import Zoo.Law (CoverEdge, LawName(..), coverEdges, laws, snippetName)
 import Zoo.Law.Equations (Equation(..), anaIsApo, anaIsFutu, anaIsGana, anaReflects, apoIsGana, apoIsGapo, apoReflects, cataIsGcata, cataIsHisto, cataIsPara, cataReflects, dynaIsHistoAfterAna, futuIsGana, futuReflects, gapoIsGana, gapoReflects, histoIsGcata, histoReflects, hyloIsCataAfterAna, paraIsGcata, paraIsZygo, paraReflects, zygoIsGcata, zygoIsMutu, zygoReflects)
@@ -320,6 +323,19 @@ main = do
 
   log "Creatures: stated results, and observed runs against plain matryoshka calls"
   for_ creatureChecks \{ name, check } -> run name check >>= record
+
+  log "Strict and lazy"
+  record =<< run "Nu: the naturals, unfolded for ever with Nu's own unfold, observe as [0,1,2,3,4]"
+    { onExample: Lazy.observed == [ 0, 1, 2, 3, 4 ], generated: pure Success }
+  -- The seed is read inside the action, so the endless build happens when
+  -- `try` runs it, not when the action is built.
+  seed <- Ref.new 0
+  overflow <- try do
+    start <- Ref.read seed
+    let stream = ana Lazy.countUp start :: Nu (ListF Int)
+    pure (Lazy.firstFew 1 stream)
+  record =<< run "matryoshka's ana into Nu on an endless coalgebra never returns: it overflows (strictness)"
+    { onExample: isLeft overflow, generated: pure Success }
 
   log "Laws in the registry"
   passedLaws <- Ref.new []

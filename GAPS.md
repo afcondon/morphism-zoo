@@ -99,6 +99,25 @@ matryoshka ships only `CoEnvT`; its own tests define `ListF`. The Zoo
 defines `ListF`, `NaturalF`, `ExpressionF` and `SplitF` in `Zoo.Functor.*`.
 These are base functors, not schemes.
 
+### `ana` into `Nu` cannot build an infinite structure — found in phase 4
+
+(A new entry; the entries above are unchanged.)
+
+**To file.** v1.0.0: `ana` (`src/Matryoshka/Unfold.purs`, `go a = embed (go <$> f a)`)
+builds through `embed`, and the `Corecursive (Nu f) f` instance
+(`src/Matryoshka/Class/Corecursive.purs`, `embed = flip unfold (map observe)`)
+needs every child layer built first. In strict PureScript, `ana` on a
+coalgebra that never stops therefore never returns into `Nu` either: it
+overflows the stack. The test suite checks this ("matryoshka's ana into Nu
+on an endless coalgebra never returns: it overflows").
+
+**Needed.** The strict/lazy sidebar's one infinite unfold.
+
+**Done.** The sidebar builds it with `fixed-points`' own `Data.Functor.Nu.unfold`
+and observes it with matryoshka's `project`, and says why on the page.
+Smallest fix upstream: build `Nu` lazily in `ana` (an `anaNu` that is
+`unfold`), or document that only `Nu`'s `unfold` is lazy.
+
 ## Hylograph libraries
 
 ### Sigil: no identity for a type variable in its layout — gap, logged
@@ -181,6 +200,22 @@ keeps a `requestAnimationFrame` loop alive while it is on the page (six on
 a Zoo page). Each plate stops its coordinator when it is finalized. Smallest
 fix: stop scheduling when the consumer list empties and restart in
 `register`. Not changed here: it is a behaviour change in a shared library.
+
+### hylograph-layout: `treeSized` scales x to a width the caller must guess — gap, worked within
+
+`treeSized` computes size-aware relative positions, then scales the x axis
+to `config.size.width`, so the caller must know the tree's natural width to
+keep boxes from overlapping (too small) or spreading (too large).
+`Zoo.Plate.tidy` lays out twice: at unit width, then at the narrowest width
+at which every pair of neighbours on a layer is far enough apart for their
+boxes and a gap, a width read off the first layout's own positions.
+Smallest API: an option to keep the layout's natural pixel scale.
+
+### HATS: no SVG `marker` element — minor
+
+`ElementType` has no `Marker`, so the cover's arrowheads are drawn as small
+`Path` triangles computed from each edge's end tangent, rather than one
+`marker-end` definition.
 
 ### hylograph-layout: `treeSized` wants placeholder coordinates in its input — minor
 

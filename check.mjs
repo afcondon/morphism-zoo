@@ -130,6 +130,8 @@ const scrubAll = async (label, atFrame) => {
   let scrubbed = 0;
   for (const figure of figures) {
     if (!(await figure.$(".scrubber"))) continue;
+    // Transformations are morphs between finished runs, checked on their own.
+    if (await figure.evaluate((el) => el.closest(".museum-transformation") !== null)) continue;
     scrubbed++;
     const counter = async () => figure.$eval(".scrubber-index", (el) => el.textContent);
     const total = Number((await counter()).match(/of (\d+)/)[1]);
@@ -203,9 +205,109 @@ const allCreatures = ["cata", "ana", "para", "apo", "histo", "futu", "zygo", "ga
 const chosen = process.argv.slice(3);
 const creatures = chosen.length ? allCreatures.filter((c) => chosen.includes(c)) : allCreatures;
 
+// The registry, from the compiled program: what the cover must draw.
+const law = await import(join(here, "output", "Zoo.Law", "index.js"));
+const nameOf = (value) => value.constructor.name;
+const expectedEdges = law.coverEdges.map((edge) =>
+  nameOf(edge) === "Specialises"
+    ? `${nameOf(edge.value0.simpler)}-to-${nameOf(edge.value0.general)}`
+    : `${nameOf(edge.value0.fold)}-dual-${nameOf(edge.value0.unfold)}`).sort();
+
 console.log("Cover");
 await visit("#/");
+const drawnEdges = (await page.$$eval(".cover-edge", (els) => els.map((el) => el.getAttribute("data-edge")))).sort();
+expect(JSON.stringify(drawnEdges) === JSON.stringify(expectedEdges),
+  `the cover draws exactly the registry's ${expectedEdges.length} edges (${drawnEdges.length} drawn)`);
+const coverNodes = await page.$$eval(".cover-node", (els) => els.map((el) => el.getAttribute("data-species")));
+expect(coverNodes.length === 11, `the cover shows all eleven creatures (${coverNodes.join(", ")})`);
+// Folds left of the axis, unfolds right, each fold level with its dual.
+const centres = await page.$$eval(".cover-node circle", (els) =>
+  Object.fromEntries(els.map((el) => [el.parentNode.getAttribute("data-species"), { x: Number(el.getAttribute("cx")), y: Number(el.getAttribute("cy")) }])));
+const axis = (centres.Hylo.x + centres.Dyna.x) / 2;
+const folds = ["Cata", "Para", "Zygo", "Histo", "Mutu"], unfolds = ["Ana", "Apo", "Gapo", "Futu"];
+expect(folds.every((s) => centres[s].x < axis) && unfolds.every((s) => centres[s].x > axis),
+  "the cover is a mirror: folds left of the axis, unfolds right of it");
+const pairs = [["Cata", "Ana"], ["Para", "Apo"], ["Zygo", "Gapo"], ["Histo", "Futu"]];
+expect(pairs.every(([f, u]) => Math.abs(centres[f].y - centres[u].y) < 0.5), "each fold is level with its dual");
+// No edge passes through a disc it does not join (sampled along each path).
+const throughDiscs = await page.$$eval(".cover-edge", (els, centresIn) => {
+  const found = [];
+  for (const el of els) {
+    const [from, , to] = el.getAttribute("data-edge").split(/-(to|dual)-/);
+    const length = el.getTotalLength();
+    for (let i = 1; i < 40; i++) {
+      const p = el.getPointAtLength((length * i) / 40);
+      for (const [species, c] of Object.entries(centresIn)) {
+        if (species === from || species === to) continue;
+        if (Math.hypot(p.x - c.x, p.y - c.y) < 31) found.push(`${el.getAttribute("data-edge")} through ${species}`);
+      }
+    }
+  }
+  return [...new Set(found)];
+}, centres);
+expect(throughDiscs.length === 0, `no cover edge passes through a creature it does not join${throughDiscs.length ? " (" + throughDiscs.join("; ") + ")" : ""}`);
+expect((await page.$(".reptile-house")) !== null, "the reptile house corner is there, labelled not yet open");
 await shoot("new-cover");
+await (await page.$('.cover-node[data-species="Hylo"]')).click();
+await settle();
+expect(page.url().endsWith("#/zoo/hylo"), `tapping hylo on the cover opens its page (${page.url()})`);
+
+console.log("The anatomy room");
+await visit("#/museum/anatomy");
+const machines = await page.$$eval(".anatomy-machine .sigil-signature .sig-full", (els) => els.length);
+expect(machines === 2, `the two machines, gcata and gana, set by Sigil (${machines})`);
+const equations = await page.$$eval(".anatomy-equation .specimen-doc .row", (els) => els.length);
+const defined = await page.$$eval(".anatomy-verdict--defined", (els) => els.length);
+const proved = await page.$$eval(".anatomy-verdict--proved", (els) => els.length);
+expect(equations === 8 && defined === 3 && proved === 5,
+  `eight equations set by Specimen, three matryoshka's definitions and five tested theorems (${equations}, ${defined}, ${proved})`);
+await shoot("new-anatomy-room");
+
+console.log("Strict and lazy");
+for (const creature of ["ana", "futu"]) {
+  await visit(`#/museum/${creature}`);
+  const sidebar = await page.$eval(".museum-sidebar", (el) => el.textContent).catch(() => "");
+  expect(/Mu and Nu/.test(sidebar) && /\[0,1,2,3,4\]/.test(sidebar), `${creature}: the strict/lazy sidebar, with the infinite unfold observed as [0,1,2,3,4]`);
+}
+
+console.log("One law, animated");
+for (const [creature, name] of [["para", "para-becomes-zygo"], ["apo", "apo-becomes-gapo"]]) {
+  await visit(`#/museum/${creature}`);
+  const figure = await page.$(".museum-transformation .plate-figure");
+  expect(figure !== null, `${creature}: the transformation ${name} is on the page`);
+  if (!figure) continue;
+  await figure.evaluate((el) => el.scrollIntoView());
+  const keysAt = async () => figure.$$eval(".plate-node", (els) => els.map((el) => el.getAttribute("data-key")));
+  const startKeys = await keysAt();
+  const captionsAt = async () => figure.$$eval(".plate-caption-text", (els) => els.map((el) => el.textContent).sort());
+  const startCaptions = await captionsAt();
+  await figure.evaluate((el) => {
+    el.zooStart = Object.fromEntries([...el.querySelectorAll(".plate-node")].map((n) => [n.getAttribute("data-key"), n]));
+  });
+  if (SAVE) await figure.screenshot({ path: join(shots, `transformation-${name}-start.png`) });
+  await (await figure.$(".scrubber-forward")).click();
+  await settle(600);
+  if (SAVE) await figure.screenshot({ path: join(shots, `transformation-${name}-middle.png`) });
+  const kept = await figure.evaluate((el) =>
+    [...el.querySelectorAll(".plate-node")].filter((n) => el.zooStart[n.getAttribute("data-key")] === n).length);
+  expect(kept > 0, `${name}: the morph keeps ${kept} marks as the same elements`);
+  await (await figure.$(".scrubber-forward")).click();
+  await settle(600);
+  if (SAVE) await figure.screenshot({ path: join(shots, `transformation-${name}-end.png`) });
+  const endKeys = await keysAt();
+  const clashes = await clashesIn(figure);
+  expect(clashes.length === 0, `${name}: no lettering collides at the end${clashes.length ? " (" + clashes.slice(0, 3).join("; ") + ")" : ""}`);
+  if (name === "apo-becomes-gapo") {
+    // Apo's reused tail (in.r.0.0, 7) is the same element as gapo's
+    // untouched input cell: it moved back; gapo's copy is a new element.
+    expect(startKeys.includes("in.r.0.0") && endKeys.includes("in.r.0.0") && endKeys.includes("out.r.0.0.0") && !startKeys.includes("out.r.0.0.0"),
+      "apo-becomes-gapo: the shared tail cell moves back to the input, and gapo's copy of it is a new cell");
+  } else {
+    const endCaptions = await captionsAt();
+    expect(startCaptions.length > 0 && JSON.stringify(startCaptions) === JSON.stringify(endCaptions),
+      `para-becomes-zygo: para and zygo-with-embed print the same text at every node (${endCaptions.join(" | ")})`);
+  }
+}
 
 for (const creature of creatures) {
   console.log(`${creature}: Zoo page`);

@@ -13,6 +13,7 @@ module Zoo.Plate
   , Style
   , Room
   , roomFor
+  , tidy
   , plate
   ) where
 
@@ -147,7 +148,7 @@ roomFor style frames = Array.foldl widen Map.empty (Array.concatMap (Array.fromF
 -- | width, to learn where the layout puts each node relative to the others,
 -- | then at the narrowest width at which no two neighbours' boxes touch.
 place :: Style -> Room -> Frame -> Rose.Tree Placed
-place { orientation, values } room frame = exchange (layoutAt (fitted (layoutAt 1.0)))
+place { orientation, values } room frame = exchange (tidy layerGap size unplaced)
   where
   unplaced = start frame.structure
   start node =
@@ -164,19 +165,29 @@ place { orientation, values } room frame = exchange (layoutAt (fitted (layoutAt 
     Downward -> drawnBox at
     Rightward -> let box = drawnBox at in { width: box.height, height: box.width }
 
-  layoutAt width = treeSized (config width) size unplaced
+  exchange = case orientation of
+    Downward -> identity
+    Rightward -> map \at -> at { x = at.y, y = at.x }
 
-  config width = defaultTreeConfig
-    { size = { width, height: 0.0 }
-    , layerSeparation = Just layerGap
-    }
+-- | A tidy tree, by `treeSized`, at the narrowest width at which no two
+-- | neighbours on a layer touch. `treeSized` scales its x axis to the width
+-- | it is given, so this lays out twice: once at unit width, to learn where
+-- | the layout puts each node relative to the others, then at the width at
+-- | which the tightest pair of neighbours is just far enough apart for their
+-- | boxes and a gap.
+tidy
+  :: forall r
+   . Number
+  -> ({ x :: Number, y :: Number, depth :: Int | r } -> { width :: Number, height :: Number })
+  -> Rose.Tree { x :: Number, y :: Number, depth :: Int | r }
+  -> Rose.Tree { x :: Number, y :: Number, depth :: Int | r }
+tidy gap size unplaced = layoutAt (fitted (layoutAt 1.0))
+  where
+  layoutAt width = treeSized (defaultTreeConfig { size = { width, height: 0.0 }, layerSeparation = Just gap }) size unplaced
 
-  -- The width at which every pair of neighbours on a layer is just far
-  -- enough apart for their boxes and a gap.
   fitted unit =
     let
-      nodes = Array.fromFoldable unit
-      layers = Array.groupAllBy (comparing _.depth) nodes
+      layers = Array.groupAllBy (comparing _.depth) (Array.fromFoldable unit)
       needed layer =
         let ordered = Array.sortWith _.x (NonEmptyArray.toArray layer)
         in Array.zipWith
@@ -187,10 +198,6 @@ place { orientation, values } room frame = exchange (layoutAt (fitted (layoutAt 
       Array.foldl Number.max 0.0 (Array.concatMap needed layers)
 
   smallest = 1.0e-6
-
-  exchange = case orientation of
-    Downward -> identity
-    Rightward -> map \at -> at { x = at.y, y = at.x }
 
 edgesOf :: Rose.Tree Placed -> Array Edge
 edgesOf node =

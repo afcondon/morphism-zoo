@@ -20,6 +20,7 @@ snippets ::
   { anaCoalgebra :: Snippet
   , anaDerivation :: Snippet
   , anaRun :: Snippet
+  , anatomyMachines :: Snippet
   , apoCoalgebra :: Snippet
   , apoDerivation :: Snippet
   , apoRun :: Snippet
@@ -69,6 +70,7 @@ snippets ::
   , lawZygoIsGcata :: Snippet
   , lawZygoIsMutu :: Snippet
   , lawZygoReflects :: Snippet
+  , lazyNaturals :: Snippet
   , mutuAlgebras :: Snippet
   , mutuDerivation :: Snippet
   , mutuRun :: Snippet
@@ -103,6 +105,13 @@ snippets =
       , source: "src/Zoo/Creature/Ana.purs"
       , code: "counted :: Array Int\ncounted = toArray (ana countdown seed :: List Int)"
       , declarations: [ { name: "counted", signature: "Array Int", documentation: "", body: "toArray (ana countdown seed :: List Int)" } ]
+      }
+  , anatomyMachines:
+      { name: "anatomy-machines"
+      , source: "src/Zoo/Law/Equations.purs"
+      , code: "-- | The one machine for folds. A comonad `w` carries extra context to each\n-- | layer (the original, a helper's value, the whole history); the\n-- | distributive law swaps a layer of `f` past `w`, so the context can be\n-- | built one layer at a time; the algebra reads it.\ngeneralisedFold :: forall t f w a. Recursive t f => Comonad w => DistributiveLaw f w -> GAlgebra w f a -> t -> a\ngeneralisedFold = gcata\n\n-- | The one machine for unfolds, its mirror image. A monad `n` carries what\n-- | a coalgebra may emit besides a seed (a finished rest, a helper's seed,\n-- | several layers at once); the distributive law swaps `n` past a layer\n-- | of `f`.\ngeneralisedUnfold :: forall t f n a. Corecursive t f => Monad n => DistributiveLaw n f -> GCoalgebra n f a -> a -> t\ngeneralisedUnfold = gana"
+      , declarations: [ { name: "generalisedFold", signature: "forall t f w a. Recursive t f => Comonad w => DistributiveLaw f w -> GAlgebra w f a -> t -> a", documentation: "The one machine for folds. A comonad `w` carries extra context to each layer (the original, a helper's value, the whole history); the distributive law swaps a layer of `f` past `w`, so the context can be built one layer at a time; the algebra reads it.", body: "gcata" }
+          , { name: "generalisedUnfold", signature: "forall t f n a. Corecursive t f => Monad n => DistributiveLaw n f -> GCoalgebra n f a -> a -> t", documentation: "The one machine for unfolds, its mirror image. A monad `n` carries what a coalgebra may emit besides a seed (a finished rest, a helper's seed, several layers at once); the distributive law swaps `n` past a layer of `f`.", body: "gana" } ]
       }
   , apoCoalgebra:
       { name: "apo-coalgebra"
@@ -437,6 +446,14 @@ snippets =
       , source: "src/Zoo/Law/Equations.purs"
       , code: "zygoReflects :: forall t f b. Recursive t f => Corecursive t f => Algebra f b -> Equation (t -> t)\nzygoReflects helper = Equation\n  { left: zygo helper (embed <<< map snd)\n  , right: identity\n  }"
       , declarations: [ { name: "zygoReflects", signature: "forall t f b. Recursive t f => Corecursive t f => Algebra f b -> Equation (t -> t)", documentation: "", body: "" } ]
+      }
+  , lazyNaturals:
+      { name: "lazy-naturals"
+      , source: "src/Zoo/Lazy.purs"
+      , code: "-- | Count up from a seed, for ever: a coalgebra with no `Nil`.\ncountUp :: Coalgebra (ListF Int) Int\ncountUp number = Cons number (number + 1)\n\n-- | `Nu`'s own `unfold` keeps the seed and the coalgebra; nothing is built.\nnaturals :: Nu (ListF Int)\nnaturals = unfold 0 countUp\n\n-- | Look at the first few layers, one at a time, with matryoshka's `project`.\nfirstFew :: Int -> Nu (ListF Int) -> Array Int\nfirstFew count stream = unfoldr next { count, stream }\n  where\n  next remaining\n    | remaining.count <= 0 = Nothing\n    | otherwise = case project remaining.stream of\n        Nil -> Nothing\n        Cons number rest -> Just (Tuple number { count: remaining.count - 1, stream: rest })"
+      , declarations: [ { name: "countUp", signature: "Coalgebra (ListF Int) Int", documentation: "Count up from a seed, for ever: a coalgebra with no `Nil`.", body: "" }
+          , { name: "naturals", signature: "Nu (ListF Int)", documentation: "`Nu`'s own `unfold` keeps the seed and the coalgebra; nothing is built.", body: "unfold 0 countUp" }
+          , { name: "firstFew", signature: "Int -> Nu (ListF Int) -> Array Int", documentation: "Look at the first few layers, one at a time, with matryoshka's `project`.", body: "" } ]
       }
   , mutuAlgebras:
       { name: "mutu-algebras"

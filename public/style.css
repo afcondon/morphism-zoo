@@ -1458,3 +1458,89 @@ body {
 .plate--unfolding .plate-node--done.plate-node--main { fill: #8ea3c8; }
 .plate--unfolding .plate-node--done.plate-node--helper { fill: #7d9a86; }
 .plate--unfolding .plate-node--active.plate-node--helper { fill: #7a9e5c; }
+
+/* =============================================================================
+   The cover: the mirror (Zoo.Cover). Positions come from the layout; only
+   colour and type live here.
+   ============================================================================= */
+
+.cover-plate { width: 100%; max-width: 760px; height: auto; overflow: visible; }
+.cover-edge { fill: none; stroke: var(--zoo-charcoal); stroke-width: 2.5; stroke-linecap: round; }
+.cover-edge--duality { stroke: var(--zoo-purple); stroke-dasharray: 7 6; stroke-width: 2.5; }
+.cover-arrow { fill: var(--zoo-charcoal); }
+.cover-node { cursor: pointer; }
+.cover-disc { stroke: var(--zoo-charcoal); stroke-width: 3; transition: r 0.15s ease; }
+.cover-node:hover .cover-disc { stroke-width: 4.5; }
+.cover-name {
+  font-family: 'Comic Sans MS', 'Chalkboard SE', 'Comic Neue', cursive;
+  font-weight: 700;
+  font-size: 15px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: white;
+  stroke: var(--zoo-charcoal);
+  stroke-width: 0.8;
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+.cover-sides {
+  display: flex;
+  justify-content: space-between;
+  max-width: 760px;
+  margin: 1rem auto 0;
+  padding: 0 1rem;
+  font-size: 0.9rem;
+  color: #777;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cover-legend {
+  max-width: 640px;
+  margin: 1rem auto 0;
+  font-size: 0.85rem;
+  color: #555;
+  text-align: center;
+}
+.cover-legend code { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+.reptile-house {
+  max-width: 420px;
+  margin: 1.5rem auto 0;
+  padding: 0.75rem 1rem;
+  border: 3px dashed #c8c4bc;
+  border-radius: 1rem;
+  color: #777;
+  font-size: 0.85rem;
+  text-align: left;
+}
+.reptile-house h3 { margin: 0 0 0.25rem; font-size: 1rem; color: #999; }
+.reptile-house p { margin: 0; }
+
+/* =============================================================================
+   Museum: transformations, sidebars, and the anatomy room
+   ============================================================================= */
+
+.museum-transformation { margin: 0 0 2rem; }
+.museum-sidebar {
+  margin: 2rem 0 0;
+  padding: 1rem 1.25rem;
+  border-left: 3px solid #d8d4cc;
+  background: #fbf9f3;
+}
+.museum-sidebar-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  color: #333;
+}
+.anatomy-machines { display: flex; flex-direction: column; gap: 1.25rem; margin-bottom: 2rem; }
+.anatomy-equation { margin: 0 0 1.5rem; }
+.anatomy-verdict { font-size: 0.85rem; color: #555; margin: -0.5rem 0 0 4.5rem; font-style: italic; }
+.anatomy-verdict--defined::before { content: "Definition. "; font-style: normal; font-weight: 700; color: #333; }
+.anatomy-verdict--proved::before { content: "Theorem. "; font-style: normal; font-weight: 700; color: #333; }
+
+/* The transformations' tones: the two creatures each law joins. */
+.plate-node--para.plate-node--branch { fill: #00B4A0; }
+.plate-node--zygo.plate-node--branch { fill: #2ECC71; }
+.plate-node--seed.plate-node--helper { stroke: #7a9e5c; }
+.cover-dag { max-width: 760px; padding: 1rem; }

@@ -17,10 +17,13 @@ import Web.HTML (window)
 import Web.HTML.Event.HashChangeEvent.EventTypes (hashchange)
 import Web.HTML.Location (hash, setHash)
 import Web.HTML.Window (location, scroll, toEventTarget)
-import Zoo.Exhibit (Exhibit, exhibitOf, exhibits)
+import Zoo.Anatomy as Anatomy
+import Zoo.Cover as Cover
+import Zoo.Exhibit (exhibitOf, exhibits)
+import Zoo.HatsView as HatsView
 import Zoo.Museum as Museum
 import Zoo.Route (Route(..), parseRoute, printRoute)
-import Zoo.Slots (Slots)
+import Zoo.Slots (Slots, drawingSlot)
 import Zoo.Zoo as Zoo
 
 type State = { route :: Route }
@@ -56,10 +59,13 @@ handleAction = case _ of
 
 render :: forall m. MonadAff m => State -> H.ComponentHTML Action Slots m
 render state = case state.route of
+  AnatomyRoom ->
+    HH.div [ HP.class_ (HH.ClassName "zoo-book math-mode") ]
+      [ Anatomy.page { toMuseum: Navigated <<< MuseumPage, toZoo: Navigated <<< ZooPage, toAnatomy: Navigated AnatomyRoom } exhibits ]
   MuseumPage species -> case exhibitOf species of
     Just exhibit ->
       HH.div [ HP.class_ (HH.ClassName "zoo-book math-mode") ]
-        [ Museum.page { toMuseum: Navigated <<< MuseumPage, toZoo: Navigated <<< ZooPage } exhibits exhibit ]
+        [ Museum.page { toMuseum: Navigated <<< MuseumPage, toZoo: Navigated <<< ZooPage, toAnatomy: Navigated AnatomyRoom } exhibits exhibit ]
     Nothing -> book Cover
   route -> book route
 
@@ -99,22 +105,43 @@ peekOf :: forall w. Route -> HH.HTML w Action
 peekOf = case _ of
   ZooPage species -> case exhibitOf species of
     Just exhibit -> Zoo.peek exhibit
-    Nothing -> cover
+    Nothing -> coverPeek
   MuseumInvite -> museumInvite
-  _ -> cover
+  _ -> coverPeek
 
--- | The cover is phase 4 of the rebuild (the mirror of folds and unfolds,
--- | its arrows generated from the law registry). Until then it is a
--- | labelled placeholder.
-cover :: forall w. HH.HTML w Action
-cover =
+-- | The cover: the mirror of folds and unfolds, drawn by HATS from the law
+-- | registry (`Zoo.Cover`).
+cover :: forall m. MonadAff m => H.ComponentHTML Action Slots m
+cover = coverWith (HH.slot_ drawingSlot "cover" HatsView.component { container: "cover-drawing", drawing: Cover.cover })
+
+-- | The cover at the edge of the book: its words, not its drawing.
+coverPeek :: forall w. HH.HTML w Action
+coverPeek = coverWith (HH.text "")
+
+coverWith :: forall w. HH.HTML w Action -> HH.HTML w Action
+coverWith drawing =
   HH.div [ HP.class_ (HH.ClassName "book-page cover-page") ]
     [ HH.div [ HP.class_ (HH.ClassName "cover-content") ]
         [ HH.h1 [ HP.class_ (HH.ClassName "cover-title") ] [ HH.text "The Morphism Zoo" ]
         , HH.p [ HP.class_ (HH.ClassName "cover-subtitle") ] [ HH.text "A friendly guide to recursion schemes" ]
-        , HH.div [ HP.class_ (HH.ClassName "cover-dag cover-placeholder") ]
-            [ HH.p_ [ HH.text "Placeholder: the cover's mirror of folds and unfolds, with its arrows drawn from the law registry, is built in phase 4." ]
-            , HH.p_ (exhibits <#> creatureLink)
+        , HH.div [ HP.class_ (HH.ClassName "cover-sides") ]
+            [ HH.span [ HP.class_ (HH.ClassName "cover-side cover-side--fold") ] [ HH.text "folds" ]
+            , HH.span [ HP.class_ (HH.ClassName "cover-side cover-side--axis") ] [ HH.text "refolds" ]
+            , HH.span [ HP.class_ (HH.ClassName "cover-side cover-side--unfold") ] [ HH.text "unfolds" ]
+            ]
+        , HH.div [ HP.class_ (HH.ClassName "cover-dag") ] [ drawing ]
+        , HH.p [ HP.class_ (HH.ClassName "cover-legend") ]
+            [ HH.text "An arrow runs from a creature to one that can do everything it can, and more. A dashed arc joins a fold to its dual: each has a tested law that rebuilds its input unchanged, and the two laws are mirror images of each other, "
+            , HH.code_ [ HH.text "embed" ]
+            , HH.text " against "
+            , HH.code_ [ HH.text "project" ]
+            , HH.text ". Every line here is drawn only because a law in the test suite says it may be."
+            ]
+        , HH.p [ HP.class_ (HH.ClassName "cover-hint") ] [ HH.text "tap a creature to visit its page" ]
+        , HH.aside [ HP.class_ (HH.ClassName "reptile-house") ]
+            [ HH.h3_ [ HH.text "The reptile house" ]
+            , HH.p_
+                [ HH.text "Not yet open. matryoshka also ships chrono and codyna, prepro and postpro, and the elgot variants. They will live here when the eleven above have earned their keep." ]
             ]
         , HH.p [ HP.class_ (HH.ClassName "cover-museum-link") ]
             [ HH.span
@@ -122,17 +149,15 @@ cover =
                 , HE.onClick \_ -> Navigated MuseumInvite
                 ]
                 [ HH.text "visit the Anatomical Museum" ]
+            , HH.span [ HP.class_ (HH.ClassName "cover-link-sep") ] [ HH.text " or " ]
+            , HH.span
+                [ HP.class_ (HH.ClassName "museum-link-text")
+                , HE.onClick \_ -> Navigated AnatomyRoom
+                ]
+                [ HH.text "its anatomy room" ]
             ]
         ]
     ]
-  where
-  creatureLink :: Exhibit -> HH.HTML w Action
-  creatureLink exhibit =
-    HH.button
-      [ HP.class_ (HH.ClassName "math-button")
-      , HE.onClick \_ -> Navigated (ZooPage exhibit.creature.species)
-      ]
-      [ HH.text exhibit.creature.title ]
 
 museumInvite :: forall w. HH.HTML w Action
 museumInvite =

@@ -9,6 +9,7 @@ module Zoo.Law
   ( LawName(..)
   , Room(..)
   , CoverEdge(..)
+  , Definition(..)
   , Law
   , laws
   , coverEdges
@@ -56,10 +57,18 @@ derive instance Ord LawName
 instance Show LawName where
   show = snippetName
 
+-- | For an anatomy-room equation: is it how matryoshka 1.0.0 defines the
+-- | scheme (read from its source), or a theorem the test suite checks?
+data Definition
+  = DefinedThisWay
+  | ProvedEqual
+
+derive instance Eq Definition
+
 -- | Where in the museum a law is shown.
 data Room
   = CoverRoom
-  | AnatomyRoom
+  | AnatomyRoom Definition
 
 derive instance Eq Room
 
@@ -101,15 +110,19 @@ laws =
   , { name: GapoReflects, room: CoverRoom, edges: [ duality Zygo Gapo ] }
   , { name: HistoReflects, room: CoverRoom, edges: [ duality Histo Futu ] }
   , { name: FutuReflects, room: CoverRoom, edges: [ duality Histo Futu ] }
-  , { name: CataIsGcata, room: AnatomyRoom, edges: [] }
-  , { name: ParaIsGcata, room: AnatomyRoom, edges: [] }
-  , { name: ZygoIsGcata, room: AnatomyRoom, edges: [] }
-  , { name: HistoIsGcata, room: AnatomyRoom, edges: [] }
-  , { name: AnaIsGana, room: AnatomyRoom, edges: [] }
-  , { name: ApoIsGana, room: AnatomyRoom, edges: [] }
-  , { name: GapoIsGana, room: AnatomyRoom, edges: [] }
-  , { name: FutuIsGana, room: AnatomyRoom, edges: [] }
+  , { name: CataIsGcata, room: AnatomyRoom ProvedEqual, edges: [] }
+  , { name: ParaIsGcata, room: AnatomyRoom ProvedEqual, edges: [] }
+  , { name: ZygoIsGcata, room: AnatomyRoom DefinedThisWay, edges: [] }
+  , { name: HistoIsGcata, room: AnatomyRoom DefinedThisWay, edges: [] }
+  , { name: AnaIsGana, room: AnatomyRoom ProvedEqual, edges: [] }
+  , { name: ApoIsGana, room: AnatomyRoom ProvedEqual, edges: [] }
+  , { name: GapoIsGana, room: AnatomyRoom ProvedEqual, edges: [] }
+  , { name: FutuIsGana, room: AnatomyRoom DefinedThisWay, edges: [] }
   ]
+
+-- | (zygo = gcata (distZygo f), histo = gcata distHisto and futu = gana
+-- | distFutu are matryoshka's own definitions, in Matryoshka.Fold and
+-- | Matryoshka.Unfold; cata, para, ana, apo and gapo it defines directly.)
 
 -- | The cover's edges: exactly those some law licenses, each once.
 coverEdges :: Array CoverEdge

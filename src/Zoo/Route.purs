@@ -19,6 +19,7 @@ data Route
   | ZooPage Species
   | MuseumInvite
   | MuseumPage Species
+  | AnatomyRoom
 
 derive instance Eq Route
 
@@ -34,12 +35,14 @@ printRoute = case _ of
   ZooPage species -> "#/zoo/" <> speciesSlug species
   MuseumInvite -> "#/museum"
   MuseumPage species -> "#/museum/" <> speciesSlug species
+  AnatomyRoom -> "#/museum/anatomy"
 
 parseRoute :: String -> Route
 parseRoute hash = fromMaybe Cover do
   path <- stripPrefix (Pattern "#/") hash
   case stripPrefix (Pattern "zoo/") path, stripPrefix (Pattern "museum/") path of
     Just slug, _ -> ZooPage <$> speciesFromSlug slug
+    _, Just "anatomy" -> Just AnatomyRoom
     _, Just slug -> MuseumPage <$> speciesFromSlug slug
     Nothing, Nothing
       | path == "museum" -> Just MuseumInvite

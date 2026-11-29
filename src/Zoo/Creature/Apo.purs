@@ -12,6 +12,12 @@ module Zoo.Creature.Apo
   , observed
   , trace
   , exhibit
+  , rows
+  , suffixKey
+  , outputKey
+  , outputCell
+  , leaf
+  , copied
   , stepTheScheme
   , stepExpandTheCoalgebra
   , stepChooseTheList
@@ -84,25 +90,11 @@ observed = observeApo (insert newcomer) sorted
 -- | `out.…`). A seed is a suffix of the input; when apo hands one over with
 -- | `Left`, those very cells, keys and all, move into the output row.
 trace :: Array Frame
-trace = replay (stage [ input, (outputCell root "seed") { role = Seed } `leaf` [] ]) (change <$> observed.steps)
+trace = replay rows (change <$> observed.steps)
   where
-  input = map (_ { tones = [ "input" ] }) (rekey "in" (structureOf (const cellLabel) sorted))
-  inputLength = Array.length (toArray sorted) + 1
-
-  -- The input cell where a suffix of the input starts.
-  suffixKey :: List Int -> String
-  suffixKey suffix = "in." <> pathKey (Path (Array.replicate (inputLength - Array.length (toArray suffix) - 1) 0))
-
-  outputKey path = "out." <> pathKey path
-  outputCell path label = (mark path label) { key = outputKey path }
-  leaf current children = mkTree current (List.fromFoldable children)
-
   change step tree = case step.layer of
     Nil -> replaceSubtree (outputKey step.path) (leaf ((outputCell step.path "Nil") { phase = Active }) []) tree
-    Cons element (Right _) ->
-      replaceSubtree (outputKey step.path)
-        (leaf ((outputCell step.path (show element)) { phase = Active }) [ leaf ((outputCell (child step.path 0) "seed") { role = Seed }) [] ])
-        (edit (suffixKey step.seed) (_ { phase = Discarded }) tree)
+    Cons element (Right _) -> copied step.path element step.seed tree
     Cons element (Left rest) ->
       let
         reused = map (_ { phase = Reused }) (fromMaybe (leaf (mark root "?") []) (subtreeKeyed (suffixKey rest) tree))
@@ -110,6 +102,36 @@ trace = replay (stage [ input, (outputCell root "seed") { role = Seed } `leaf` [
         replaceSubtree (outputKey step.path)
           (leaf ((outputCell step.path (show element)) { phase = Active }) [ reused ])
           (removeKeys [ suffixKey rest ] tree)
+
+-- | The starting rows: the sorted list (keys `in.…`) above, and a seed for
+-- | the output (keys `out.…`) below.
+rows :: Tree Mark
+rows = stage [ input, (outputCell root "seed") { role = Seed } `leaf` [] ]
+  where
+  input = map (_ { tones = [ "input" ] }) (rekey "in" (structureOf (const cellLabel) sorted))
+
+-- | The input cell where a suffix of the input starts.
+suffixKey :: List Int -> String
+suffixKey suffix = "in." <> pathKey (Path (Array.replicate (inputLength - Array.length (toArray suffix) - 1) 0))
+  where
+  inputLength = Array.length (toArray sorted) + 1
+
+outputKey :: Path -> String
+outputKey path = "out." <> pathKey path
+
+outputCell :: Path -> String -> Mark
+outputCell path label = (mark path label) { key = outputKey path }
+
+leaf :: Mark -> Array (Tree Mark) -> Tree Mark
+leaf current children = mkTree current (List.fromFoldable children)
+
+-- | One cell copied into the output from the input suffix it came from, with
+-- | a seed for the rest beneath it.
+copied :: Path -> Int -> List Int -> Tree Mark -> Tree Mark
+copied path element suffix tree =
+  replaceSubtree (outputKey path)
+    (leaf ((outputCell path (show element)) { phase = Active }) [ leaf ((outputCell (child path 0) "seed") { role = Seed }) [] ])
+    (edit (suffixKey suffix) (_ { phase = Discarded }) tree)
 
 subtreeKeyed :: String -> Tree Mark -> Maybe (Tree Mark)
 subtreeKeyed key node

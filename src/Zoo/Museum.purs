@@ -5,6 +5,9 @@
 -- | same trace the Zoo draws, with a scrubber.
 module Zoo.Museum
   ( page
+  , Navigation
+  , sidenav
+  , prose
   ) where
 
 import Prelude
@@ -22,6 +25,8 @@ import Zoo.Derivation (Change(..), changes, tellsMoreThan)
 import Zoo.Exhibit (Exhibit)
 import Zoo.Law (CoverEdge(..), dualOf, laws)
 import Zoo.LawText (lawSnippet)
+import Zoo.Lazy (sidebarsFor)
+import Zoo.Transformation (transformationsFor)
 import Zoo.PlateView (Controls(..))
 import Zoo.PlateView as PlateView
 import Zoo.Register (DerivationStep)
@@ -32,6 +37,7 @@ import Zoo.Typeset (codeBlock, renderedType, signature)
 type Navigation action =
   { toMuseum :: Species -> action
   , toZoo :: Species -> action
+  , toAnatomy :: action
   }
 
 page
@@ -45,7 +51,7 @@ page navigation exhibits exhibit =
   HH.main [ HP.class_ (HH.ClassName "chapter math-chapter") ]
     [ HH.div [ HP.class_ (HH.ClassName "museum-header") ]
         [ HH.span [ HP.class_ (HH.ClassName "museum-label") ] [ HH.text "The Anatomical Museum" ] ]
-    , sidenav navigation exhibits exhibit
+    , sidenav navigation exhibits (Just exhibit.creature.species)
     , HH.div [ HP.class_ (HH.ClassName "math-page") ]
         [ HH.header [ HP.class_ (HH.ClassName "math-header") ]
             [ HH.h2 [ HP.class_ (HH.ClassName "math-title") ] [ HH.text exhibit.creature.museumTitle ]
@@ -64,6 +70,7 @@ page navigation exhibits exhibit =
             , controls: Scrubber
             , caption: Just exhibit.museum.plateCaption
             }
+        , HH.div [ HP.class_ (HH.ClassName "museum-transformations") ] (transformation <$> transformationsFor exhibit.creature.species)
         , HH.hr [ HP.class_ (HH.ClassName "math-rule") ]
         , HH.div [ HP.class_ (HH.ClassName "math-substitution-banner") ]
             [ HH.text exhibit.museum.example ]
@@ -73,8 +80,9 @@ page navigation exhibits exhibit =
             (exhibit.museum.notes <#> \note -> HH.p [ HP.class_ (HH.ClassName "museum-note") ] (prose note))
         , relatives
         , duality
+        , HH.div_ (sidebarOf <$> sidebarsFor exhibit.creature.species)
         , HH.div [ HP.class_ (HH.ClassName "math-punchline") ]
-            [ HH.blockquote_ [ HH.text exhibit.museum.punchline ] ]
+            [ HH.blockquote_ (prose exhibit.museum.punchline) ]
         , colophon
         ]
     ]
@@ -96,6 +104,31 @@ page navigation exhibits exhibit =
               <> changeList (Array.index exhibit.museum.derivation (index - 1)) current
           )
       ]
+
+  -- One law, animated (Zoo.Transformation): the law's code, then the plate
+  -- that becomes the other creature's, with its scrubber.
+  transformation one =
+    HH.section [ HP.class_ (HH.ClassName "museum-transformation") ]
+      [ HH.p [ HP.class_ (HH.ClassName "museum-note") ] [ HH.text "One law, animated: the plate above becomes another creature's, by the law below." ]
+      , codeBlock "museum-code" one.law
+      , HH.slot_ plateSlot ("transformation-" <> one.name) PlateView.component
+          { container: "transformation-" <> one.name
+          , colour: one.colour
+          , style: one.style
+          , sizing: one.frames
+          , frames: one.frames
+          , controls: Scrubber
+          , caption: Just one.caption
+          }
+      ]
+
+  -- A sidebar: a short essay with compiled code.
+  sidebarOf one =
+    HH.aside [ HP.class_ (HH.ClassName "museum-sidebar") ]
+      ( [ HH.h3 [ HP.class_ (HH.ClassName "museum-sidebar-title") ] [ HH.text one.title ] ]
+          <> (one.paragraphs <#> \paragraph -> HH.p [ HP.class_ (HH.ClassName "museum-note") ] (prose paragraph))
+          <> (codeBlock "museum-code" <$> one.code)
+      )
 
   -- The specialisation laws that join this creature to its relatives on the
   -- cover, each as the code the test suite runs.
@@ -185,16 +218,16 @@ prose text = Array.mapWithIndex piece (split (Pattern "`") text)
     | index `mod` 2 == 1 = HH.code_ [ HH.text part ]
     | otherwise = HH.text part
 
-sidenav :: forall action w. Navigation action -> Array Exhibit -> Exhibit -> HH.HTML w action
+sidenav :: forall action w. Navigation action -> Array Exhibit -> Maybe Species -> HH.HTML w action
 sidenav navigation exhibits current =
   HH.nav [ HP.class_ (HH.ClassName "museum-sidenav") ]
-    ( exhibits <#> \exhibit ->
+    ( (exhibits <#> \exhibit ->
         let
           Colour colour = exhibit.creature.colour
           prefix = Array.head (split (Pattern "morphism") exhibit.creature.museumTitle)
         in
           HH.div
-            [ HP.class_ (HH.ClassName ("sidenav-entry" <> if exhibit.creature.species == current.creature.species then " active" else "")) ]
+            [ HP.class_ (HH.ClassName ("sidenav-entry" <> if Just exhibit.creature.species == current then " active" else "")) ]
             [ HH.button
                 [ HP.class_ (HH.ClassName "sidenav-prefix")
                 , HP.style ("--morph-color: " <> colour)
@@ -210,4 +243,11 @@ sidenav navigation exhibits current =
                 ]
                 [ HH.text "morphism" ]
             ]
+      )
+        <> [ HH.div [ HP.class_ (HH.ClassName "sidenav-divider") ] [ HH.text "❧" ]
+           , HH.div [ HP.class_ (HH.ClassName ("sidenav-entry" <> if current == Nothing then " active" else "")) ]
+               [ HH.button [ HP.class_ (HH.ClassName "sidenav-paper-link"), HE.onClick \_ -> navigation.toAnatomy ]
+                   [ HH.text "The anatomy room" ]
+               ]
+           ]
     )
