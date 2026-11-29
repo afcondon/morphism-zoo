@@ -1,0 +1,16 @@
+# Crops for the Audubon (and Beagle) plates' web copies, as fractions of
+# the scan: left, top, width, height. They keep the birds and drop the
+# blank sheet and the engraved captions. `make plates` reads this file.
+# file	left	top	width	height
+cata	0.05	0.03	0.90	0.82
+ana	0.02	0.02	0.96	0.85
+hylo	0.04	0.02	0.92	0.86
+para	0.02	0.02	0.96	0.80
+apo	0.29	0.33	0.43	0.33
+histo	0.10	0.05	0.80	0.80
+futu	0.04	0.05	0.92	0.86
+zygo	0.28	0.17	0.64	0.56
+gapo	0.00	0.02	1.00	0.86
+mutu	0.05	0.02	0.92	0.88
+dyna	0.05	0.03	0.90	0.91
+reptile-house	0.10	0.18	0.84	0.66
