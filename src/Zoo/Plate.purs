@@ -313,6 +313,7 @@ nodeClasses at =
     <> roleClass "plate-node" at.mark
     <> (if at.mark.path == root && at.mark.role == Cell then " plate-node--root" else "")
     <> Array.foldMap (\tone -> " plate-node--" <> tone) at.mark.tones
+    <> (if isJust at.mark.value then " plate-node--valued" else "")
 
 leafClass :: String -> Placed -> String
 leafClass base at = if at.leaf then " " <> base <> "--leaf" else " " <> base <> "--branch"

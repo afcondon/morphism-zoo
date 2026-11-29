@@ -28,12 +28,13 @@ import Data.String (joinWith)
 import Data.Tuple (Tuple(..))
 import Matryoshka (class Recursive, GAlgebra, histo)
 import Zoo.Functor.Natural (Natural, NaturalF(..), fromInt, toInt)
+import Zoo.Creature.Cata as Cata
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
-import Zoo.Story (declaredName, derivation, stepFrames, valueOf)
-import Zoo.Trace.Frame (Frame, activeMarks, foldFrames, marks)
+import Zoo.Story (valuesHeld, declaredName, derivation, stepFrames, valueOf)
+import Zoo.Trace.Frame (Memory(..), Frame, activeMarks, foldFrames, marks)
 import Zoo.Trace.Observe (FoldStep, Observed, observeHisto)
 import Zoo.Trace.Path (Path, child, depth)
 
@@ -74,7 +75,7 @@ observed = observeHisto fibonacci number
 -- | The chain of successors, from 7 down to zero, labelled with the number
 -- | each node stands for. The two memories the algebra reads are outlined.
 trace :: Array Frame
-trace = foldFrames { label: standsFor, value: show, recalled: twoBelow } number observed.steps
+trace = foldFrames { label: standsFor, value: show, recalled: twoBelow, memory: Keeps } number observed.steps
   where
   standsFor :: Path -> NaturalF Unit -> String
   standsFor path _ = show (toInt number - depth path)
@@ -147,7 +148,9 @@ museum =
   , punchline: "Histo is cata with a memory: each child arrives as a Cofree of every result beneath it, so the algebra can look back as far as it likes. Cata is histo looking back no further than one step."
   , plateCaption: "Plate VIII. The memory fills from zero upwards; at each step the two results the algebra reads from it are outlined."
   , notes:
-      [ "`" <> show (Array.length observed.steps) <> "` applications of the algebra for the Fibonacci number of `" <> show (toInt number)
+      [ "Cata lets go of each child once its algebra has used it, and ends as `" <> show (valuesHeld Cata.trace)
+          <> "` value; histo keeps them all, and ends with `" <> show (valuesHeld trace) <> "` answers in view. That memory is the point."
+      , "`" <> show (Array.length observed.steps) <> "` applications of the algebra for the Fibonacci number of `" <> show (toInt number)
           <> "`: one per number, because every earlier answer is in the memory."
       ]
   }

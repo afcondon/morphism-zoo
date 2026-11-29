@@ -30,9 +30,9 @@ import Zoo.Functor.Expression (Expression, ExpressionF(..), add, layerLabel, lit
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, Panel, ZooRegister)
-import Zoo.Story (declaredName, derivation, listed, valueOf)
+import Zoo.Story (declaredName, derivation, listed, previous, valueOf)
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
-import Zoo.Trace.Frame (Frame, Mark, Phase(..), childrenOf, firstFrameWhere, foldFrames, isLeaf, lastFrame, marks)
+import Zoo.Trace.Frame (Memory(..), Frame, Mark, Phase(..), childrenOf, firstFrameWhere, foldFrames, isLeaf, lastFrame, marks)
 import Zoo.Trace.Observe (FoldStep, Observed, observeCata)
 import Zoo.Trace.Path (Path, root)
 
@@ -77,7 +77,7 @@ observed = observeCata evaluate expression
 
 -- | One frame before the fold, and one after each application of `evaluate`.
 trace :: Array Frame
-trace = foldFrames { label: const layerLabel, value: show, recalled: const [] } expression observed.steps
+trace = foldFrames { label: const layerLabel, value: show, recalled: const [], memory: Consumes } expression observed.steps
 
 exhibit :: Exhibit
 exhibit = { creature, trace, style: { orientation: Downward, values: InDisc, family: Folding }, zoo, museum }
@@ -147,7 +147,7 @@ zoo =
     pure
       { frame
       , speech: "Cata walks down to the leaves first. "
-          <> listed (valueOf <$> childrenOf working.path frame)
+          <> listed (valueOf <$> childrenOf working.path (previous trace frame))
           <> " are already numbers, so "
           <> sum frame working
           <> "!"
@@ -172,13 +172,13 @@ zoo =
 
   operatorActive :: (Path -> Boolean) -> Frame -> Boolean
   operatorActive wanted frame = case active frame of
-    Just mark -> not (isLeaf mark frame) && wanted mark.path
+    Just mark -> not (isLeaf mark (previous trace frame)) && wanted mark.path
     Nothing -> false
 
   -- "2 × 3 = 6": a node's operator between its children's values, and its own.
   sum :: Frame -> Mark -> String
   sum frame mark =
-    joinWith (" " <> mark.label <> " ") (valueOf <$> childrenOf mark.path frame) <> " = " <> valueOf mark
+    joinWith (" " <> mark.label <> " ") (valueOf <$> childrenOf mark.path (previous trace frame)) <> " = " <> valueOf mark
 
 -- -----------------------------------------------------------------------------
 -- The Museum register

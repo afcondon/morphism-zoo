@@ -30,7 +30,7 @@ import Zoo.Functor.List (List, ListF(..))
 import Zoo.Generated.Snippets (Snippet, snippets)
 import Zoo.Plate (Family(..), Orientation(..), Style, Values(..))
 import Zoo.Species (Colour, Species(..))
-import Zoo.Trace.Frame (Frame, Mark, Phase(..), edit, editPath, replaceSubtree, replay, structureOf)
+import Zoo.Trace.Frame (Frame, Mark, Phase(..), edit, editPath, ghostBelow, replaceSubtree, replay, structureOf)
 import Zoo.Trace.Observe (GapoSeed(..), GapoStep, Observed, observeGapo, observeZygo)
 import Zoo.Trace.Path (child, root, subtreeAt)
 
@@ -70,7 +70,7 @@ paraBecomesZygo =
   , frames: framed (Array.catMaybes [ noted "as it was: " "para" <$> paraFinal, noted "embed: " "zygo" <$> paraFinal, zygoFinal ])
   , style: { orientation: Downward, values: InDisc, family: Folding }
   , colour: Para.creature.colour
-  , caption: "Para becoming zygo with embed as its helper. The originals para hands its algebra become the values of a helper fold that rebuilds each subtree; the printed text, node for node, stays the same."
+  , caption: "Para becoming zygo with embed as its helper. The originals para keeps in view (faint) become the values of a helper fold that rebuilds each subtree; the printed result stays the same."
   }
   where
   paraFinal = finalStructure Para.trace
@@ -79,17 +79,21 @@ paraBecomesZygo =
   -- children the subtrees the helper rebuilt for them.
   zygoRun = observeZygo embed Para.print expression
   zygoFinal = finalStructure (replay (structureOf (const layerLabel) expression) (change <$> zygoRun.steps))
+  -- The printed values are consumed as para's are; what stays below each
+  -- node is what the helper rebuilt, as a ghost.
   change step tree =
-    foldl
-      (\current { index, rebuilt } -> editPath (child step.path index) (_ { note = Just ("embed: " <> written rebuilt), tones = [ "zygo" ] }) current)
-      (editPath step.path (_ { phase = Done, value = Just step.result, tones = [ "zygo" ] }) tree)
-      (Array.mapWithIndex (\index rebuilt -> { index, rebuilt }) step.helpers)
+    ghostBelow step.path
+      ( foldl
+          (\current { index, rebuilt } -> editPath (child step.path index) (_ { note = Just ("embed: " <> written rebuilt), tones = [ "zygo" ] }) current)
+          (editPath step.path (_ { phase = Done, value = Just step.result, tones = [ "zygo" ] }) tree)
+          (Array.mapWithIndex (\index rebuilt -> { index, rebuilt }) step.helpers)
+      )
 
   noted :: String -> String -> Tree Mark -> Tree Mark
   noted prefix tone = map \current ->
     current
       { phase = Done
-      , tones = [ tone ]
+      , tones = Array.nub (Array.snoc (Array.filter (\existing -> existing /= "para" && existing /= "zygo") current.tones) tone)
       , note =
           if current.path == root then Nothing
           else (\original -> prefix <> written original) <$> subtreeAt current.path expression

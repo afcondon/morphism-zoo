@@ -36,7 +36,7 @@ import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
 import Zoo.Story (derivation, stepFrames)
-import Zoo.Trace.Frame (Frame, Phase(..), editPath, replay, structureOf)
+import Zoo.Trace.Frame (Frame, Phase(..), consume, editPath, regrow, replay, structureOf)
 import Zoo.Trace.Observe (MutuStep(..), Observed, observeMutu)
 import Zoo.Trace.Path (Path, depth)
 
@@ -90,14 +90,21 @@ sharedApplications = 2 * (toInt number + 1)
 
 -- | Each step lights the node one algebra is working on, toned by which.
 trace :: Array Frame
-trace = replay (structureOf standsFor number) (change <$> observed.steps)
+trace = replay input (change <$> observed.steps)
   where
+  input = structureOf standsFor number
+
   standsFor :: Path -> NaturalF Unit -> String
   standsFor path _ = show (toInt number - depth path)
 
+  -- Each step consumes the children it used. matryoshka's mutu then walks
+  -- back down the input to ask again, so a consumed node can grow back.
   change = case _ of
-    FirstAlgebra step -> editPath step.path (_ { phase = Active, value = Just ("odd? " <> answer step.result), tones = [ "first" ] })
-    SecondAlgebra step -> editPath step.path (_ { phase = Active, value = Just ("even? " <> answer step.result), tones = [ "second" ] })
+    FirstAlgebra step -> applied step.path ("odd? " <> answer step.result) "first"
+    SecondAlgebra step -> applied step.path ("even? " <> answer step.result) "second"
+
+  applied path value tone tree =
+    consume path (editPath path (_ { phase = Active, value = Just value, tones = [ tone ] }) (regrow input path tree))
 
 answer :: Boolean -> String
 answer = if _ then "yes" else "no"

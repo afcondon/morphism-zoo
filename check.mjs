@@ -228,6 +228,23 @@ const allCreatures = ["cata", "ana", "para", "apo", "histo", "futu", "zygo", "ga
 const chosen = process.argv.slice(3);
 const creatures = chosen.length ? allCreatures.filter((c) => chosen.includes(c)) : allCreatures;
 
+// A fold that consumes ends as one live value; a fold with memory ends with
+// every cell still holding its value.
+const consuming = ["cata", "para", "zygo", "mutu", "hylo"];
+const remembering = { histo: 8, dyna: 11 };
+const finalValues = (creature) => async (figure, step, total) => {
+  if (step !== total) return;
+  const live = await figure.$$eval(".plate-node--valued:not(.plate-node--ghost)", (els) => els.length);
+  const cells = await figure.$$eval(".plate-node:not(.plate-node--ghost)", (els) => els.length);
+  if (consuming.includes(creature)) expect(live === 1, `${creature}: the fold ends as exactly one live value disc (${live})`);
+  if (remembering[creature]) expect(live === remembering[creature] && cells === remembering[creature],
+    `${creature}: the fold keeps its memory: all ${remembering[creature]} cells hold their values at the end (${live} of ${cells})`);
+};
+const atEveryFrame = (creature) => async (figure, step, total, memory) => {
+  if (special[creature]) await special[creature](figure, step, total, memory);
+  await finalValues(creature)(figure, step, total);
+};
+
 // The registry, from the compiled program: what the cover must draw.
 const law = await import(join(here, "output", "Zoo.Law", "index.js"));
 const nameOf = (value) => value.constructor.name;
@@ -350,6 +367,11 @@ for (const creature of creatures) {
     els.map((el) => ({ speech: el.querySelector(".speech-bubble")?.textContent ?? "", nodes: el.querySelectorAll(".plate-node").length })));
   expect(panels.length === 4 && panels.every((p) => p.nodes > 0 && p.speech.length > 0),
     `${creature}: four panels, each drawn and spoken (${panels.map((p) => p.nodes)})`);
+  if (consuming.includes(creature)) {
+    const lastPanel = (await page.$$(".page-current .comic-strip .comic-panel")).at(-1);
+    const live = lastPanel ? await lastPanel.$$eval(".plate-node--valued:not(.plate-node--ghost)", (els) => els.length) : 0;
+    expect(live === 1, `${creature}: the last panel shows the fold as one value (${live})`);
+  }
   const panelBlanks = [];
   for (const panel of await page.$$(".page-current .comic-strip .comic-panel")) panelBlanks.push(...(await unlabelledIn(panel)));
   expect(panelBlanks.length === 0,
@@ -362,7 +384,7 @@ for (const creature of creatures) {
     `${creature}: the (co)algebra, full width below the strip, set by Specimen in the picture-book skin`);
   await settle(600);
   await shoot(`new-${creature}-zoo`);
-  expect((await scrubAll(`${creature} zoo replay`, special[creature])) === 1, `${creature}: the Zoo page has one scrubbed plate`);
+  expect((await scrubAll(`${creature} zoo replay`, atEveryFrame(creature))) === 1, `${creature}: the Zoo page has one scrubbed plate`);
 
   console.log(`${creature}: Museum page`);
   await visit(`#/museum/${creature}`);
@@ -388,7 +410,7 @@ for (const creature of creatures) {
   } else expect(false, `${creature}: the Museum page has a way back to the Zoo`);
   await settle(600);
   await shoot(`new-${creature}-museum`);
-  expect((await scrubAll(`${creature} museum plate`, special[creature])) === 1, `${creature}: the Museum page has one scrubbed plate`);
+  expect((await scrubAll(`${creature} museum plate`, atEveryFrame(creature))) === 1, `${creature}: the Museum page has one scrubbed plate`);
 }
 
 expect(errors.length === 0, `no console errors${errors.length ? ": " + errors.join(" / ") : ""}`);

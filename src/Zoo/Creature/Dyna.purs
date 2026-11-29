@@ -31,11 +31,12 @@ import Data.Array as Array
 import Data.Maybe (Maybe(..), fromMaybe)
 import Data.Tuple (Tuple(..))
 import Matryoshka (Coalgebra, GAlgebra, ana, dyna)
+import Zoo.Creature.Cata as Cata
 import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
-import Zoo.Story (declaredName, derivation, listed, stepFrames, valueOf)
-import Zoo.Trace.Frame (Frame, activeMarks, foldFrames, marks)
+import Zoo.Story (valuesHeld, declaredName, derivation, listed, stepFrames, valueOf)
+import Zoo.Trace.Frame (Memory(..), Frame, activeMarks, foldFrames, marks)
 import Zoo.Trace.Path (Path(..), depth)
 import Zoo.Functor.Natural (Natural, NaturalF(..))
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
@@ -112,7 +113,7 @@ observed = observeDyna countWays amounts target
 -- | out; each step solves one, and the amounts it reads from memory (one
 -- | coin's worth below, for each coin) are outlined.
 trace :: Array Frame
-trace = foldFrames { label: amountAt, value: \ways -> show (fromMaybe 0 (Array.last ways.ways)), recalled } laidOut observed.steps
+trace = foldFrames { label: amountAt, value: \ways -> show (fromMaybe 0 (Array.last ways.ways)), recalled, memory: Keeps } laidOut observed.steps
   where
   -- The layers the coalgebra lays out, as one structure, to draw them.
   laidOut :: Natural
@@ -196,7 +197,9 @@ museum =
   , punchline: "Dyna is histo after ana: the coalgebra lays out the subproblems, and the algebra solves each with every smaller answer at hand. That is dynamic programming."
   , plateCaption: "Plate XI. The amounts from 10 down to 0; each is solved in turn, reading back one coin's worth below for each coin (outlined)."
   , notes:
-      [ "`" <> show (Array.length observed.steps) <> "` applications of the algebra, one per amount from `" <> show target
+      [ "Cata lets go of each child once its algebra has used it, and ends as `" <> show (valuesHeld Cata.trace)
+          <> "` value; dyna keeps them all, and ends with `" <> show (valuesHeld trace) <> "` solved amounts in view. That memory is the point."
+      , "`" <> show (Array.length observed.steps) <> "` applications of the algebra, one per amount from `" <> show target
           <> "` down to `0`. The steps of the coalgebra are not in the trace: dyna has no monadic variant, and a widened carrier only sees the algebra (GAPS.md)."
       ]
   }

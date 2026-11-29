@@ -36,8 +36,8 @@ import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
-import Zoo.Story (declaredName, derivation, listed, valueOf)
-import Zoo.Trace.Frame (Frame, Mark, activeMarks, childrenOf, foldFrames, isLeaf, lastFrame, marks)
+import Zoo.Story (declaredName, derivation, listed, previous, valueOf)
+import Zoo.Trace.Frame (Memory(..), Frame, Mark, activeMarks, childrenOf, foldFrames, isLeaf, lastFrame, marks)
 import Zoo.Trace.Observe (FoldStep, Observed, observePara)
 import Zoo.Trace.Path (Path, child, root, subtreeAt)
 
@@ -102,7 +102,7 @@ observed = observePara print expression
 
 -- | The algebra reads the original children, so they light up when it does.
 trace :: Array Frame
-trace = foldFrames { label: const layerLabel, value: identity, recalled: originals } expression observed.steps
+trace = foldFrames { label: const layerLabel, value: identity, recalled: originals, memory: KeepsOriginals } expression observed.steps
   where
   originals :: Path -> Array Path
   originals path = [ child path 0, child path 1 ]
@@ -171,7 +171,7 @@ zoo =
   verdicts :: Frame -> Mark -> String
   verdicts frame working =
     let
-      children = childrenOf working.path frame
+      children = childrenOf working.path (previous trace frame)
       wrapped current = contains (Pattern ("(" <> valueOf current <> ")")) (valueOf working)
       described current = case subtreeAt current.path expression of
         Just original -> "the " <> kindName (project original) <> " " <> written original

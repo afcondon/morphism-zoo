@@ -6,17 +6,19 @@ module Zoo.Story
   , declaredName
   , valueOf
   , stepFrames
+  , previous
+  , valuesHeld
   ) where
 
 import Prelude
 
 import Data.Array as Array
-import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.String (Pattern(..), joinWith, split)
 import Data.Tuple (Tuple)
 import Zoo.Generated.Snippets (Snippet)
 import Zoo.Register (DerivationStep)
-import Zoo.Trace.Frame (Frame, Mark)
+import Zoo.Trace.Frame (Frame, Mark, marks)
 
 -- | "2, 3 and 10".
 listed :: Array String -> String
@@ -53,3 +55,13 @@ valueOf current = fromMaybe current.label current.value
 -- | Each frame after the first, paired with the step that produced it.
 stepFrames :: forall step. Array Frame -> Array step -> Array (Tuple Frame step)
 stepFrames frames steps = Array.zip (Array.drop 1 frames) steps
+
+-- | The frame before this one, where a consuming fold's children were
+-- | still in view; the frame itself if it is the first.
+previous :: Array Frame -> Frame -> Frame
+previous frames frame = fromMaybe frame (Array.index frames (frame.step - 1))
+
+-- | How many values the last frame holds: one for a fold that consumes, all
+-- | of them for a fold with memory.
+valuesHeld :: Array Frame -> Int
+valuesHeld frames = maybe 0 (\frame -> Array.length (Array.filter (\current -> isJust current.value) (marks frame))) (Array.last frames)

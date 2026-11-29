@@ -27,6 +27,10 @@ module Zoo.Trace.Frame
   , prune
   , foldFrames
   , FoldPicture
+  , Memory(..)
+  , consume
+  , regrow
+  , ghostBelow
   , unfoldChange
   , marks
   , childrenOf
@@ -45,13 +49,13 @@ import Control.Comonad.Env.Trans (EnvT(..))
 import Data.Array as Array
 import Data.Foldable (class Foldable, find)
 import Data.List as List
-import Data.Maybe (Maybe(..))
+import Data.Maybe (Maybe(..), maybe)
 import Data.Traversable (class Traversable)
 import Data.Tree (Tree, mkTree)
 import Data.Tuple (Tuple(..))
 import Matryoshka (class Recursive, Algebra, cata)
 import Zoo.Trace.Observe (FoldStep, UnfoldStep)
-import Zoo.Trace.Path (Path, numberChildren, parent, pathKey, root, withPaths)
+import Zoo.Trace.Path (Path(..), numberChildren, parent, pathKey, root, withPaths)
 
 data Phase
   = Pending
@@ -166,10 +170,23 @@ type FoldPicture f a =
   { label :: Path -> f Unit -> String
   , value :: a -> String
   , recalled :: Path -> Array Path
+  , memory :: Memory
   }
 
--- | The frames of a fold: the structure is fixed, and each step turns one
--- | node `Active` with its value.
+-- | What a fold does with its children's values once its algebra has used
+-- | them. A plain fold consumes them: the children go, and the fold ends as
+-- | one value. Para consumes the values too, but the original subtree stays
+-- | in view, faint, because para may still inspect it. A fold with memory
+-- | (histo, dyna) keeps every value: that is its point.
+data Memory
+  = Consumes
+  | KeepsOriginals
+  | Keeps
+
+derive instance Eq Memory
+
+-- | The frames of a fold: each step gives one node its value, `Active`;
+-- | a consuming fold then lets go of that node's children.
 foldFrames
   :: forall t f a
    . Recursive t f
@@ -178,13 +195,74 @@ foldFrames
   -> t
   -> Array (FoldStep a)
   -> Array Frame
-foldFrames picture structure steps = replay (structureOf picture.label structure) (change <$> steps)
+foldFrames picture structure steps = replay input (change <$> steps)
   where
+  input = structureOf picture.label structure
+
   change step tree =
-    Array.foldl recall (editPath step.path (_ { phase = Active, value = Just (picture.value step.result) }) tree)
-      (picture.recalled step.path)
+    let
+      valued = editPath step.path (_ { phase = Active, value = Just (picture.value step.result) }) (regrow input step.path tree)
+      remembered = case picture.memory of
+        Consumes -> consume step.path valued
+        KeepsOriginals -> ghostBelow step.path valued
+        Keeps -> valued
+    in
+      Array.foldl recall remembered (picture.recalled step.path)
 
   recall tree path = editPath path (\current -> current { tones = Array.snoc current.tones "recalled" }) tree
+
+-- | The algebra has used the children at this path: they go.
+consume :: Path -> Tree Mark -> Tree Mark
+consume path = go
+  where
+  go node
+    | (head node).path == path && (head node).role /= Stage = mkCofree (head node) List.Nil
+    | otherwise = mkCofree (head node) (map go (tail node))
+
+-- | The values below this path are used up, but the original subtree stays,
+-- | as a ghost: its labels, no values.
+ghostBelow :: Path -> Tree Mark -> Tree Mark
+ghostBelow path = map \current ->
+  if current.role /= Stage && current.path /= path && isBelow current.path then
+    current { value = Nothing, phase = Done, tones = Array.nub (Array.snoc (Array.filter (_ /= "recalled") current.tones) "ghost") }
+  else current
+  where
+  isBelow other = case unwrapPath other, unwrapPath path of
+    steps, prefix -> Array.length steps > Array.length prefix && Array.take (Array.length prefix) steps == prefix
+  unwrapPath (Path steps) = steps
+
+-- | Make sure the node at a path is there, taking it (and everything below
+-- | it) from the input again if a consuming step let it go. Only a fold that
+-- | walks the input twice needs this: matryoshka's `mutu` does.
+regrow :: Tree Mark -> Path -> Tree Mark -> Tree Mark
+regrow input path tree =
+  if present tree then tree
+  else case parent path of
+    Nothing -> tree
+    Just above ->
+      let
+        -- Growing the parent back brings its whole input subtree, this
+        -- node included; only attach this node if that did not.
+        grown = regrow input above tree
+      in
+        if present grown then grown
+        else maybe grown (\subtree -> attach above subtree grown) (subtreeAtPath path input)
+  where
+  present = Array.any (\current -> current.path == path && current.role /= Stage) <<< Array.fromFoldable
+
+subtreeAtPath :: Path -> Tree Mark -> Maybe (Tree Mark)
+subtreeAtPath path node
+  | (head node).path == path && (head node).role /= Stage = Just node
+  | otherwise = Array.head (Array.mapMaybe (subtreeAtPath path) (Array.fromFoldable (tail node)))
+
+-- | Put a subtree back among a node's children, in path order.
+attach :: Path -> Tree Mark -> Tree Mark -> Tree Mark
+attach above subtree = go
+  where
+  go node
+    | (head node).path == above && (head node).role /= Stage =
+        mkCofree (head node) (List.fromFoldable (Array.sortWith (_.path <<< head) (Array.snoc (Array.fromFoldable (tail node)) subtree)))
+    | otherwise = mkCofree (head node) (map go (tail node))
 
 -- | One step of a plain unfold: the seed at `step.path` becomes a cell, and
 -- | each child of its layer becomes a seed waiting below it.

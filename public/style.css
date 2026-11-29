@@ -1558,3 +1558,9 @@ body {
 .museum-back:hover { color: #111; border-bottom-color: #111; }
 .museum-back-arrow { font-variant: normal; }
 @media (max-width: 768px) { .museum-back { margin-right: 0; } }
+
+/* Para's ghosts: the original subtree, kept in view because para may still
+   inspect it, its values used up. Faint and dotted: not a live value, and
+   not a seed (dashed). */
+.plate-node--ghost { fill: var(--zoo-warm-white) !important; opacity: 0.55; stroke-dasharray: 2 5; stroke-width: 2; }
+.plate-label--ghost { fill: #9a9690; stroke: none; opacity: 0.8; }

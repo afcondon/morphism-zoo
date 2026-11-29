@@ -26,10 +26,9 @@ module Zoo.Creature.Zygo
 import Prelude hiding (add)
 
 import Data.Array as Array
-import Data.Foldable (foldl)
 import Data.Functor.Mu (Mu)
 import Data.Maybe (Maybe(..), maybe)
-import Data.String (Pattern(..), contains)
+import Data.String (Pattern(..), contains, joinWith)
 import Data.Tuple (Tuple(..))
 import Matryoshka (class Recursive, Algebra, GAlgebra, cata, zygo)
 import Zoo.Creature.Cata (evaluate)
@@ -38,10 +37,10 @@ import Zoo.Generated.Snippets (snippets)
 import Zoo.Plate (Family(..), Orientation(..), Values(..))
 import Zoo.Register (Exhibit, MuseumRegister, ZooRegister)
 import Zoo.Species (Colour(..), Creature, SchemeModule(..), Side(..), Species(..))
-import Zoo.Story (declaredName, derivation, listed, stepFrames)
-import Zoo.Trace.Frame (Frame, Phase(..), childrenOf, editPath, lastFrame, replay, structureOf)
+import Zoo.Story (declaredName, derivation, listed, previous, stepFrames)
+import Zoo.Trace.Frame (Frame, Phase(..), childrenOf, consume, editPath, lastFrame, replay, structureOf)
 import Zoo.Trace.Observe (Observed, ZygoStep, observeZygo)
-import Zoo.Trace.Path (child, root, subtreeAt)
+import Zoo.Trace.Path (root, subtreeAt)
 
 creature :: Creature
 creature =
@@ -98,11 +97,15 @@ observed = observeZygo evaluate printNonZero expression
 trace :: Array Frame
 trace = replay (structureOf (const layerLabel) expression) (change <$> observed.steps)
   where
+  -- The children are consumed; the helper's values for them are carried up
+  -- with the result, as a note on the node that used them.
   change step tree =
-    foldl
-      (\current { index, helper } -> editPath (child step.path index) (_ { note = Just ("= " <> show helper) }) current)
-      (editPath step.path (_ { phase = Active, value = Just step.result }) tree)
-      (Array.mapWithIndex (\index helper -> { index, helper }) step.helpers)
+    consume step.path
+      (editPath step.path (_ { phase = Active, value = Just step.result, note = carried step.helpers }) tree)
+
+  carried = case _ of
+    [] -> Nothing
+    helpers -> Just ("helper: " <> joinWith ", " (show <$> helpers))
 
 -- snippet:begin zygo-derivation
 -- | matryoshka's signature: a helper `Algebra f b`, and a main algebra whose
@@ -185,7 +188,7 @@ zoo =
     listed
       ( Array.zipWith
           (\current helper -> sourceOf current <> " comes to " <> show helper)
-          (childrenOf step.path frame)
+          (childrenOf step.path (previous trace frame))
           step.helpers
       )
 
