@@ -258,7 +258,7 @@ const special = {
 
 // `node check.mjs 4314 zygo hylo` checks only those creatures.
 // The creatures whose plate has not been chosen yet.
-const withoutPlate = ["para", "gapo"];
+const withoutPlate = [];
 const allCreatures = ["cata", "ana", "para", "apo", "histo", "futu", "zygo", "gapo", "mutu", "hylo", "dyna"];
 const chosen = process.argv.slice(3);
 const creatures = chosen.length ? allCreatures.filter((c) => chosen.includes(c)) : allCreatures;
@@ -537,8 +537,8 @@ await visit("#/cata/story");
 await visit("#/para/story");
 {
   const at = await storyLayout();
-  expect(at.frame.width >= 0.9 * at.picture.width && (await page.$(".story-portrait-column .creature-portrait--to-come")) !== null,
-    `desktop: para's placeholder holds the column in the same large frame (${Math.round(at.frame.width)} of ${Math.round(at.picture.width)}px)`);
+  expect(at.frame.width >= 0.9 * at.picture.width && (await page.$(".story-portrait-column .creature-portrait--to-come")) === null,
+    `desktop: para's Aesop plate fills its column, landscape as it is (${Math.round(at.frame.width)} of ${Math.round(at.picture.width)}px)`);
 }
 await page.setViewport({ width: 420, height: 900 });
 await visit("#/cata/story");

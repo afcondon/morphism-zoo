@@ -32956,7 +32956,7 @@
     }
     ;
     if (v instanceof Para) {
-      return PortraitToCome.value;
+      return tenniel("para")("The Dog and the Shadow (Aesop)");
     }
     ;
     if (v instanceof Apo) {
@@ -32976,7 +32976,7 @@
     }
     ;
     if (v instanceof Gapo) {
-      return PortraitToCome.value;
+      return tenniel("gapo")("The Lion in the net (Aesop: the Lion and the Mouse)");
     }
     ;
     if (v instanceof Mutu) {

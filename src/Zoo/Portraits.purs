@@ -2,7 +2,7 @@
 -- |
 -- | A portrait is data, one row per species: a later commission replaces
 -- | the table below and nothing else. Today the plates are John Tenniel's
--- | *Alice* illustrations (sources and licences in `public/plates/CREDITS.md`),
+-- | *Alice* illustrations, and two from his 1848 Aesop (sources and licences in `public/plates/CREDITS.md`),
 -- | shown from the web-sized copies `make plates` makes, as line art
 -- | multiplied over a wash of the creature's colour.
 module Zoo.Portraits
@@ -48,12 +48,12 @@ portraitOf :: Species -> Portrait
 portraitOf = case _ of
   Cata -> tenniel "cata" "The Caterpillar on the mushroom"
   Ana -> tenniel "ana" "Alice and the Mouse in the pool of tears"
-  Para -> PortraitToCome
+  Para -> tenniel "para" "The Dog and the Shadow (Aesop)"
   Apo -> tenniel "apo" "The Cheshire Cat, grinning"
   Histo -> tenniel "histo" "The Mock Turtle and the Gryphon"
   Futu -> tenniel "futu" "The Sheep knitting in the shop"
   Zygo -> tenniel "zygo" "Alice at croquet, with the flamingo and the hedgehog"
-  Gapo -> PortraitToCome
+  Gapo -> tenniel "gapo" "The Lion in the net (Aesop: the Lion and the Mouse)"
   Mutu -> tenniel "mutu" "The Fish-Footman hands the Frog-Footman the invitation"
   Hylo -> tenniel "hylo" "The Walrus and the Carpenter, with the oysters"
   Dyna -> tenniel "dyna" "The Mad Tea-Party"

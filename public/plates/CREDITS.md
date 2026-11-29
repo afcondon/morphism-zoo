@@ -1,7 +1,8 @@
 # Plates
 
 Illustrations by **John Tenniel** (1820–1914) for Lewis Carroll's *Alice's
-Adventures in Wonderland* (1865) and *Through the Looking-Glass* (1871).
+Adventures in Wonderland* (1865) and *Through the Looking-Glass* (1871),
+and, for para and gapo, for Thomas James's translation of Aesop (1848).
 They are public domain worldwide; the artist died more than 100 years ago.
 The scans are from Wikimedia Commons. Each file page there gives the
 scan's own source.
@@ -19,7 +20,8 @@ scan's own source.
 | `dyna.jpg` | dyna | The Mad Tea-Party | [Commons](https://commons.wikimedia.org/wiki/File:De_Alice%27s_Abenteuer_im_Wunderland_Carroll_pic_25.jpg): Macmillan 1869 |
 | `reptile-house.jpg` | reptile house | The Jabberwock | [Commons](https://commons.wikimedia.org/wiki/File:Through_the_looking_glass_-_and_what_Alice_found_there_(1872)_(14788270203).jpg): Macmillan 1872, Duke University copy, via the Internet Archive |
 
-para and gapo have no plate yet.
+| `para.jpg` | para | The Dog and the Shadow (Fable XXIV) | *Æsop's Fables: A New Version*, trans. Thomas James, John Murray 1848, "from designs by John Tenniel, engraved by Leopold Martin"; Boston Public Library copy, [Internet Archive](https://archive.org/details/sopsfablesnewv00jame/page/n55), page 23, cropped to the engraving |
+| `gapo.jpg` | gapo | The Lion in the net (Fable XXXI, The Lion and the Mouse) | the same 1848 Aesop, [Internet Archive](https://archive.org/details/sopsfablesnewv00jame/page/n63), page 31, cropped to the engraving |
 
 The page shows the copies in `web/`, at most 900px on a side, made from
 these scans by `make plates` (`sips -Z 900`). The scans are kept as they
