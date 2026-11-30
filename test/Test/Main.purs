@@ -39,6 +39,7 @@ import Zoo.Creature.Para as Para
 import Zoo.Creature.Zygo as Zygo
 import Zoo.Functor.Expression (Expression, add, literal, multiply, subtract)
 import Zoo.Functor.List (List, ListF, fromArray, toArray)
+import Zoo.Functor.Network as Network
 import Zoo.Functor.Natural (Natural, fromInt, toInt)
 import Zoo.Law (CoverEdge, LawName(..), coverEdges, laws, snippetName)
 import Zoo.Law.Equations (Equation(..), anaIsApo, anaIsFutu, anaIsGana, anaReflects, apoIsGana, apoIsGapo, apoReflects, cataIsGcata, cataIsHisto, cataIsPara, cataReflects, dynaIsHistoAfterAna, futuIsGana, futuReflects, gapoIsGana, gapoReflects, histoIsGcata, histoReflects, hyloIsCataAfterAna, paraIsGcata, paraIsZygo, paraReflects, zygoIsGcata, zygoIsMutu, zygoReflects)
@@ -336,6 +337,17 @@ main = do
     pure (Lazy.firstFew 1 stream)
   record =<< run "matryoshka's ana into Nu on an endless coalgebra never returns: it overflows (strictness)"
     { onExample: isLeft overflow, generated: pure Success }
+
+  log "Networks (a base functor à la carte)"
+  record =<< run "the MNIST network folds to five layers, widths 784 256 128 64 10"
+    { onExample: map _.width (Network.layers Network.mnist) == [ 784, 256, 128, 64, 10 ]
+    , generated: pure Success
+    }
+  record =<< run "its first dense layer holds 200,960 of 242,762 parameters"
+    { onExample: map _.weights (Network.layers Network.mnist) == [ 0, 200960, 32896, 8256, 650 ]
+        && Network.parameterCount Network.mnist == 242762
+    , generated: pure Success
+    }
 
   log "Laws in the registry"
   passedLaws <- Ref.new []

@@ -32,6 +32,7 @@ package:
     - foldable-traversable
     - foreign
     - free
+    - functors
     - halogen
     - hylograph-layout
     - hylograph-selection

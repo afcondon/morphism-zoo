@@ -53,7 +53,9 @@ prepro, postpro, elgot) is a labelled placeholder on the cover.
 ## Layout
 
 ```
-src/Zoo/Functor/*        base functors: ExpressionF, ListF, NaturalF, SplitF
+src/Zoo/Functor/*        base functors: ExpressionF, ListF, NaturalF, SplitF;
+                         NetworkF, assembled by Coproduct (à la carte), not
+                         yet on a creature's page
 src/Zoo/Creature/*       one module per creature: example, (co)algebra,
                          result, metadata record, trace, both registers,
                          compiled derivation steps
