@@ -4,12 +4,11 @@
 #   make snippets   regenerate src/Zoo/Generated/Snippets.purs from the markers
 #   make check-snippets   fail if the committed snippets are stale
 #   make test       spago test (results, observed = plain, laws, cover edges)
-#   make bundle     public/bundle.js, plus the stylesheets of Sigil and Specimen
+#   make bundle     public/bundle.js (carrying Specimen's stylesheet), plus Sigil's
 #   make check      headless Chrome: every plate through every frame (check.mjs)
 #   make plates     web-sized copies of the Tenniel scans, in public/plates/web/
 
 SIGIL_CSS    := ../../purescript-hylograph-libs/purescript-sigil/sigil.css
-SPECIMEN_CSS := ../../code-typography/specimen/public/style.css
 
 .PHONY: all snippets check-snippets build test bundle styles check plates
 
@@ -30,11 +29,11 @@ build: check-snippets
 test: check-snippets
 	spago test
 
-# The libraries' own stylesheets, copied (not edited) beside the page.
+# Sigil's stylesheet, copied (not edited) beside the page. Specimen's comes
+# from the package itself (Specimen.Style), put into the head by Zoo.Main.
 styles:
 	mkdir -p public/vendor
 	cp $(SIGIL_CSS) public/vendor/sigil.css
-	cp $(SPECIMEN_CSS) public/vendor/specimen.css
 
 bundle: check-snippets styles
 	spago bundle

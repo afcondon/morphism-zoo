@@ -97,7 +97,7 @@ GAPS.md                  library gaps met, and what was done about each
 make              # snippets, build, test, bundle
 make check-snippets   # fails if Generated/Snippets.purs is stale
 make test         # spago test
-make bundle       # public/bundle.js, plus Sigil's and Specimen's stylesheets
+make bundle       # public/bundle.js (with Specimen's stylesheet), plus Sigil's
 make check        # node check.mjs (serves public/ on 127.0.0.1:4314, then stops)
 ```
 
