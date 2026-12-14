@@ -4,18 +4,13 @@ workspace:
   extraPackages:
     # The ecosystem libraries the Zoo dog-foods, from their sibling checkouts,
     # so a small fix made in a library is what the Zoo builds against.
-    hylograph-selection:
-      path: ../../purescript-hylograph-libs/purescript-hylograph-selection
-    hylograph-layout:
-      path: ../../purescript-hylograph-libs/purescript-hylograph-layout
-    sigil:
-      path: ../../purescript-hylograph-libs/purescript-sigil
-    sigil-hats:
-      path: ../../purescript-hylograph-libs/purescript-sigil-hats
-    specimen:
-      path: ../../code-typography/specimen
+    hylograph-selection: "0.8.0"
+    hylograph-layout: "0.7.0"
+    sigil: "0.4.0"
+    sigil-hats: "0.3.2"
+    specimen: "0.1.0"
     # Published after package set 80.8.0 was cut (as in hylograph-demos).
-    hylograph-graph: "0.3.1"
+    hylograph-graph: "0.3.2"
     hylograph-transitions: "0.1.1"
 
 package:
