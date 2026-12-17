@@ -5,7 +5,7 @@ workspace:
     # The ecosystem libraries the Zoo dog-foods, from their sibling checkouts,
     # so a small fix made in a library is what the Zoo builds against.
     hylograph-selection: "0.8.0"
-    hylograph-layout: "0.7.0"
+    hylograph-layout: "0.7.1"
     sigil: "0.4.0"
     sigil-hats: "0.3.2"
     specimen: "0.1.0"
