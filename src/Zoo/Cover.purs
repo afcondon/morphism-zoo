@@ -235,16 +235,16 @@ cover =
     , HATS.staticStr "class" "cover-plate"
     , HATS.staticStr "preserveAspectRatio" "xMidYMid meet"
     ]
-    [ HATS.forEach "edges" Path drawnEdges _.key \edge ->
+    [ HATS.forEach "edges" drawnEdges _.key \edge ->
         HATS.elem Path
           [ HATS.thunkedStr "d" edge.path
           , HATS.thunkedStr "class" ("cover-edge cover-edge--" <> edge.kind)
           , HATS.thunkedStr "data-edge" edge.key
           ]
           []
-    , HATS.forEach "arrows" Path (Array.mapMaybe (\edge -> { key: edge.key, d: _ } <$> edge.arrow) drawnEdges) _.key \arrow ->
+    , HATS.forEach "arrows" (Array.mapMaybe (\edge -> { key: edge.key, d: _ } <$> edge.arrow) drawnEdges) _.key \arrow ->
         HATS.elem Path [ HATS.thunkedStr "d" arrow.d, HATS.staticStr "class" "cover-arrow" ] []
-    , HATS.forEach "creatures" Group exhibited (show <<< _.species) \entry ->
+    , HATS.forEach "creatures" exhibited (show <<< _.species) \entry ->
         HATS.withBehaviors [ HATS.onClick (visit entry.species) ] $
           HATS.elem Group [ HATS.staticStr "class" "dag-node cover-node", HATS.thunkedStr "data-species" (show entry.species) ]
             [ HATS.elem Circle

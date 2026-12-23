@@ -228,7 +228,7 @@ plate style room fixed (Colour colour) frame =
     , HATS.staticStr "style" ("--creature: " <> colour)
     , HATS.staticStr "preserveAspectRatio" "xMidYMid meet"
     ]
-    [ HATS.forEachWithGUP "edges" Line edges _.key
+    [ HATS.forEachWithGUP "edges" edges _.key
         ( \edge -> HATS.elem Line
             [ HATS.thunkedNum "x1" edge.from.x
             , HATS.thunkedNum "y1" (edge.from.y + if style.orientation == Downward then reachBelow Downward edge.from.caption edge.from.mark.note else 0.0)
@@ -239,7 +239,7 @@ plate style room fixed (Colour colour) frame =
             []
         )
         { enter: Nothing, update: Just { attrs: [], transition: Just moving }, exit: Nothing }
-    , HATS.forEachWithGUP "halos" Circle (Array.filter (\at -> at.mark.phase == Active) placed) key
+    , HATS.forEachWithGUP "halos" (Array.filter (\at -> at.mark.phase == Active) placed) key
         ( \at -> HATS.elem Circle
             [ HATS.thunkedNum "cx" at.x, HATS.thunkedNum "cy" at.y, HATS.thunkedNum "r" haloRadius, HATS.staticStr "class" "plate-halo" ]
             []
@@ -248,7 +248,7 @@ plate style room fixed (Colour colour) frame =
         , update: Just { attrs: [], transition: Just moving }
         , exit: Just { attrs: [ HATS.staticStr "r" "0" ], transition: Just moving }
         }
-    , HATS.forEachWithGUP "nodes" Circle placed key
+    , HATS.forEachWithGUP "nodes" placed key
         ( \at -> HATS.elem Circle
             [ HATS.thunkedNum "cx" at.x
             , HATS.thunkedNum "cy" at.y
@@ -262,7 +262,7 @@ plate style room fixed (Colour colour) frame =
         , update: Just { attrs: [], transition: Just moving }
         , exit: Just { attrs: [ HATS.staticStr "r" "0" ], transition: Just moving }
         }
-    , HATS.forEachWithGUP "labels" Text placed key
+    , HATS.forEachWithGUP "labels" placed key
         ( \at -> HATS.elem Text
             [ HATS.thunkedNum "x" at.x
             , HATS.thunkedNum "y" at.y
@@ -273,7 +273,7 @@ plate style room fixed (Colour colour) frame =
             []
         )
         { enter: Nothing, update: Just { attrs: [], transition: Just moving }, exit: Nothing }
-    , HATS.forEachWithGUP "captions" Text (Array.filter (isJust <<< _.caption) placed) key
+    , HATS.forEachWithGUP "captions" (Array.filter (isJust <<< _.caption) placed) key
         ( \at -> HATS.elem Text
             [ HATS.thunkedNum "x" (at.x + captionPlace.dx)
             , HATS.thunkedNum "y" (at.y + captionPlace.dy)
@@ -285,7 +285,7 @@ plate style room fixed (Colour colour) frame =
             []
         )
         { enter: Nothing, update: Just { attrs: [], transition: Just moving }, exit: Nothing }
-    , HATS.forEachWithGUP "notes" Text (Array.filter (isJust <<< _.mark.note) placed) key
+    , HATS.forEachWithGUP "notes" (Array.filter (isJust <<< _.mark.note) placed) key
         ( \at -> HATS.elem Text
             [ HATS.thunkedNum "x" (at.x + (notePlace style.orientation at.caption).dx)
             , HATS.thunkedNum "y" (at.y + (notePlace style.orientation at.caption).dy)
