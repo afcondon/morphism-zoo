@@ -1,9 +1,7 @@
 workspace:
   packageSet:
-    registry: 87.4.0
-  extraPackages:
-    hylograph-selection: "2.0.0"
-    sigil-hats: "0.3.3"
+    registry: 88.0.0
+  extraPackages: {}
 
 package:
   name: morphism-zoo
